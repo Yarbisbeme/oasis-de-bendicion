@@ -18,13 +18,16 @@ if(window.gsap&&window.ScrollTrigger){
   gsap.registerPlugin(ScrollTrigger);
   const wide=innerWidth>=760;
   document.querySelectorAll('[data-b="verse"],[data-hz]').forEach(s=>{
-    if(s===sec)pin=ScrollTrigger.create({trigger:s,start:'top top',end:'+=240%',pin:true});
+    if(s===sec){pin=ScrollTrigger.create({trigger:s,start:'top top',end:'+=240%',pin:true});
+      /* el espacio del pin toma el fondo de la sección: si la pantalla es más alta que 100svh (móvil sin barra) no queda una franja clara */
+      const sp=s.parentElement;if(sp&&sp.classList.contains('pin-spacer'))sp.style.background=getComputedStyle(s).backgroundColor;}
     else if(wide&&!reduce){
       const tr=s.querySelector('.hz-track');s.classList.add('hz-on');
       gsap.to(tr,{x:()=>-(tr.scrollWidth-innerWidth),ease:'none',scrollTrigger:{trigger:s,start:'top top',pin:true,scrub:.6,end:()=>'+='+(tr.scrollWidth-innerWidth),invalidateOnRefresh:true}});
     }
   });
-  addEventListener('resize',()=>ScrollTrigger.refresh());
+  /* en móvil la barra del navegador cambia el alto al hacer scroll: recalcular solo si cambia el ancho, para que el pin no salte */
+  let lastW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==lastW){lastW=innerWidth;ScrollTrigger.refresh();}});
 }
 
 /* 2 · the book */
@@ -146,16 +149,24 @@ function start(){
     shadow.scale.set(lerp(CW,2*CW,cov)*1.35,CH*1.3,1);
     pages.forEach((p,k)=>{const t=sm((o-.36-k*.075)/.16);bend(p,Math.PI*t);p.grp.visible=cov>.001||k===0;p.grp.position.z=lerp(.002+.0018*(N-1-k),.002+.0018*k,t);});}
 
-  let hw=1,hh=1,mob=false,fit=1;
+  let hw=1,hh=1,mob=false,fit=1,yRest=.02;
+  /* en móvil el libro va en el hueco entre el título y el versículo, sin taparlos */
+  const secTitle=sec.querySelector('h2'),secQuote=sec.querySelector('blockquote');
   function resize(){const w=sec.clientWidth,h=sec.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
-    hh=12*Math.tan(15*Math.PI/180);hw=hh*cam.aspect;mob=w<760;fit=Math.min(1.3,(2*hw*.94)/(2*CW+.1),(2*hh*(mob?.5:.62))/CH);}
-  resize();addEventListener('resize',resize);
+    hh=12*Math.tan(15*Math.PI/180);hw=hh*cam.aspect;mob=w<760;fit=Math.min(1.3,(2*hw*.94)/(2*CW+.1),(2*hh*(mob?.5:.62))/CH);
+    yRest=mob?.06:.02;
+    if(mob&&secTitle&&secQuote){const sr=sec.getBoundingClientRect(),px=2*hh/h,gap=Math.max(12,h*.02),
+      top=secTitle.getBoundingClientRect().bottom-sr.top+gap,bot=secQuote.parentElement.getBoundingClientRect().top-sr.top-gap;
+      /* alto real del libro abierto: la tapa más la hoja que se levanta al pasar (≈.35) y la sombra (≈.1) */
+      const room=Math.max(40,bot-top)*px;fit=Math.min(fit,room/(CH*1.45));
+      yRest=((h/2-(top+bot)/2)*px-.15*CH*fit)/hh;}}
+  resize();addEventListener('resize',resize);if(document.fonts)document.fonts.ready.then(resize);
   const cur={y:-1,ry:-.6,o:0};let last=performance.now();
   function frame(now){requestAnimationFrame(frame);
     const r=sec.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
     const dt=Math.min(.05,(now-last)/1000);last=now;
     const enter=sm(1-r.top/innerHeight),pp=pin.progress;
-    const tg={y:lerp(-1.1,mob?.06:.02,enter),ry:lerp(-.6,0,enter),
+    const tg={y:lerp(-1.1,yRest,enter),ry:lerp(-.6,0,enter),
       o:pp<.06?0:pp<.5?sm((pp-.06)/.44):pp<.8?1:1-sm((pp-.8)/.2)};
     const k=reduce?1:1-Math.exp(-dt*6);cur.y+=(tg.y-cur.y)*k;cur.ry+=(tg.ry-cur.ry)*k;cur.o+=(tg.o-cur.o)*(reduce?1:1-Math.exp(-dt*7));
     const t=now/1000,closed=reduce?0:1-cl(cur.o*3);

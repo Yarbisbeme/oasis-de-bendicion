@@ -25,6 +25,7 @@ a{color:inherit}
 img,svg{max-width:100%}
 .band{position:relative;padding-block:clamp(72px,10vw,150px);padding-inline:max(4vw,16px)}
 .wrap{max-width:1320px;margin-inline:auto;position:relative;z-index:2;width:100%}
+@media(max-width:560px){.band{padding-block:56px}}
 
 /* etiquetas numeradas en mono */
 .kick,.label{display:flex;align-items:center;gap:10px;font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:26px;color:inherit}
