@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuestra fe · Oasis de Bendición II</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.fhero{min-height:88svh;display:flex;align-items:flex-end;padding-top:150px;background:var(--night);color:var(--bg)}
+.fhero h1{margin-bottom:32px}
+.fhero .lead{color:#b9b7b1}
+.mvg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:48px}
+.mvg article{border-radius:var(--r);padding:clamp(26px,3.4vw,52px);background:var(--paper);border:1px solid var(--line);display:flex;flex-direction:column;min-height:420px}
+.mvg article.w{background:var(--blue);color:#fff;border:0}.mvg article.w .ref{color:var(--gold)}
+.mvg .n{font:500 12px var(--mono);opacity:.6}
+.mvg h3{font-size:clamp(40px,4.4vw,68px);font-weight:700;letter-spacing:-.05em;margin:12px 0 auto}
+.mvg p{font-size:clamp(18px,1.5vw,21px);line-height:1.45;margin-top:40px}
+.mvg .ref{display:block;margin-top:18px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:48px;align-items:start}
+.split h2{font-size:clamp(40px,5vw,84px)}
+.credo{list-style:none;margin:0;padding:0;counter-reset:c;border-top:1px solid var(--line)}
+.credo li{counter-increment:c;padding:20px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:64px minmax(0,1fr);font-size:clamp(19px,1.6vw,24px);letter-spacing:-.02em;font-weight:500}
+.credo li::before{content:counter(c,decimal-leading-zero);font:500 12px/2.4 var(--mono);color:var(--goldink)}
+.alt{background:var(--night);color:var(--bg)}
+.alt .chips li{border-color:var(--lineD)}
+.chips li{font-size:17px;padding:12px 22px}
+@media(max-width:860px){.mvg,.split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav aria-label="Principal">
+  <a class="logo" href="index.html"><img src="img/logo.png" alt="Ministerio Oasis de Bendición, inicio"></a>
+  <ul>
+    <li><a href="index.html#nosotros">Nosotros</a></li>
+    <li><a href="index.html#reuniones">Reuniones</a></li>
+    <li><a href="index.html#ministerios">Ministerios</a></li>
+    <li><a href="fe.html" aria-current="page">Nuestra fe</a></li>
+  </ul>
+  <a class="btn main" href="index.html#reuniones">Visítanos <span class="ar" aria-hidden="true">↗</span></a>
+</nav>
+
+
+<main>
+<section class="band fhero dark">
+  <div class="wrap">
+    <p class="label"><b>01</b> Declaración de fe</p>
+    <h1 data-split>Nuestra fe.</h1>
+    <p class="lead">Somos una comunidad de fe comprometida con Jesucristo, fundamentada en la Santa Palabra de Dios, guiada por el Espíritu Santo y con fundamentos pentecostales.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <p class="label"><b>02</b> Misión y visión</p><h2 data-split>Hacia dónde vamos.</h2>
+    <div class="mvg">
+      <article class="w" data-reveal><span class="n">01</span><h3>Misión</h3><p>Cumplir con la gran comisión según Mateo 28:18-20. Lograr que el ministerio de la Iglesia Oasis de Bendición II alcance una amplia formación bíblica, teológica y pastoral, a los fines que pueda responder a las demandas de su ministerio.</p><span class="ref">Mateo 28:18-20</span></article>
+      <article data-reveal><span class="n">02</span><h3>Visión</h3><p>Ser una iglesia cristocéntrica de influencia en Villa Sabana Toro y zonas aledañas, atenta a las necesidades de sus miembros y de la comunidad, mediante ministerios dinámicos de evangelización y discipulado.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap split"><div><p class="label"><b>03</b> Valores</p><h2>Doce valores.</h2></div><ul class="chips" id="vals"></ul></div>
+</section>
+
+<section class="band">
+  <div class="wrap split"><div><p class="label"><b>04</b> Credo</p><h2>Lo que creemos.</h2></div><ol class="credo" id="credo"></ol></div>
+</section>
+
+<section class="band alt">
+  <div class="wrap split"><div><p class="label"><b>05</b> Doctrina</p><h2>Catorce principios.</h2></div><ul class="chips" id="princ"></ul></div>
+</section>
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <div class="top">
+      <img class="flogo" src="img/logo.png" alt="Ministerio Oasis de Bendición">
+      <div class="cols">
+        <div><h3>Visítanos</h3><p>Villa Sabana Toro</p><p>Domingo 9:00 a. m.</p><p>Martes y jueves 7:30 p. m.</p></div>
+        <div><h3>Escríbenos</h3><a href="https://www.instagram.com/oasisdebendicionministerio/">Mensaje por Instagram</a></div>
+        <div><h3>Volver</h3><a href="index.html">Inicio</a></div>
+      </div>
+    </div>
+    <p class="giant" aria-label="Ven a las aguas">Ven a las <em>aguas.</em></p>
+    <p class="copy"><span>© 2026 Iglesia Cristiana Evangélica Oasis de Bendición II</span><span>Isaías 55:1</span></p>
+  </div>
+</footer>
+
+<script>
+{
+const VALORES=['Servicio','Santidad','Compañerismo','Amor','Relaciones humanas','Equidad','Calidad y calidez','Honestidad','Integridad','Solidaridad','Disciplina','Humildad'];
+const PRINCIPIOS=['Arrepentimiento','Justificación','Regeneración','Nuevo nacimiento','Santificación','Santidad','Bautismo en agua','Bautismo en el Espíritu Santo','Dones espirituales','El fruto del Espíritu','Sanidad divina','Santa Cena','Lavatorio de los pies','Diezmos y ofrendas'];
+const CREDO=['La inspiración verbal de la Biblia','Dios Trino: Padre, Hijo y Espíritu Santo','La encarnación, muerte, resurrección e intercesión de Jesucristo','La santificación','La justificación, la regeneración y el nuevo nacimiento','La santidad como norma de vida','El bautismo y los dones del Espíritu Santo','El bautismo en agua por inmersión','La sanidad divina','La Santa Cena y el lavatorio de pies','La segunda venida premilenial de Jesús','La resurrección corporal y la vida eterna para los justos'];
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const li=a=>a.map(v=>`<li>${esc(v)}</li>`).join('');
+document.getElementById('vals').innerHTML=li(VALORES);
+document.getElementById('princ').innerHTML=li(PRINCIPIOS);
+document.getElementById('credo').innerHTML=li(CREDO);
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="fx.js"></script>
+</body>
+</html>

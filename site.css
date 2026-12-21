@@ -1,0 +1,94 @@
+/* Oasis de Bendición II · "El templo es el oasis", versión contemporánea
+   Referencias: garden.church, vouschurch.com, thebelonging.co.
+   Letra: Geist (títulos enormes y apretados) + Geist Mono (etiquetas numeradas) + EB Garamond (solo versículos).
+   Paleta: yeso del templo, casi negro, azul Adorah y azul cielo del logo, oro. */
+:root{color-scheme:light;
+  --bg:#f2f1ed;--paper:#fbfaf7;--plaster:#e6e4df;
+  --night:#121316;--night2:#1b1d21;--slate:#121316;
+  --blue:#1b2f86;--blue2:#142467;--sky:#2a9fd8;
+  --gold:#d9a936;--goldink:#8a6a17;
+  --ink:#141518;--soft:#5d5b57;--line:rgba(20,21,24,.14);--lineD:rgba(242,241,237,.16);
+  --title:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace;--serif:"EB Garamond",Georgia,serif;
+  --r:14px;--ease:cubic-bezier(.2,.7,.1,1);
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--title);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--title);margin:0}
+h1{font-size:clamp(60px,11.5vw,196px);font-weight:700;line-height:.86;letter-spacing:-.06em}
+h2{font-size:clamp(44px,7.4vw,124px);font-weight:700;line-height:.9;letter-spacing:-.055em}
+h3{font-size:clamp(26px,2.4vw,36px);font-weight:600;line-height:1.05;letter-spacing:-.035em}
+p{margin:0}
+a{color:inherit}
+img,svg{max-width:100%}
+.band{position:relative;padding-block:clamp(72px,10vw,150px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1320px;margin-inline:auto;position:relative;z-index:2;width:100%}
+
+/* etiquetas numeradas en mono */
+.kick,.label{display:flex;align-items:center;gap:10px;font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:26px;color:inherit}
+.kick::before,.label::before{content:"";width:8px;height:8px;background:var(--gold);flex:none}
+.label b{font-weight:500;opacity:.55}
+.lead{font-size:clamp(18px,1.6vw,22px);line-height:1.45;max-width:46ch;color:var(--soft);letter-spacing:-.01em}
+.scripture{font:italic 400 clamp(20px,1.9vw,26px)/1.4 var(--serif)}
+.ref{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--goldink)}
+
+/* botones con flecha */
+.btn{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 24px;border-radius:999px;font:500 15px var(--title);text-decoration:none;border:1px solid transparent;transition:background .3s,color .3s,border-color .3s;cursor:pointer}
+.btn .ar,.arrow{display:inline-block;transition:transform .35s var(--ease)}
+.btn:hover .ar,a:hover .arrow,button:hover .arrow{transform:translate(3px,-3px)}
+.btn.main{background:var(--blue);color:#fff}.btn.main:hover{background:var(--blue2)}
+.btn.line{border-color:currentColor}
+.btn.light{background:var(--bg);color:var(--ink)}.btn.light:hover{background:#fff}
+a:focus-visible,button:focus-visible{outline:2px solid var(--sky);outline-offset:3px}
+.note{font:400 12px var(--mono);letter-spacing:.04em;color:var(--soft);margin-top:18px;text-transform:uppercase}
+
+/* oscuro */
+.dark{background:var(--night);color:var(--bg)}
+.dark .lead{color:#b9b7b1}
+.dark .ref{color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}
+.chips li{padding:10px 18px;border-radius:999px;border:1px solid var(--line);font-weight:500;font-size:15px}
+.dark .chips li{border-color:var(--lineD)}
+
+/* nav */
+nav{position:fixed;inset:0 0 auto 0;z-index:30;display:flex;align-items:center;gap:28px;padding:10px max(4vw,16px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;text-decoration:none}
+.logo img{display:block;height:54px;width:auto}
+nav ul{display:flex;gap:28px;list-style:none;margin:0 0 0 auto;padding:0}
+nav ul a{text-decoration:none;font-weight:500;font-size:15px;letter-spacing:-.01em;opacity:.75;transition:opacity .2s}
+nav ul a:hover,nav ul a[aria-current]{opacity:1}
+nav .btn{min-height:44px;padding:0 20px}
+@media(max-width:900px){nav ul{display:none}nav .btn{margin-left:auto}}
+
+/* fotos */
+.shot{position:relative;margin:0;overflow:hidden;border-radius:var(--r);background:var(--plaster)}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* texto en movimiento */
+.marq{background:var(--night);color:var(--bg);overflow:hidden;padding:22px 0;white-space:nowrap;border-top:1px solid var(--lineD)}
+.marq div{display:inline-flex;animation:marq 40s linear infinite}
+.marq span,.marq i{font:700 clamp(28px,3.6vw,52px)/1 var(--title);letter-spacing:-.04em;padding-right:.5em}
+.marq i{font-style:normal;color:var(--gold)}
+@keyframes marq{to{transform:translateX(-50%)}}
+
+/* pie: columnas y "Ven a las aguas." de borde a borde */
+footer{position:relative;background:var(--plaster);color:var(--ink);overflow:hidden;padding-bottom:0!important}
+footer .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:40px;align-items:start}
+.flogo{display:block;width:clamp(140px,14vw,190px);height:auto}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.cols h3{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:12px}
+.cols p,.cols a{display:block;text-decoration:none;font-size:16px;line-height:1.75}
+.cols a:hover{color:var(--blue)}
+.giant{display:block;font:700 13.2vw/.8 var(--title);letter-spacing:-.07em;white-space:nowrap;margin:clamp(48px,7vw,100px) 0 0 -.04em;color:var(--ink)}
+.giant em{font-style:normal;color:var(--blue)}
+.copy{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding:18px 0 22px;margin-top:2vw;font:400 12px var(--mono);letter-spacing:.04em;color:var(--soft);text-transform:uppercase}
+@media(max-width:860px){footer .top{grid-template-columns:1fr}.cols{grid-template-columns:1fr 1fr}}
+
+/* revelados: solo cuando fx.js activa la clase .fx (hay JS y se permite movimiento) */
+.fx [data-reveal]{opacity:0;transform:translateY(40px)}
+.split-w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
+.split-w>span{display:inline-block}
+.fx .split-w>span{transform:translateY(105%)}
+@media(prefers-reduced-motion:reduce){.marq div{animation:none}}
