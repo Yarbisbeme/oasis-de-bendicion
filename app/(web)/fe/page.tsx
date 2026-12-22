@@ -6,6 +6,7 @@ import { Menu } from '@/components/Menu';
 import { Titulo } from '@/components/Palabras';
 import { Pie } from '@/components/Pie';
 import { leerContenido } from '@/contenido';
+import { vigentes } from '@/contenido/actividades';
 import { NOMBRE } from '@/contenido/iglesia';
 import { escalaPara } from '@/contenido/portada';
 import { TEXTOS, textosDe } from '@/contenido/textos';
@@ -35,7 +36,7 @@ export default async function NuestraFe() {
   const contenido = await leerContenido(), { fe, reuniones } = contenido, t = textosDe(contenido);
   return (
     <>
-      <Menu t={t} />
+      <Menu t={t} actividades={vigentes(contenido.actividades).length > 0} />
       <main>
         <section className="band fhero dark">
           <figure><FotoWeb foto={fe.foto} prioridad /></figure>

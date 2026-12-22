@@ -6,6 +6,7 @@ import { portadaDe } from '@/contenido/portada';
 import { claves, nombreZona, TEXTOS, textosDe, zonas, type Zona } from '@/contenido/textos';
 import type { Contenido } from '@/contenido/tipos';
 import type { Version } from '@/servidor/borrador';
+import { Actividades } from './Actividades';
 import { Cabeza } from './Cabeza';
 import { Fe, Google, Invitaciones, MenuPie, Muro, NombreZona, Pasos, Pastores, Reuniones, Versiculo } from './Escenas';
 import { FrasesWeb } from './FrasesWeb';
@@ -22,6 +23,7 @@ function donde(c: Contenido, z: Zona) {
     reuniones: 'Los horarios cambian a la vez en la portada, en Reuniones, en el pie y en Google.',
     versiculo: 'El versículo que acompaña a la Biblia en 3D.',
     familia: `Las dos fotos de los pastores y lo que dice al lado, en la parte «${t.familiaTitulo}».`,
+    actividades: `Retiros, vigilias, campañas: lo que viene. Van entre «${t.familiaTitulo}» y «${t.ministeriosTitulo}». Cuando no queda ninguna por delante, la sección no aparece.`,
     ministerios: `Las tarjetas de «${t.ministeriosTitulo}» y lo que se ve al abrirlas.`,
     pasos: 'Los cuatro cuadros del final de la página de inicio.',
     fe: `La página «${t.feTitulo}»: la foto, los textos y las listas.`,
@@ -31,7 +33,7 @@ function donde(c: Contenido, z: Zona) {
 }
 const ESCENAS: Record<Zona, (p: Parte) => ReactNode> = {
   muro: Muro, frase: FrasesWeb, paneles: Invitaciones, reuniones: Reuniones, versiculo: Versiculo, familia: Pastores,
-  ministerios: Ministerios, pasos: Pasos, fe: Fe, menu: MenuPie, google: Google,
+  actividades: Actividades, ministerios: Ministerios, pasos: Pasos, fe: Fe, menu: MenuPie, google: Google,
 };
 /** Compara sin importar el orden de los campos: la base de datos los reordena. */
 const huella = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));

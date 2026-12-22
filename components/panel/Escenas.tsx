@@ -179,7 +179,7 @@ export function MenuPie(p: Parte) {
     <>
       <div className="escena noche menu-web" role="group" aria-label="Menú">
         <img src="/img/w/logo-m.webp" width={190} height={180} alt="" />
-        <T {...p} k="menuReuniones" como="enlace" corto /><T {...p} k="menuNosotros" como="enlace" corto /><T {...p} k="menuMinisterios" como="enlace" corto /><T {...p} k="menuFe" como="enlace" corto />
+        <T {...p} k="menuReuniones" como="enlace" corto /><T {...p} k="menuNosotros" como="enlace" corto /><T {...p} k="menuActividades" como="enlace" corto /><T {...p} k="menuMinisterios" como="enlace" corto /><T {...p} k="menuFe" como="enlace" corto />
         <span className="pildora fuerte"><T {...p} k="menuVisita" como="enlace" corto />{flecha}</span>
       </div>
       <div className="escena noche pie" role="group" aria-label="Pie de página">

@@ -52,6 +52,9 @@
 .escena:focus-within{z-index:5}
 .escena.claro{background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
 .escena.yeso{background:var(--plaster)}
+.escena.papel{background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
+.escena .mes{font:700 clamp(56px,11cqw,96px)/1 var(--title);letter-spacing:-.06em;color:var(--blue);white-space:nowrap}
+.escena>div>.fila{width:100%;max-width:440px}
 .escena.blanco{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
 .escena.noche{--suave:#c9c7c1;--cita:var(--gold);--caret:#fff;--line:var(--lineD);background:var(--night);color:var(--bg)}
 .escena.azul,.rumbo .azul{--suave:rgba(255,255,255,.85);--cita:#fff;--caret:#fff;background:var(--blue);color:#fff}
