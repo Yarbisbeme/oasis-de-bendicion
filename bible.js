@@ -20,7 +20,7 @@ if(window.gsap&&window.ScrollTrigger){
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ignoreMobileResize:true}); /* las barras del navegador móvil no recalculan nada */
   document.querySelectorAll('[data-b="verse"],[data-hz]').forEach(s=>{
-    if(s===sec){if(window.THREE)pin=ScrollTrigger.create({trigger:s,start:'top top',end:'+=320%',pin:true});}
+    if(s===sec){if(window.THREE)pin=ScrollTrigger.create({trigger:s,start:'top top',end:'+=260%',pin:true});}
     else if(innerWidth>=760&&!reduce){
       const tr=s.querySelector('.hz-track');s.classList.add('hz-on');
       gsap.to(tr,{x:()=>-(tr.scrollWidth-innerWidth),ease:'none',scrollTrigger:{trigger:s,start:'top top',pin:true,scrub:.6,end:()=>'+='+(tr.scrollWidth-innerWidth),invalidateOnRefresh:true}});
@@ -60,11 +60,11 @@ async function start(){
   scene.add(key);
 
   await rest();
-  const aniso=renderer.capabilities.getMaxAnisotropy(),SERIF='"EB Garamond", Georgia, serif',PW=1024,PH=1464;
+  const aniso=renderer.capabilities.getMaxAnisotropy(),SERIF='"EB Garamond", Georgia, serif',PW=1024,PH=1317;
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
     const t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=aniso;return t;}
-  /* se dibuja siempre en 1024x1464; k es la resolución real */
+  /* se dibuja siempre en 1024x1317; k es la resolución real */
   function mk(draw,mirror,k=1){const t=canvasTex(Math.round(PW*k),Math.round(PH*k),g=>{g.scale(k,k);draw(g);});if(mirror){t.wrapS=THREE.RepeatWrapping;t.repeat.x=-1;}return t;}
   function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
 
@@ -78,7 +78,7 @@ async function start(){
     gr.addColorStop(0,'rgba(70,44,20,.5)');gr.addColorStop(.3,'rgba(80,52,26,.16)');gr.addColorStop(1,'rgba(90,60,30,0)');g.fillStyle=gr;g.fillRect(0,0,PW,PH);}
 
   /* composición: dos columnas justificadas, cada versículo en su párrafo */
-  const SZ=36,LH=44,CWD=408,X=[84,532],TOP=172,ROWS=27;
+  const SZ=36,LH=44,CWD=408,X=[84,532],TOP=172,ROWS=24;
   const mctx=document.createElement('canvas').getContext('2d');
   function flow(items){const lines=[];
     items.forEach(it=>{
@@ -118,8 +118,8 @@ async function start(){
   let hi=[500,1300];
   const texR=mk(g=>{hi=page(g,false,'S. MATEO 28',983,[...head3.slice(P2),...mision])||hi;},false,2);
   await rest();
-  const texTitle=mk(g=>{paper(g,false);g.textAlign='center';g.fillStyle='#2b2320';g.font=`600 96px ${SERIF}`;g.fillText('SANTA',PW/2,540);g.fillText('BIBLIA',PW/2,650);
-    g.fillStyle='#8a6a17';g.fillRect(PW/2-60,700,120,3);g.font=`italic 400 42px ${SERIF}`;g.fillStyle='#4a3424';g.fillText('Antiguo y Nuevo Testamento',PW/2,775);g.font=`400 32px ${SERIF}`;g.fillText('Reina-Valera',PW/2,PH-180);},true,F);
+  const texTitle=mk(g=>{paper(g,false);g.textAlign='center';g.fillStyle='#2b2320';g.font=`600 96px ${SERIF}`;g.fillText('SANTA',PW/2,480);g.fillText('BIBLIA',PW/2,590);
+    g.fillStyle='#8a6a17';g.fillRect(PW/2-60,640,120,3);g.font=`italic 400 42px ${SERIF}`;g.fillStyle='#4a3424';g.fillText('Antiguo y Nuevo Testamento',PW/2,715);g.font=`400 32px ${SERIF}`;g.fillText('Reina-Valera',PW/2,PH-180);},true,F);
 
   await rest();
   /* cuero azul noche: poro fino en relieve */
@@ -129,8 +129,8 @@ async function start(){
   [leatherMap,leatherBump].forEach(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);});
   function coverArt(g,gold,bump){const ink=bump?'#3a3a3a':gold;
     g.strokeStyle=ink;g.lineWidth=6;rr(g,74,74,PW-148,PH-148,40);g.stroke();g.lineWidth=2.5;rr(g,94,94,PW-188,PH-188,30);g.stroke();
-    g.fillStyle=ink;g.fillRect(PW/2-13,330,26,300);g.fillRect(PW/2-98,420,196,26);
-    g.textAlign='center';g.font=`600 88px ${SERIF}`;g.fillText('SANTA BIBLIA',PW/2,860);}
+    g.fillStyle=ink;g.fillRect(PW/2-13,290,26,300);g.fillRect(PW/2-98,380,196,26);
+    g.textAlign='center';g.font=`600 88px ${SERIF}`;g.fillText('SANTA BIBLIA',PW/2,800);}
   await rest();
   const texCover=canvasTex(PW,PH,g=>{grain(g,PW,PH,'#0d1740',.4);const sh=g.createLinearGradient(0,0,PW,0);sh.addColorStop(0,'rgba(0,0,0,.55)');sh.addColorStop(.05,'rgba(0,0,0,.05)');sh.addColorStop(.075,'rgba(0,0,0,.35)');sh.addColorStop(.1,'rgba(0,0,0,0)');g.fillStyle=sh;g.fillRect(0,0,PW,PH);
     const gl=g.createLinearGradient(0,300,PW,1100);gl.addColorStop(0,'#f0d68a');gl.addColorStop(.45,'#b98d2e');gl.addColorStop(.6,'#f2dc98');gl.addColorStop(1,'#a87b22');coverArt(g,gl,false);});
@@ -142,7 +142,7 @@ async function start(){
   const shadowTex=canvasTex(256,256,g=>{g.shadowColor='#000';g.shadowBlur=34;g.shadowOffsetX=1000;g.fillStyle='#000';g.fillRect(48-1000,40,160,176);});
 
   await rest();
-  const W=1.4,H=2,T=.3,C=.035,CW=W+.06,CH=H+.09,SEG=28,PWW=W-.02;
+  const W=1.4,H=1.8,T=.44,C=.035,CW=W+.06,CH=H+.09,SEG=28,PWW=W-.02;
   const std=o=>new THREE.MeshStandardMaterial(o);
   const leather=std({map:leatherMap,bumpMap:leatherBump,bumpScale:.006,roughness:.78,envMapIntensity:.12});
   const eF=std({map:edgeFore,roughness:.45,metalness:.35,envMapIntensity:.6,side:THREE.DoubleSide}),eT=std({map:edgeTop,roughness:.45,metalness:.35,envMapIntensity:.6,side:THREE.DoubleSide}),pM=std({color:col(0xf4ead6),roughness:.95,side:THREE.DoubleSide});

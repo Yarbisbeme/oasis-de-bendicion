@@ -57,7 +57,7 @@ if(ok){
     scrollTrigger:{trigger:img.parentElement,start:'top bottom',end:'bottom top',scrub:true}}));
 
   const g=document.querySelector('.giant');
-  if(g)gsap.fromTo(g,{xPercent:6},{xPercent:-2,ease:'none',scrollTrigger:{trigger:g,start:'top bottom',end:'bottom bottom',scrub:true}});
+  if(g)gsap.fromTo(g,{xPercent:6},{xPercent:0,ease:'none',scrollTrigger:{trigger:g,start:'top bottom',end:'bottom bottom',scrub:true}});
 
   /* foto que sigue al cursor sobre las filas de horarios */
   const peek=document.querySelector('.peek');
