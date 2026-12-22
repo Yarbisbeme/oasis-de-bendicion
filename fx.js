@@ -20,6 +20,16 @@ function splitWords(el,cls){const walk=n=>{[...n.childNodes].forEach(c=>{
 document.querySelectorAll('[data-split]').forEach(el=>splitWords(el,'split-w'));
 document.querySelectorAll('[data-light]').forEach(el=>splitWords(el,'w'));
 
+/* menú en celular */
+const nav=document.querySelector('nav');
+if(nav){const b=document.createElement('button');b.type='button';b.className='burger';b.setAttribute('aria-label','Menú');b.setAttribute('aria-expanded','false');nav.append(b);
+  const set=o=>{nav.classList.toggle('open',o);b.setAttribute('aria-expanded',o);};
+  b.onclick=()=>set(!nav.classList.contains('open'));nav.querySelectorAll('ul a').forEach(a=>a.addEventListener('click',()=>set(false)));
+  addEventListener('keydown',e=>{if(e.key==='Escape')set(false);});
+  const top=document.querySelector('.hero,.fhero');
+  if(top)new IntersectionObserver(([e])=>nav.classList.toggle('over',e.isIntersecting),{rootMargin:'-80px 0px 0px'}).observe(top);
+  const sol=()=>nav.classList.toggle('solid',scrollY>16);addEventListener('scroll',sol,{passive:true});sol();}
+
 if(ok){
   document.documentElement.classList.add('fx');
   gsap.registerPlugin(ScrollTrigger);
@@ -29,18 +39,16 @@ if(ok){
     document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const t=document.querySelector(a.getAttribute('href'));if(t){e.preventDefault();lenis.scrollTo(t,{offset:-70});}}));}
 
   document.querySelectorAll('[data-split]').forEach(el=>{const w=el.querySelectorAll('.split-w>span');
-    const hero=el.closest('.hero');
-    gsap.fromTo(w,{yPercent:105,y:0},{yPercent:0,y:0,duration:1.1,ease:'expo.out',stagger:.07,delay:hero?.25:0,scrollTrigger:hero?null:{trigger:el,start:'top 85%'}});});
+    gsap.fromTo(w,{yPercent:105,y:0},{yPercent:0,y:0,duration:1.1,ease:'expo.out',stagger:.07,scrollTrigger:{trigger:el,start:'top 85%'}});});
 
   ScrollTrigger.batch('[data-reveal]',{start:'top 88%',once:true,
     onEnter:els=>gsap.to(els,{opacity:1,y:0,duration:1,ease:'power3.out',stagger:.1})});
 
-  document.querySelectorAll('main .shot:not(.bg):not(.card .shot):not([data-parallax])').forEach(f=>{
-    if(f.closest('.hz,.track,dialog'))return;const img=f.querySelector('img');
+  document.querySelectorAll('main .shot:not(.bg):not([data-parallax])').forEach(f=>{
+    if(f.closest('.hz,dialog'))return;const img=f.querySelector('img');
     gsap.fromTo(f,{clipPath:'inset(14% 6% 14% 6% round 14px)'},{clipPath:'inset(0% 0% 0% 0% round 14px)',duration:1.3,ease:'expo.out',scrollTrigger:{trigger:f,start:'top 88%'}});
     gsap.fromTo(img,{scale:1.25},{scale:1,duration:1.6,ease:'expo.out',scrollTrigger:{trigger:f,start:'top 88%'}});});
 
-  document.querySelectorAll('.track .card').forEach((c,i)=>gsap.from(c,{opacity:0,x:80,duration:1,ease:'power3.out',delay:i*.08,scrollTrigger:{trigger:'#mins',start:'top 85%'}}));
 
   document.querySelectorAll('[data-light]').forEach(el=>gsap.to(el.querySelectorAll('.w'),{opacity:1,stagger:.1,ease:'none',
     scrollTrigger:{trigger:el,start:'top 75%',end:'bottom 45%',scrub:true}}));
@@ -49,7 +57,7 @@ if(ok){
     scrollTrigger:{trigger:img.parentElement,start:'top bottom',end:'bottom top',scrub:true}}));
 
   const g=document.querySelector('.giant');
-  if(g)gsap.fromTo(g,{xPercent:6},{xPercent:-2,ease:'none',scrollTrigger:{trigger:g,start:'top bottom',end:'bottom bottom',scrub:true}});
+  if(g)gsap.fromTo(g,{xPercent:6},{xPercent:0,ease:'none',scrollTrigger:{trigger:g,start:'top bottom',end:'bottom bottom',scrub:true}});
 
   /* foto que sigue al cursor sobre las filas de horarios */
   const peek=document.querySelector('.peek');

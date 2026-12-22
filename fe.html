@@ -6,24 +6,41 @@
 <title>Nuestra fe · Oasis de Bendición II</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
 <style>
-.fhero{min-height:88svh;display:flex;align-items:flex-end;padding-top:150px;background:var(--night);color:var(--bg)}
-.fhero h1{margin-bottom:32px}
-.fhero .lead{color:#b9b7b1}
+.fhero{position:relative;min-height:88svh;display:flex;align-items:flex-end;padding-top:150px;background:var(--night);color:var(--bg)}
+.fhero h1{margin-bottom:32px;font-size:clamp(60px,8vw,168px)}
+.fhero .lead{color:#c9c7c1}
+/* la familia pastoral: foto a toda la altura junto al texto; en pantallas verticales va arriba */
+.fhero figure{position:absolute;inset:0 0 0 auto;width:52%;margin:0;overflow:hidden}
+.fhero figure img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 76%}
+.fhero figure::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,19,22,.78),rgba(18,19,22,0) 170px)}
+.fhero .wrap{margin-left:0}
+.fhero .txt{max-width:39vw}
+.fhero h1{white-space:nowrap}
+.past{margin:36px 0 0;padding-top:22px;border-top:1px solid rgba(255,255,255,.2)}
+.past small{display:block;margin-bottom:6px;font:500 15px var(--title);color:#a9a8a3}
+.past b{font:600 clamp(22px,2vw,32px)/1.15 var(--title);letter-spacing:-.03em}
+@media(max-width:860px),(max-aspect-ratio:1/1){
+  .fhero{display:block;min-height:0;padding-top:0}
+  .fhero figure{position:relative;width:100vw;margin-left:calc(50% - 50vw);height:min(118vw,66svh);margin-bottom:34px}
+  .fhero figure img{object-position:50% 58%}
+  .fhero{overflow:hidden}
+  .fhero .txt{max-width:none}
+  .fhero h1{font-size:clamp(60px,17vw,150px);margin-bottom:22px}
+}
 .mvg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:48px}
 .mvg article{border-radius:var(--r);padding:clamp(26px,3.4vw,52px);background:var(--paper);border:1px solid var(--line);display:flex;flex-direction:column;min-height:420px}
 .mvg article.w{background:var(--blue);color:#fff;border:0}.mvg article.w .ref{color:var(--gold)}
-.mvg .n{font:500 12px var(--mono);opacity:.6}
-.mvg h3{font-size:clamp(40px,4.4vw,68px);font-weight:700;letter-spacing:-.05em;margin:12px 0 auto}
+.mvg h3{font-size:clamp(40px,4.4vw,68px);font-weight:700;letter-spacing:-.05em;margin:0 0 auto}
 .mvg p{font-size:clamp(18px,1.5vw,21px);line-height:1.45;margin-top:40px}
 .mvg .ref{display:block;margin-top:18px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:48px;align-items:start}
 .split h2{font-size:clamp(40px,5vw,84px)}
 .credo{list-style:none;margin:0;padding:0;counter-reset:c;border-top:1px solid var(--line)}
 .credo li{counter-increment:c;padding:20px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:64px minmax(0,1fr);font-size:clamp(19px,1.6vw,24px);letter-spacing:-.02em;font-weight:500}
-.credo li::before{content:counter(c,decimal-leading-zero);font:500 12px/2.4 var(--mono);color:var(--goldink)}
+.credo li::before{content:counter(c,decimal);font:500 15px/2.4 var(--title);color:var(--goldink)}
 .alt{background:var(--night);color:var(--bg)}
 .alt .chips li{border-color:var(--lineD)}
 .chips li{font-size:17px;padding:12px 22px}
@@ -31,8 +48,8 @@
 </style>
 </head>
 <body>
-<nav aria-label="Principal">
-  <a class="logo" href="index.html"><img src="img/logo.png" alt="Ministerio Oasis de Bendición, inicio"></a>
+<nav class="over" aria-label="Principal">
+  <a class="logo" href="index.html"><img src="img/w/logo.webp" alt="Ministerio Oasis de Bendición, inicio"></a>
   <ul>
     <li><a href="index.html#nosotros">Nosotros</a></li>
     <li><a href="index.html#reuniones">Reuniones</a></li>
@@ -45,48 +62,47 @@
 
 <main>
 <section class="band fhero dark">
-  <div class="wrap">
-    <p class="label"><b>01</b> Declaración de fe</p>
-    <h1 data-split>Nuestra fe.</h1>
+  <figure><img src="img/pas1.jpg" alt="La familia pastoral ora de pie en el templo" fetchpriority="high"></figure>
+  <div class="wrap"><div class="txt">
+    <h1 data-split>Nuestra fe</h1>
     <p class="lead">Somos una comunidad de fe comprometida con Jesucristo, fundamentada en la Santa Palabra de Dios, guiada por el Espíritu Santo y con fundamentos pentecostales.</p>
-  </div>
+    <p class="past"><small>Pastores fundadores</small><b>Domingo Valera y Rosanna Araujo</b></p>
+  </div></div>
 </section>
 
 <section class="band">
   <div class="wrap">
-    <p class="label"><b>02</b> Misión y visión</p><h2 data-split>Hacia dónde vamos.</h2>
+    <h2 data-split>Hacia dónde vamos</h2>
     <div class="mvg">
-      <article class="w" data-reveal><span class="n">01</span><h3>Misión</h3><p>Cumplir con la gran comisión según Mateo 28:18-20. Lograr que el ministerio de la Iglesia Oasis de Bendición II alcance una amplia formación bíblica, teológica y pastoral, a los fines que pueda responder a las demandas de su ministerio.</p><span class="ref">Mateo 28:18-20</span></article>
-      <article data-reveal><span class="n">02</span><h3>Visión</h3><p>Ser una iglesia cristocéntrica de influencia en Villa Sabana Toro y zonas aledañas, atenta a las necesidades de sus miembros y de la comunidad, mediante ministerios dinámicos de evangelización y discipulado.</p></article>
+      <article class="w" data-reveal><h3>Misión</h3><p>Cumplir con la gran comisión según Mateo 28:18-20. Lograr que el ministerio de la Iglesia Oasis de Bendición II alcance una amplia formación bíblica, teológica y pastoral, a los fines que pueda responder a las demandas de su ministerio.</p><span class="ref">Mateo 28:18-20</span></article>
+      <article data-reveal><h3>Visión</h3><p>Ser una iglesia cristocéntrica de influencia en Villa Sabana Toro y zonas aledañas, atenta a las necesidades de sus miembros y de la comunidad, mediante ministerios dinámicos de evangelización y discipulado.</p></article>
     </div>
   </div>
 </section>
 
 <section class="band alt">
-  <div class="wrap split"><div><p class="label"><b>03</b> Valores</p><h2>Doce valores.</h2></div><ul class="chips" id="vals"></ul></div>
+  <div class="wrap split"><div><h2>Doce valores</h2></div><ul class="chips" id="vals"></ul></div>
 </section>
 
 <section class="band">
-  <div class="wrap split"><div><p class="label"><b>04</b> Credo</p><h2>Lo que creemos.</h2></div><ol class="credo" id="credo"></ol></div>
+  <div class="wrap split"><div><h2>Lo que creemos</h2></div><ol class="credo" id="credo"></ol></div>
 </section>
 
 <section class="band alt">
-  <div class="wrap split"><div><p class="label"><b>05</b> Doctrina</p><h2>Catorce principios.</h2></div><ul class="chips" id="princ"></ul></div>
+  <div class="wrap split"><div><h2>Catorce principios</h2></div><ul class="chips" id="princ"></ul></div>
 </section>
 </main>
 
 <footer class="band">
   <div class="wrap">
-    <div class="top">
-      <img class="flogo" src="img/logo.png" alt="Ministerio Oasis de Bendición">
-      <div class="cols">
-        <div><h3>Visítanos</h3><p>Villa Sabana Toro</p><p>Domingo 9:00 a. m.</p><p>Martes y jueves 7:30 p. m.</p></div>
-        <div><h3>Escríbenos</h3><a href="https://www.instagram.com/oasisdebendicionministerio/">Mensaje por Instagram</a></div>
-        <div><h3>Volver</h3><a href="index.html">Inicio</a></div>
-      </div>
+    <p class="giant">Vuelve a <em>casa</em></p>
+    <p class="fverse">“Y cuando aún estaba lejos, lo vio su padre, y fue movido a misericordia.” <span>Lucas 15:20</span></p>
+    <div class="cols">
+      <div><h3>Dónde</h3><p>Calle Principal 3B<br>Sabana Toro, San Cristóbal</p><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener">Cómo llegar ↗</a></div>
+      <div><h3>Cuándo</h3><dl><dt>Domingo</dt><dd>Culto, 9:00 a. m.</dd><dt>Martes</dt><dd>Culto, 7:30 p. m.</dd><dt>Jueves</dt><dd>Escuela bíblica, 7:30 p. m.</dd></dl></div>
+      <div><h3>Escríbenos</h3><p>¿Tienes preguntas o necesitas oración?</p><a href="https://www.instagram.com/oasisdebendicionministerio/" target="_blank" rel="noopener">Instagram ↗</a></div>
     </div>
-    <p class="giant" aria-label="Ven a las aguas">Ven a las <em>aguas.</em></p>
-    <p class="copy"><span>© 2026 Iglesia Cristiana Evangélica Oasis de Bendición II</span><span>Isaías 55:1</span></p>
+    <div class="copy"><p class="logos"><img src="img/w/logo.webp" alt="Ministerio Oasis de Bendición"><b aria-hidden="true">+</b><img src="img/iglesia-de-dios.png" alt="Iglesia de Dios"></p><span>© 2026 Iglesia Cristiana Evangélica Oasis de Bendición II</span></div>
   </div>
 </footer>
 
