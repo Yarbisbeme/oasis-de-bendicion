@@ -18,7 +18,7 @@ function techo(max: number) {
 function Grafico({ barras, unidad }: { barras: Barra[]; unidad: string }) {
   const tope = techo(Math.max(...barras.map((b) => b.total))), cada = Math.ceil(barras.length / 5);
   return (
-    <figure className="grafico caja">
+    <figure className="b grafico">
       <figcaption>Visitas por {unidad}</figcaption>
       <div className="plano" aria-hidden="true">
         {[tope, tope / 2, 0].map((v) => <span key={v} className="guia" style={{ bottom: `${(v / tope) * 100}%` }}>{n(v)}</span>)}
@@ -46,7 +46,7 @@ function Grafico({ barras, unidad }: { barras: Barra[]; unidad: string }) {
 function Lista({ titulo, filas, vacio, nota }: { titulo: string; filas: { valor: string; total: number }[]; vacio: string; nota?: string }) {
   const mayor = Math.max(1, ...filas.map((x) => x.total));
   return (
-    <section className="medida caja">
+    <section className="b medida">
       <h2>{titulo}</h2>
       {filas.length ? (
         <ul>{filas.map((x) => (
@@ -63,34 +63,37 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
   const { dias } = await searchParams;
   const rango: Rango = typeof dias === 'string' && Object.hasOwn(RANGOS, dias) ? (dias as Rango) : '30';
   const m = await leerMetricas(rango);
-  const cabeza = <Cabeza etiqueta="Métricas" titulo={<>Quién nos <em>visita</em></>} intro="Cuántas personas abren la web, de dónde llegan y qué les interesa." />;
-  if (!m) return <>{cabeza}<Vacio titulo="Las métricas no están instaladas" texto="Falta crear la tabla de visitas en la base de datos. Las instrucciones están en el README del proyecto." /></>;
+  const periodos = (
+    <nav className="pestanas" aria-label="Período">
+      {Object.entries(RANGOS).map(([k, texto]) => <Link key={k} href={`/panel/metricas?dias=${k}`} scroll={false} aria-current={k === rango ? 'page' : undefined}>{texto}</Link>)}
+    </nav>
+  );
+  if (!m) return <><Cabeza titulo="Métricas" /><Vacio titulo="Las métricas no están instaladas" texto="Falta crear la tabla de visitas en la base de datos. Las instrucciones están en el README del proyecto." /></>;
+  const unidad = rango === '365' ? 'mes' : rango === '90' ? 'semana' : 'día';
+  const mejor = m.barras.reduce((a, b) => (b.total > a.total ? b : a), m.barras[0]);
+  const datos = [
+    { t: `Promedio por ${unidad}`, v: n(Math.round(m.total / Math.max(1, m.barras.length))), d: 'visitas' },
+    mejor && mejor.total > 0 && { t: `${unidad === 'semana' ? 'La' : 'El'} ${unidad} con más visitas`, v: n(mejor.total), d: mejor.larga },
+  ].filter(Boolean) as { t: string; v: string; d: string }[];
   return (
     <>
-      {cabeza}
-      <nav className="elige" aria-label="Período">
-        {Object.entries(RANGOS).map(([k, texto]) => <Link key={k} href={`/panel/metricas?dias=${k}`} scroll={false} aria-current={k === rango ? 'page' : undefined}>{texto}</Link>)}
-      </nav>
-      <div className="cifra caja-oscura">
-        <p><b>{n(m.total)}</b> {m.total === 1 ? 'visita' : 'visitas'} {PERIODO[rango]}</p>
-        {m.cambio !== null && <p className={m.cambio > 0 ? 'cambio-cifra sube' : m.cambio < 0 ? 'cambio-cifra baja' : 'cambio-cifra'}>{m.cambio === 0 ? 'Igual que en el período anterior' : `${m.cambio > 0 ? '↑' : '↓'} ${n(Math.abs(m.cambio))}% ${m.cambio > 0 ? 'más' : 'menos'} que en el período anterior`}</p>}
-        {m.desde && <p className="ayuda">Se cuentan desde el {fechaLarga(m.desde)}.</p>}
-        {(m.por.origen[0] || m.por.ministerio[0]) && (
-          <dl className="cifra-lado">
-            {m.por.origen[0] && <div><dt>Llegan sobre todo</dt><dd>{m.por.origen[0].valor === 'Directo' ? 'Directo' : `Desde ${m.por.origen[0].valor}`}</dd></div>}
-            {m.por.ministerio[0] && <div><dt>El ministerio que más abren</dt><dd>{m.por.ministerio[0].valor}</dd></div>}
-          </dl>
-        )}
-      </div>
-      <Grafico barras={m.barras} unidad={rango === '365' ? 'mes' : rango === '90' ? 'semana' : 'día'} />
-      <div className="medidas">
+      <Cabeza titulo="Métricas">{periodos}</Cabeza>
+      <div className="bento">
+        <div className="b cifra">
+          <b>{n(m.total)}</b>
+          <p>{m.total === 1 ? 'visita' : 'visitas'} {PERIODO[rango]}</p>
+          {m.cambio !== null && <p className={m.cambio > 0 ? 'sube' : m.cambio < 0 ? 'baja' : undefined}>{m.cambio === 0 ? 'Igual que en el período anterior' : `${m.cambio > 0 ? '↑' : '↓'} ${n(Math.abs(m.cambio))} % ${m.cambio > 0 ? 'más' : 'menos'} que en el período anterior`}</p>}
+          {m.desde && <p>Se cuentan desde el {fechaLarga(m.desde)}.</p>}
+        </div>
+        {datos.map((x) => <div key={x.t} className="b dato"><span>{x.t}</span><b>{x.v}</b><small>{x.d}</small></div>)}
+        <Grafico barras={m.barras} unidad={unidad} />
         <Lista titulo="Desde dónde llegan" filas={m.por.origen} vacio="Todavía no hay visitas." nota="Directo es quien escribe la dirección o abre un enlace que no dice de dónde viene, como casi siempre pasa en WhatsApp." />
         <Lista titulo="Ministerios que abren" filas={m.por.ministerio} vacio="Nadie ha abierto un ministerio en este período." />
         <Lista titulo="Qué tocan" filas={m.por.accion} vacio="Nadie ha tocado Cómo llegar ni Instagram en este período." />
         <Lista titulo="Páginas" filas={m.por.pagina.map((x) => ({ ...x, valor: PAGINAS[x.valor] ?? x.valor }))} vacio="Todavía no hay visitas." />
         <Lista titulo="Con qué entran" filas={m.por.visita} vacio="Todavía no hay visitas." />
       </div>
-      <p className="ayuda nota">Se guardan solo sumas por día, sin cookies ni datos de las personas. Mientras tengas la sesión del panel abierta, tus visitas no se cuentan.</p>
+      <p className="nota">Se guardan solo sumas por día, sin cookies ni datos de las personas. Mientras tengas la sesión del panel abierta, tus visitas no se cuentan.</p>
     </>
   );
 }

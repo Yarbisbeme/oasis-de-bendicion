@@ -9,7 +9,7 @@ export default async function Entrar() {
   const listo = configurado();
   return (
     <Puerta
-      titulo={<>Qué bueno <em>verte</em></>}
+      titulo="Qué bueno verte"
       intro={listo ? 'Entra para cambiar las fotos, los horarios y los textos de la web.' : 'El panel todavía no está conectado a su base de datos. La web sigue funcionando con su contenido de siempre.'}
       pie={<a className="volver" href="/">← Volver a la web</a>}
     >

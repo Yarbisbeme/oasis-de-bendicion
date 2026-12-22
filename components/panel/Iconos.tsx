@@ -12,6 +12,7 @@ const TRAZOS = {
   foto: 'M4 6h16v12H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5h.01',
   bien: 'M5 12.5l4.5 4.5L19 7.5',
   flecha: 'M7 17L17 7M8 7h9v9',
+  derecha: 'M5 12h14M13 6l6 6-6 6',
   atras: 'M15 18l-6-6 6-6',
   descarga: 'M12 4v11M7 10l5 5 5-5M5 20h14',
 } as const;

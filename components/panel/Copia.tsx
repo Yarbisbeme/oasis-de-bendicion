@@ -66,18 +66,14 @@ export function Copia() {
     setParte(null);
   };
   return (
-    <section className="copia caja-oscura">
-      <div>
-        <h2>Copia de seguridad</h2>
-        <p className="ayuda">Descarga en un solo archivo los textos, los horarios, las visitas y todo lo que se ha subido desde el panel. Conviene hacerlo una vez al mes.</p>
-      </div>
-      <div className="copia-accion">
-        <button className="boton claro" onClick={descargar} disabled={parte !== null}>
-          <Icono nombre="descarga" />{parte === null ? 'Descargar copia' : `Preparando, ${Math.round(parte * 100)}%`}
-        </button>
-        {parte !== null && <span className="barrita" aria-hidden="true"><i style={{ width: `${parte * 100}%` }} /></span>}
-        <p role="status" className={aviso?.mal ? 'error' : 'ayuda'}>{aviso?.texto}</p>
-      </div>
+    <section className="copia">
+      <h2>Copia de seguridad</h2>
+      <p className="nota">Los textos, los horarios, las visitas y todo lo subido desde el panel, en un solo archivo. Conviene hacerla una vez al mes.</p>
+      <button className="boton" onClick={descargar} disabled={parte !== null}>
+        <Icono nombre="descarga" />{parte === null ? 'Descargar copia' : `Preparando, ${Math.round(parte * 100)} %`}
+      </button>
+      {parte !== null && <span className="barrita" aria-hidden="true"><i style={{ width: `${parte * 100}%` }} /></span>}
+      <p role="status" className={aviso?.mal ? 'error' : 'nota'}>{aviso?.texto}</p>
     </section>
   );
 }

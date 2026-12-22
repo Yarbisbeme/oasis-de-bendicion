@@ -5,7 +5,7 @@ import { Puerta } from '@/components/panel/Puerta';
 export default function ErrorPanel({ retry }: { retry: () => void }) {
   return (
     <Puerta
-      titulo={<>Algo no <em>respondió</em></>}
+      titulo="Algo no respondió"
       intro="La web sigue funcionando para todos. Inténtalo otra vez en un momento; si sigue igual, puede que la base de datos esté en pausa."
       pie={<a className="volver" href="/">← Volver a la web</a>}
     >

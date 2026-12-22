@@ -34,7 +34,7 @@ export function Equipo({ personas, yo }: { personas: Fila[]; yo: string }) {
   });
   return (
     <>
-      <Cabeza etiqueta="Equipo" titulo={<>Quién <em>sirve</em> aquí</>} intro="Un editor prepara los cambios. Un administrador también los publica y maneja las cuentas." />
+      <Cabeza titulo="Equipo" meta="Un editor prepara los cambios. Un administrador también los publica y maneja las cuentas." />
       <p className="error" role="alert">{error}</p>
       {clave && <ClaveUnaVez {...clave} />}
       <ul className="personas">
@@ -44,33 +44,27 @@ export function Equipo({ personas, yo }: { personas: Fila[]; yo: string }) {
             <div className="persona-dato">
               <b>{p.nombre}</b>
               <span>{p.correo}</span>
-              <span className="insignias">
-                <span className={p.rol === 'admin' ? 'insignia oro' : 'insignia'}>{p.rol === 'admin' ? 'Administrador' : 'Editor'}</span>
-                {!p.activo && <span className="insignia mal">Sin acceso</span>}
-                {p.id === yo && <span className="insignia">Tú</span>}
-              </span>
+              {!p.activo && <span className="sin">Sin acceso</span>}
             </div>
-            {p.id === yo ? null : (
-              <div className="acciones">
+            {p.id === yo ? <span className="persona-rol">Administrador, tú</span> : (
+              <div className="persona-acciones">
                 <select aria-label={`Permiso de ${p.nombre}`} value={p.rol} disabled={ocupado} onChange={(e) => cambiar(p.id, { rol: e.target.value as 'admin' | 'editor' })}>
                   <option value="editor">Editor</option><option value="admin">Administrador</option>
                 </select>
-                <button type="button" className="boton" disabled={ocupado} onClick={() => empezar(async () => {
+                <button type="button" className="texto" disabled={ocupado} onClick={() => empezar(async () => {
                   const r = await nuevaClave(p.id);
                   setError(r.ok ? '' : r.error);
                   setClave(r.ok ? { clave: r.clave, para: p.nombre } : null);
-                })}>Dar clave nueva</button>
-                <button type="button" className={p.activo ? "boton peligro" : "boton"} disabled={ocupado} onClick={() => cambiar(p.id, { activo: !p.activo })}>{p.activo ? 'Quitar acceso' : 'Devolver acceso'}</button>
+                })}>Clave nueva</button>
+                <button type="button" className={p.activo ? 'texto peligro' : 'texto'} disabled={ocupado} onClick={() => cambiar(p.id, { activo: !p.activo })}>{p.activo ? 'Quitar acceso' : 'Devolver acceso'}</button>
               </div>
             )}
           </li>
         ))}
       </ul>
-      <section className="caja agregar-caja">
-        <div>
-          <h2>Agregar a alguien</h2>
-          <p className="ayuda">Se crea la cuenta con una clave temporal que le envías tú en privado.</p>
-        </div>
+      <section className="agregar-caja">
+        <h2>Agregar a alguien</h2>
+        <p className="nota">Se crea con una clave temporal que le envías tú en privado.</p>
         {estado?.clave && <ClaveUnaVez key={estado.clave} clave={estado.clave} para={estado.para!} />}
         <form action={accion} className="agregar">
           <div className="campo"><label htmlFor="nombre">Nombre</label><input id="nombre" name="nombre" required minLength={2} maxLength={80} autoComplete="off" /></div>
