@@ -9,7 +9,8 @@ import { Hueco } from './Hueco';
 
 type Parte = { c: Contenido; cambiar: Cambia };
 type Borrador = Omit<Actividad, 'portada'> & { portada: Foto | null };
-const ESTADO: Record<Estado, string> = { proxima: 'Próxima', 'en-curso': 'En curso', terminada: 'Terminada' };
+/** Las próximas no llevan marca: son casi todas. */
+const ESTADO: Record<Estado, string> = { proxima: '', 'en-curso': 'En curso', terminada: 'Terminada' };
 const SEIS = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis'];
 
 const aHora = (m?: number) => (m === undefined ? '' : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
@@ -18,7 +19,7 @@ const deHora = (v: string) => { const [h, m] = v.split(':').map(Number); return 
 /** Qué le falta o qué está mal, en palabras de quien edita. */
 function problema(a: Borrador, otras: Actividad[]) {
   const falta = [!a.nombre.trim() && 'el nombre', !a.descripcion.trim() && 'la descripción', !esFecha(a.inicio) && 'la fecha', a.fin !== undefined && !esFecha(a.fin) && 'la fecha de fin', !a.portada && 'la foto'].filter(Boolean);
-  if (falta.length) return `Falta ${falta.join(', ')}.`;
+  if (falta.length) return `Falta ${falta.length > 1 ? `${falta.slice(0, -1).join(', ')} y ${falta.at(-1)}` : falta[0]}.`;
   if (a.fin && a.fin < a.inicio) return 'La fecha de fin es antes del inicio.';
   if (dias(a) > MAX_DIAS_ACTIVIDAD) return `Una actividad dura ${MAX_DIAS_ACTIVIDAD} días como máximo.`;
   if (otras.some((x) => x.inicio === a.inicio && x.nombre.trim().toLowerCase() === a.nombre.trim().toLowerCase())) return 'Ya hay una actividad con ese nombre ese día.';
@@ -55,7 +56,7 @@ export function Actividades({ c, cambiar }: Parte) {
                 <img src={a.portada.src} srcSet={a.portada.srcSet} sizes="56px" alt="" />
                 <span className="act-nombre">{a.nombre || 'Sin nombre'}</span>
                 <span className="act-cuando">{esFecha(a.inicio) ? cuando(a) : 'Sin fecha'}</span>
-                <span className="act-estado">{ESTADO[e]}</span>
+                {ESTADO[e] && <span className="act-estado">{ESTADO[e]}</span>}
               </button>
             </li>
           ))}
@@ -151,7 +152,6 @@ function Editar({ a, otras, editar, quitar }: { a: Actividad; otras: Actividad[]
   const [quitando, setQuitando] = useState(false);
   return (
     <div className="act-form">
-      <h3>{a.nombre || 'Sin nombre'}</h3>
       <Campos a={a} error={problema(a, otras)} cambiar={(f) => editar((x) => f(x as Borrador))} />
       {!quitando && <button type="button" className="texto peligro" onClick={() => setQuitando(true)}>Quitar esta actividad</button>}
       {quitando && (
