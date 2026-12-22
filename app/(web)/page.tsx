@@ -142,6 +142,28 @@ export default async function Inicio() {
         <section className="band verse dark" id="versiculo" data-b="verse">
           <canvas id="bible" aria-hidden="true" />
           <div className="v-top"><h2>Por esto existimos</h2></div>
+          {/* si la Biblia 3D no puede dibujarse, queda este libro cerrado en su lugar */}
+          <svg className="v-libro" viewBox="0 0 240 300" aria-hidden="true">
+            <defs>
+              <linearGradient id="libroTapa" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#2a3672" />
+                <stop offset="1" stopColor="#141c45" />
+              </linearGradient>
+              <linearGradient id="libroHojas" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#efe8d6" />
+                <stop offset="1" stopColor="#cfc4a8" />
+              </linearGradient>
+            </defs>
+            <ellipse cx="124" cy="286" rx="104" ry="9" fill="#000" opacity=".35" />
+            <path d="M32 18h176a10 10 0 0 1 10 10v244a8 8 0 0 1-8 8H38z" fill="url(#libroHojas)" />
+            <path d="M40 274h168M40 270h170M40 266h171" stroke="#b9ad8e" strokeWidth=".8" />
+            <rect x="22" y="10" width="190" height="258" rx="9" fill="url(#libroTapa)" />
+            <rect x="22" y="10" width="12" height="258" rx="6" fill="#0f1536" opacity=".55" />
+            <rect x="44" y="26" width="154" height="226" rx="4" fill="none" stroke="#d9a936" strokeWidth="1.6" opacity=".9" />
+            <path d="M121 70v74M98 94h46" stroke="#d9a936" strokeWidth="9" strokeLinecap="square" />
+            <text x="121" y="186" textAnchor="middle" fill="#d9a936" style={{ font: '600 17px var(--serif)', letterSpacing: '.14em' }}>SANTA BIBLIA</text>
+            <path d="M150 266v30l6-6 6 6v-30z" fill="#b4351b" />
+          </svg>
           <div className="v-ref">
             <blockquote className="scripture">“Por tanto, id, y haced discípulos a todas las naciones… y he aquí yo estoy con vosotros todos los días, hasta el fin del mundo.”</blockquote>
             <cite className="ref">Mateo 28:18-20</cite>
