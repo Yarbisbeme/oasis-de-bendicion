@@ -46,6 +46,20 @@ try {
 
   ok('nadie se registra por su cuenta', (await anon.auth.signUp({ email: `${randomUUID()}@prueba.test`, password: randomUUID() })).error);
 
+  const frase = (aprobado) => ({ tipo: 'frase', datos: { texto: 'prueba-permisos' }, aprobado });
+  const propone = (c, a) => c.from('reserva').insert(frase(a)).select('id').single();
+  for (const [quien, c] of [['el público', anon], ['una cuenta sin perfil', extrano.c], ['alguien sin acceso', inactivo.c]]) {
+    const [l, i, a] = await Promise.all([c.from('reserva').select('id'), propone(c, false), c.from('automatico').update({ activo: false }).eq('id', 1).select('id')]);
+    ok(`${quien} no ve ni toca la reserva`, (l.error || !l.data.length) && i.error && (a.error || !a.data.length));
+  }
+  const suya = await propone(editor.c, false), deAdmin = await propone(admin.c, true);
+  ok('un editor propone y un admin agrega aprobado', !suya.error && !deAdmin.error);
+  ok('un editor no aprueba', (await propone(editor.c, true)).error && !(await editor.c.from('reserva').update({ aprobado: true }).eq('id', suya.data.id).select('id')).data?.length);
+  ok('un editor no quita lo aprobado', !(await editor.c.from('reserva').delete().eq('id', deAdmin.data.id).select('id')).data?.length);
+  ok('un editor no apaga el cambio automático', !(await editor.c.from('automatico').update({ activo: false }).eq('id', 1).select('id')).data?.length);
+  ok('nadie cambia una pieza ya aprobada', (await admin.c.from('reserva').update({ datos: {} }).eq('id', deAdmin.data.id)).error);
+  ok('nadie publica como si fuera automático', (await Promise.all([anon, editor.c, admin.c].map((c) => c.rpc('publicar_automatico', { p_contenido: {}, p_version: tope, p_piezas: [deAdmin.data.id] })))).every((x) => x.error));
+
   let r = await rev();
   ok('un editor guarda el borrador', !(await guardar(editor, r, { marca: 'borrador' })).error);
   ok('no se pisa el trabajo de otro', (await guardar(admin, r)).error?.message === 'conflicto');
@@ -73,6 +87,7 @@ try {
 } finally {
   // deja la base como estaba
   await raiz.from('visitas').delete().eq('dia', '2020-01-01');
+  await raiz.from('reserva').delete().eq('datos->>texto', 'prueba-permisos');
   await raiz.from('versiones').delete().gt('id', tope);
   await raiz.from('borrador').update({ contenido: antes.contenido, revision: antes.revision, actualizado: antes.actualizado, actualizado_por: antes.actualizado_por }).eq('id', 1);
   await Promise.all(creados.map((id) => raiz.auth.admin.deleteUser(id)));

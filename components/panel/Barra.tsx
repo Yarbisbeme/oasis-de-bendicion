@@ -11,6 +11,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
       <img src="/img/w/logo-m.webp" width={190} height={180} alt="Oasis de Bendición" />
       <nav aria-label="Panel">
         {enlace('/panel', 'Contenido')}
+        {enlace('/panel/reserva', 'Reserva')}
         {enlace('/panel/historial', 'Historial')}
         {enlace('/panel/metricas', 'Métricas')}
         {admin && enlace('/panel/equipo', 'Equipo')}

@@ -7,8 +7,8 @@ import { esVideo, type Contenido, type Foto, type Ministerio } from '@/contenido
 import type { Version } from '@/servidor/borrador';
 import { Hueco, HuecoFoto } from './Hueco';
 
-type Zona = 'muro' | 'paneles' | 'reuniones' | 'ministerios' | 'familia' | 'fe';
-const ZONAS: Record<Zona, string> = { muro: 'Portada', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
+type Zona = 'muro' | 'frase' | 'paneles' | 'reuniones' | 'ministerios' | 'familia' | 'fe';
+const ZONAS: Record<Zona, string> = { muro: 'Portada', frase: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
 const zonas = Object.keys(ZONAS) as Zona[];
 /** Compara sin importar el orden de los campos: la base de datos los reordena. */
 const huella = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
@@ -87,7 +87,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
     <>
       <div className="titular">
         <h1>Contenido</h1>
-        {ultima && <p className="intro">Última publicación: {new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date(ultima.publicado))}, por {ultima.autor}.</p>}
+        {ultima && <p className="intro">Última publicación: {new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date(ultima.publicado))}, {ultima.automatica ? 'automática, con la reserva' : `por ${ultima.autor}`}.</p>}
       </div>
       <div className="zonas" role="tablist" aria-label="Partes de la web">
         {zonas.map((z) => (
@@ -98,6 +98,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
       </div>
       <div id="zona" role="tabpanel" aria-labelledby={`z-${zona}`} key={zona}>
         {zona === 'muro' && <Muro c={c} cambiar={cambiar} />}
+        {zona === 'frase' && <FraseWeb c={c} cambiar={cambiar} />}
         {zona === 'paneles' && <Invitaciones c={c} cambiar={cambiar} />}
         {zona === 'reuniones' && <Reuniones c={c} cambiar={cambiar} />}
         {zona === 'ministerios' && <Ministerios c={c} cambiar={cambiar} />}
@@ -165,6 +166,24 @@ function Muro({ c, cambiar }: Parte) {
         ))}
       </div>
     </>
+  );
+}
+
+function FraseWeb({ c, cambiar }: Parte) {
+  const f = c.frase;
+  if (!f) return (
+    <>
+      <p className="ayuda">Un versículo o una frase corta debajo de la portada, con el título "Una palabra para ti". Ahora ese espacio no aparece en la web.</p>
+      <button type="button" className="boton" style={{ justifySelf: 'start' }} onClick={() => cambiar((x) => { x.frase = { texto: 'Jehová es mi pastor; nada me faltará.', ref: 'Salmo 23:1' }; })}>Agregar una frase</button>
+    </>
+  );
+  return (
+    <section className="bloque">
+      <p className="ayuda">Sale debajo de la portada, con el título "Una palabra para ti".</p>
+      <Campo texto="Frase o versículo" valor={f.texto} max={180} largo cambiar={(v) => cambiar((x) => { x.frase = { ...f, texto: v }; })} />
+      <Campo texto="Cita bíblica" ayuda="Opcional, si no es un versículo." valor={f.ref ?? ''} max={40} cambiar={(v) => cambiar((x) => { x.frase = v ? { texto: f.texto, ref: v } : { texto: f.texto }; })} />
+      <button type="button" className="boton quitar" onClick={() => cambiar((x) => { delete x.frase; })}>Quitar de la web</button>
+    </section>
   );
 }
 

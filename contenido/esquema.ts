@@ -21,11 +21,14 @@ const srcSet = z.string().max(1500).refine(
 const medida = z.number().int().min(1).max(10000);
 const alt = z.string().trim().max(160, 'La descripción de la foto pasa de 160 letras.');
 
-const foto = z.strictObject({ src: archivo, alt, ancho: medida, alto: medida, srcSet: srcSet.optional() });
+export const esquemaFoto = z.strictObject({ src: archivo, alt, ancho: medida, alto: medida, srcSet: srcSet.optional() });
 const video = z.strictObject({ video: archivo, poster: archivo, alt });
+const foto = esquemaFoto;
 const medio = z.union([foto, video]);
 const porcentaje = z.string().regex(/^(100|\d{1,2})%$/);
 const lista = z.array(texto(120, 'el texto')).min(1).max(40);
+
+export const esquemaFrase = z.strictObject({ texto: texto(180, 'la frase'), ref: texto(40, 'la cita').optional() });
 
 const reunion = z.strictObject({
   dia: z.enum(['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']),
@@ -39,6 +42,7 @@ const reunion = z.strictObject({
 export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
   muro: z.array(z.array(medio).length(3)).length(3)
     .refine((m) => m.flat().filter((x) => 'video' in x).length <= 1, 'La portada lleva un solo video, para que cargue rápido.'),
+  frase: esquemaFrase.optional(),
   paneles: z.array(z.strictObject({
     titulo: texto(40, 'el título'), texto: texto(180, 'el texto'), ref: texto(40, 'la cita'), foto,
   })).length(3),
@@ -61,6 +65,6 @@ export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
 /** El primer problema, en palabras que entienda quien edita. */
 export function primerError(error: z.ZodError): string {
   const { path, message } = error.issues[0];
-  const zona: Record<string, string> = { muro: 'Portada', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
+  const zona: Record<string, string> = { muro: 'Portada', frase: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
   return `${zona[String(path[0])] ?? 'Contenido'}: ${message}`;
 }

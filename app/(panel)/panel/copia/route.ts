@@ -12,11 +12,14 @@ export async function GET() {
   if (!almacen) return no('Falta SUPABASE_SECRET_KEY en el servidor.', 500);
   const base = await clienteSesion();
 
-  const [borrador, versiones] = await Promise.all([
+  const [borrador, versiones, reserva] = await Promise.all([
     base.from('borrador').select('contenido').single(),
     base.from('versiones').select('contenido, revision, publicado').order('id', { ascending: false }).limit(20),
+    base.from('reserva').select('tipo, datos, aprobado, usado, creado').order('id'),
   ]);
   if (borrador.error || versiones.error) return no('No se pudo leer el contenido.', 502);
+  // PGRST205: la reserva todavía no está instalada
+  if (reserva.error && reserva.error.code !== 'PGRST205') return no('No se pudo leer la reserva.', 502);
 
   const visitas: { dia: string; tipo: string; valor: string; total: number }[] = [];
   for (let i = 0; ;) {
@@ -42,6 +45,7 @@ export async function GET() {
     medios: almacen.getPublicUrl('').data.publicUrl.replace(/\/*$/, '/'),
     borrador: borrador.data.contenido,
     versiones: versiones.data.reverse(),
+    reserva: reserva.data ?? [],
     visitas,
     archivos,
   });
