@@ -2,9 +2,6 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Icono } from './Iconos';
-
-const iniciales = (nombre: string) => nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
 
 /** La misma barra de la web: logo a la izquierda, secciones en texto, una sola acción marcada. En el celular las secciones bajan a una segunda fila. */
 export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string; salir: () => Promise<void> }) {
@@ -20,9 +17,9 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
         {enlace('/panel/metricas', 'Métricas')}
         {admin && enlace('/panel/equipo', 'Equipo')}
       </nav>
-      <a className="barra-web" href="/" target="_blank" rel="noopener">Ver la web <Icono nombre="flecha" /></a>
+      <a className="barra-web" href="/" target="_blank" rel="noopener">Ver la web <span aria-hidden="true">↗</span></a>
       <details className="yo">
-        <summary aria-label={`Tu cuenta, ${nombre}`}><span className="avatar" aria-hidden="true">{iniciales(nombre)}</span></summary>
+        <summary>{nombre.split(' ')[0]}</summary>
         <div>
           <p><b>{nombre}</b><span>{admin ? 'Administrador' : 'Editor'}</span></p>
           <Link href="/panel/clave">Mi clave</Link>

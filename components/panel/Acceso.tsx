@@ -24,8 +24,8 @@ export function FormAcceso() {
       <div className="campo"><label htmlFor="correo">Correo</label><input id="correo" name="correo" type="email" autoComplete="username" required /></div>
       <Clave nombre="clave" texto="Clave" uso="current-password" />
       <p className="error" role="alert">{estado?.error}</p>
-      <button className="boton fuerte" disabled={espera}>{espera ? 'Entrando…' : 'Entrar'}</button>
-      <small>¿Olvidaste tu clave? Un administrador puede darte una nueva desde Equipo.</small>
+      <button className="boton fuerte" disabled={espera}>{espera ? 'Entrando…' : <>Entrar <span aria-hidden="true">→</span></>}</button>
+      <small>¿Olvidaste tu clave? Pídele una nueva a un administrador.</small>
     </form>
   );
 }
@@ -35,9 +35,9 @@ export function FormClave() {
   return (
     <form action={accion} className="acceso">
       <Clave nombre="actual" texto="Clave actual" uso="current-password" />
-      <Clave nombre="nueva" texto="Clave nueva" uso="new-password" ayuda="Al menos 10 letras o números. Una frase corta funciona bien." />
+      <Clave nombre="nueva" texto="Clave nueva" uso="new-password" ayuda="10 letras o números como mínimo. Una frase corta sirve." />
       <p className="error" role="alert">{estado?.error}</p>
-      <button className="boton fuerte" disabled={espera}>{espera ? 'Guardando…' : 'Guardar clave'}</button>
+      <button className="boton fuerte" disabled={espera}>{espera ? 'Guardando…' : <>Guardar clave <span aria-hidden="true">→</span></>}</button>
     </form>
   );
 }
