@@ -13,8 +13,8 @@
 .espejo .azul{color:var(--blue)}
 .panel-app .vivo textarea{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0 0 .14em;border:0;border-radius:0;background:none;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--caret,var(--blue));resize:none;overflow:hidden;outline:0;cursor:text}
 .vivo textarea::selection{background:rgba(6,155,210,.35)}
-/* al escribir, el globito no queda debajo de la barra de publicar */
-.vivo textarea{scroll-margin-block:90px 200px}
+/* al escribir, el globito de ayuda también queda a la vista */
+.vivo textarea{scroll-margin-block:90px 120px}
 /* la raya de puntos dice "aquí se escribe" */
 .vivo::after{content:"";position:absolute;inset:auto 0 -2px;border-bottom:1px dotted currentColor;opacity:.4;pointer-events:none;transition:opacity .15s}
 .vivo:hover::after{opacity:1}

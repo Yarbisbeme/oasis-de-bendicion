@@ -5,12 +5,12 @@ import { guardar, publicar } from '@/app/(panel)/panel/acciones';
 import { portadaDe } from '@/contenido/portada';
 import { claves, nombreZona, TEXTOS, textosDe, zonas, type Zona } from '@/contenido/textos';
 import type { Contenido } from '@/contenido/tipos';
-import type { Version } from '@/servidor/borrador';
 import { Actividades } from './Actividades';
 import { Cabeza } from './Cabeza';
 import { Fe, Google, Invitaciones, MenuPie, Muro, NombreZona, Pasos, Pastores, Reuniones, Versiculo } from './Escenas';
 import { FrasesWeb } from './FrasesWeb';
 import { Ministerios } from './Ministerios';
+import { Publicar, type Fase } from './Publicar';
 import type { Parte } from './Vivo';
 
 /** Dónde se ve cada parte, para que nadie tenga que adivinar qué está cambiando. */
@@ -43,22 +43,19 @@ const parte = (c: Contenido, z: Zona) => {
   return [z === 'frase' ? [c.frase, c.frases] : z === 'muro' ? [c.muro, portadaDe(c)] : z in c ? c[z as keyof Contenido] : null, claves.filter((k) => TEXTOS[k].zona === z).map((k) => t[k].trim())];
 };
 
-type Props = { inicial: Contenido; revision: number; publicado: Contenido; ultima: Version | null; admin: boolean };
+type Props = { inicial: Contenido; revision: number; publicado: Contenido; admin: boolean };
 type Estado = 'guardado' | 'pendiente' | 'guardando' | 'error';
 export type Cambia = (f: (c: Contenido) => void) => void;
 
-export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
+export function Editor({ inicial, revision, publicado, admin }: Props) {
   const [c, setC] = useState(inicial);
   const [zona, setZona] = useState<Zona>('muro');
   const [estado, setEstado] = useState<Estado>('guardado');
   const [error, setError] = useState('');
   const [enWeb, setEnWeb] = useState(publicado);
-  const [aviso, setAviso] = useState('');
-  const [publicando, setPublicando] = useState(false);
-  const [abriendo, setAbriendo] = useState(false);
-  const actual = useRef(inicial), rev = useRef(revision), sucio = useRef(false), cerrado = useRef(false);
+  const [paso, setPaso] = useState<'va' | 'hecho' | 'sale' | null>(null);
+  const actual = useRef(inicial), enBorrador = useRef(inicial), rev = useRef(revision), sucio = useRef(false), cerrado = useRef(false);
   const cola = useRef<Promise<boolean>>(Promise.resolve(true)), reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const confirmar = useRef<HTMLDialogElement>(null), vista = useRef<HTMLFormElement>(null);
 
   /** Guarda lo pendiente, de uno en uno. Devuelve si todo quedó guardado. */
   const guardarYa = useCallback(() => {
@@ -69,8 +66,8 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
       sucio.current = false;
       setEstado('guardando');
       try {
-        const r = await guardar(actual.current, rev.current);
-        if (r.ok) { rev.current = r.revision; setError(''); setEstado(sucio.current ? 'pendiente' : 'guardado'); return true; }
+        const envio = actual.current, r = await guardar(envio, rev.current);
+        if (r.ok) { enBorrador.current = envio; rev.current = r.revision; setError(''); setEstado(sucio.current ? 'pendiente' : 'guardado'); return true; }
         if (r.conflicto) cerrado.current = true;
         setError(r.error);
       } catch { setError('No hay conexión. Tus cambios siguen aquí; no cierres esta página.'); }
@@ -86,7 +83,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
     f(copia);
     actual.current = copia;
     sucio.current = true;
-    setC(copia); setAviso(''); setEstado('pendiente');
+    setC(copia); setEstado('pendiente');
     clearTimeout(reloj.current);
     reloj.current = setTimeout(guardarYa, 900);
   }, [guardarYa]);
@@ -98,36 +95,36 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
     return () => { removeEventListener('beforeunload', alSalir); if (sucio.current) guardarYa(); };
   }, [guardarYa]);
 
-  // el aviso dura hasta que llega la vista previa; se suelta si se vuelve atrás o la carga se detiene
+  // el ✓ se queda un momento y se despide
   useEffect(() => {
-    if (!abriendo) return;
-    const soltar = () => setAbriendo(false), reloj = setTimeout(soltar, 20000);
-    addEventListener('pageshow', soltar);
-    return () => { clearTimeout(reloj); removeEventListener('pageshow', soltar); };
-  }, [abriendo]);
-  async function verVista() {
-    setAbriendo(true);
-    if (await guardarYa()) vista.current?.submit(); else setAbriendo(false);
-  }
+    if (paso !== 'hecho' && paso !== 'sale') return;
+    const t = setTimeout(() => setPaso(paso === 'hecho' ? 'sale' : null), paso === 'hecho' ? 1500 : 500);
+    return () => clearTimeout(t);
+  }, [paso]);
 
   const cambiadas = zonas.filter((z) => huella(parte(c, z)) !== huella(parte(enWeb, z)));
-  const textoEstado = { guardado: cambiadas.length ? 'Borrador guardado, sin publicar' : 'Igual que la web', pendiente: 'Guardando…', guardando: 'Guardando…', error: 'Sin guardar' }[estado];
+  const fase: Fase = paso === 'sale' && cambiadas.length ? 'mas' : paso ?? (cambiadas.length && estado !== 'error' ? 'mas' : 'no');
 
   async function alPublicar() {
-    setPublicando(true);
+    setPaso('va'); setError('');
+    // con menos tiempo el aro no se alcanza a ver
+    const minimo = new Promise((r) => setTimeout(r, 700));
+    let bien = false;
     if (await guardarYa()) {
-      const enviado = actual.current;
-      try {
-        const r = await publicar(rev.current);
-        if (r.ok) { setEnWeb(enviado); setAviso('Publicado. Ya está en la web.'); } else { setError(r.error); }
-      } catch { setError('No hay conexión. Revisa la web antes de intentarlo otra vez.'); }
+      // en la misma fila que los guardados: se publica justo lo último que se guardó, aunque se siga escribiendo
+      const publicacion = cola.current.then(async () => {
+        const enviado = enBorrador.current;
+        try {
+          const r = await publicar(rev.current);
+          if (r.ok) { bien = true; setEnWeb(enviado); } else { if (r.conflicto) cerrado.current = true; setError(r.error); }
+        } catch { setError('No hay conexión. Revisa la web antes de intentarlo otra vez.'); }
+      });
+      cola.current = publicacion.then(() => true);
+      await publicacion;
+      if (bien) await minimo;
     }
-    setPublicando(false);
-    confirmar.current?.close();
+    setPaso(bien ? 'hecho' : null);
   }
-
-  const tono = error || estado === 'error' ? 'mal' : abriendo ? 'activo' : aviso ? 'bien' : estado === 'guardado' ? (cambiadas.length ? 'listo' : 'igual') : 'activo';
-  const fecha = ultima && new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'short', timeZone: 'America/Santo_Domingo' }).format(new Date(ultima.publicado));
 
   const Escena = ESCENAS[zona];
   return (
@@ -152,26 +149,17 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
         </section>
       </div>
 
-      <div className={`cierre ${tono}`}>
-        <div className="cierre-in">
-          <p className="estado" role="status"><i aria-hidden="true" /><span>{error || (abriendo ? 'Abriendo la vista previa…' : aviso || textoEstado)}{!error && !abriendo && !aviso && estado === 'guardado' && !cambiadas.length && fecha && <small> · publicada el {fecha}{ultima!.automatica ? ', sola' : `, por ${ultima!.autor.split(' ')[0]}`}</small>}</span>
-            {cerrado.current && <button type="button" onClick={() => { sucio.current = false; location.reload(); }}>Cargar lo último</button>}
-            {estado === 'error' && !cerrado.current && <button type="button" onClick={() => guardarYa()}>Reintentar</button>}
-          </p>
-          <form ref={vista} method="post" action="/panel/vista">
-            <button type="button" className="boton claro" disabled={abriendo} aria-busy={abriendo} aria-label={abriendo ? undefined : 'Ver cómo queda en la web'} onClick={verVista}>{abriendo ? 'Abriendo…' : <><span className="largo">Ver cómo queda</span><span className="corto">Vista previa</span></>}</button>
-          </form>
-          {admin && <button type="button" className="boton fuerte" disabled={!cambiadas.length || estado === 'error'} onClick={() => confirmar.current?.showModal()}>Publicar</button>}
-        </div>
+      <div className="flota">
+        {error && (
+          <div className="fallo" role="alert">
+            <p>{error}</p>
+            {cerrado.current ? <button type="button" onClick={() => { sucio.current = false; location.reload(); }}>Cargar lo último</button>
+              : estado === 'error' && <button type="button" onClick={() => guardarYa()}>Reintentar</button>}
+          </div>
+        )}
+        {admin && <Publicar fase={fase} partes={cambiadas.map((z) => nombreZona(c, z)).join(', ').replace(/, ([^,]*)$/, ' y $1')} alPulsar={alPublicar} />}
+        <span className="oculto" role="status">{fase === 'va' ? 'Publicando…' : fase === 'hecho' ? 'Publicado. Ya está en la web.' : ''}</span>
       </div>
-      <dialog ref={confirmar} className="dialogo" aria-labelledby="pub-t">
-        <h2 id="pub-t">¿Publicar en la web?</h2>
-        <p>Cambia: <b>{cambiadas.map((z) => nombreZona(c, z)).join(', ')}</b>. Todos lo verán enseguida, y puedes volver atrás desde Historial.</p>
-        <div className="acciones">
-          <button type="button" className="boton" disabled={publicando} onClick={() => confirmar.current?.close()}>Todavía no</button>
-          <button type="button" className="boton fuerte" disabled={publicando} aria-busy={publicando} onClick={alPublicar}>{publicando ? 'Publicando…' : 'Sí, publicar'}</button>
-        </div>
-      </dialog>
     </>
   );
 }

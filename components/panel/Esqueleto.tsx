@@ -21,7 +21,6 @@ export const CargandoContenido = () => (
         <div className="muro">{[0, 1, 2].map((c) => <div key={c}><i className="esqueleto rotulo" />{varios(3, 'foto')}</div>)}</div>
       </div>
     </div>
-    <div className="cierre" aria-hidden="true"><div className="cierre-in vacia" /></div>
   </Cargando>
 );
 

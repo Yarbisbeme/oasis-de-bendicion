@@ -10,7 +10,7 @@ import { Ministerios } from '@/components/Ministerios';
 import { Palabras, Titulo } from '@/components/Palabras';
 import { Pie } from '@/components/Pie';
 import { Portada } from '@/components/Portada';
-import { leerContenido } from '@/contenido';
+import { leerPublicado } from '@/contenido';
 import { NOMBRE, SITIO } from '@/contenido/iglesia';
 import { entreComillas, mapaDe, personas, renglonesDe, textosDe, type Textos } from '@/contenido/textos';
 import { vigentes } from '@/contenido/actividades';
@@ -19,7 +19,7 @@ import type { Reunion } from '@/contenido/tipos';
 import './inicio.css';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const contenido = await leerContenido(), { reuniones } = contenido, titulo = portadaDe(contenido).titulo, t = textosDe(contenido);
+  const contenido = await leerPublicado(), { reuniones } = contenido, titulo = portadaDe(contenido).titulo, t = textosDe(contenido);
   return {
   title: t.googleTitulo,
   description:
@@ -83,7 +83,7 @@ function cinta(palabras: string[]) {
 const flecha = <span className="arrow">↗</span>;
 
 export default async function Inicio() {
-  const contenido = await leerContenido(), { muro, paneles, reuniones, ministerios, familia } = contenido;
+  const contenido = await leerPublicado(), { muro, paneles, reuniones, ministerios, familia } = contenido;
   const t = textosDe(contenido), mapa = mapaDe(t), palabras = renglonesDe(t.marquesina);
   const actividades = vigentes(contenido.actividades);
   return (
