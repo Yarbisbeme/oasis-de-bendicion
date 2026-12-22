@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { guardar, publicar } from '@/app/(panel)/panel/acciones';
 import { conHorario, DIAS } from '@/contenido/horario';
 import { MAX_SUBTITULO, MAX_TITULO, portadaDe } from '@/contenido/portada';
+import { claves, nombreZona, TEXTOS, textosDe, zonas, type Zona } from '@/contenido/textos';
 import { esVideo, type Contenido, type TextoPortada } from '@/contenido/tipos';
 import type { Version } from '@/servidor/borrador';
 import { Actividades } from './Actividades';
@@ -12,25 +13,33 @@ import { Campo } from './Campo';
 import { FrasesWeb } from './FrasesWeb';
 import { Hueco, HuecoFoto } from './Hueco';
 import { Ministerios } from './Ministerios';
+import { Lista, NombreZona, Textos } from './Textos';
 
-type Zona = 'muro' | 'frase' | 'paneles' | 'reuniones' | 'actividades' | 'ministerios' | 'familia' | 'fe';
-const ZONAS: Record<Zona, string> = { muro: 'Portada', frase: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', actividades: 'Actividades', ministerios: 'Ministerios', familia: 'Pastores', fe: 'Nuestra fe' };
-const zonas = Object.keys(ZONAS) as Zona[];
 /** Dónde se ve cada parte, para que nadie tenga que adivinar qué está cambiando. */
-const DONDE: Record<Zona, string> = {
-  muro: 'Lo primero que se ve al entrar: el título, el subtítulo y las fotos de detrás.',
-  frase: 'El texto grande que se ilumina debajo de la portada. Si hay varias, cada vez que alguien entra sale una distinta.',
-  paneles: 'Los tres paneles: Llega como estás, No camines solo y Lleva esperanza.',
-  reuniones: 'Cambian a la vez en la portada, en Reuniones, en el pie y en Google.',
-  actividades: 'Retiros, vigilias, campañas: lo que viene. Van entre «Aquí tienes familia» y «Dios puede usarte». Cuando no queda ninguna por delante, la sección no aparece.',
-  ministerios: 'Las tarjetas de «Dios puede usarte» y lo que se ve al abrirlas.',
-  familia: 'Las dos fotos de los pastores, en la parte «Aquí tienes familia» de la página de inicio.',
-  fe: 'La foto que abre la página Nuestra fe. Los textos de la fe no se cambian desde aquí.',
-};
+function donde(c: Contenido, z: Zona) {
+  const t = textosDe(c);
+  return {
+    muro: 'Lo primero que se ve al entrar: el título, el subtítulo y las fotos de detrás.',
+    frase: 'El texto grande que se ilumina debajo de la portada. Si hay varias, cada vez que alguien entra sale una distinta.',
+    paneles: `Los tres paneles: ${c.paneles.map((p) => p.titulo).join(', ').replace(/, ([^,]*)$/, ' y $1')}.`,
+    reuniones: 'Los horarios cambian a la vez en la portada, en Reuniones, en el pie y en Google.',
+    versiculo: 'El versículo que acompaña a la Biblia en 3D.',
+    familia: `Las dos fotos de los pastores y lo que dice al lado, en la parte «${t.familiaTitulo}».`,
+    actividades: `Retiros, vigilias, campañas: lo que viene. Van entre «${t.familiaTitulo}» y «${t.ministeriosTitulo}». Cuando no queda ninguna por delante, la sección no aparece.`,
+    ministerios: `Las tarjetas de «${t.ministeriosTitulo}» y lo que se ve al abrirlas.`,
+    pasos: 'Los cuatro cuadros del final de la página de inicio.',
+    fe: `La página «${t.feTitulo}»: la foto, los textos y las listas.`,
+    menu: 'Lo que se repite en todas las páginas: el menú de arriba y el pie.',
+    google: 'Lo que sale al buscar la iglesia y al compartir la web. Google tarda unos días en actualizarlo.',
+  }[z];
+}
 /** Compara sin importar el orden de los campos: la base de datos los reordena. */
 const huella = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 
-const parte = (c: Contenido, z: Zona) => (z === 'frase' ? [c.frase, c.frases] : z === 'muro' ? [c.muro, portadaDe(c)] : z === 'actividades' ? c.actividades ?? [] : c[z]);
+const parte = (c: Contenido, z: Zona) => {
+  const t = textosDe(c);
+  return [z === 'frase' ? [c.frase, c.frases] : z === 'muro' ? [c.muro, portadaDe(c)] : z in c ? c[z as keyof Contenido] : null, claves.filter((k) => TEXTOS[k].zona === z).map((k) => t[k].trim())];
+};
 
 type Props = { inicial: Contenido; revision: number; publicado: Contenido; ultima: Version | null; admin: boolean };
 type Estado = 'guardado' | 'pendiente' | 'guardando' | 'error';
@@ -125,21 +134,22 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
         <div className="indice" role="tablist" aria-label="Partes de la web" aria-orientation="vertical">
           {zonas.map((z) => (
             <button key={z} type="button" role="tab" id={`z-${z}`} aria-selected={zona === z} aria-controls="zona" onClick={() => setZona(z)}>
-              <span className="nombre">{ZONAS[z]}</span>
+              <span className="nombre">{nombreZona(c, z)}</span>
               {cambiadas.includes(z) && <span className="cambio"><span className="oculto">, con cambios sin publicar</span></span>}
             </button>
           ))}
         </div>
         <section id="zona" className="zona" role="tabpanel" aria-labelledby={`z-${zona}`} key={zona}>
           <header className="zona-cabeza">
-            <h2 className="oculto">{ZONAS[zona]}</h2>
-            <p>{DONDE[zona]}</p>
+            <h2 className="oculto">{nombreZona(c, zona)}</h2>
+            <p>{donde(c, zona)}</p>
           </header>
           {zona === 'muro' && <Muro c={c} cambiar={cambiar} />}
           {zona === 'frase' && <FrasesWeb c={c} cambiar={cambiar} />}
           {zona === 'paneles' && <Invitaciones c={c} cambiar={cambiar} />}
+          {(zona === 'reuniones' || zona === 'familia' || zona === 'ministerios') && <Textos c={c} cambiar={cambiar} zona={zona} />}
           {zona === 'reuniones' && <Reuniones c={c} cambiar={cambiar} />}
-          {zona === 'actividades' && <Actividades c={c} cambiar={cambiar} />}
+          {zona === 'actividades' && <><Actividades c={c} cambiar={cambiar} /><Textos c={c} cambiar={cambiar} zona={zona} /></>}
           {zona === 'ministerios' && <Ministerios c={c} cambiar={cambiar} />}
           {zona === 'familia' && (
             <div className="rejilla pareja">
@@ -147,7 +157,16 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
               <HuecoFoto etiqueta="foto pequeña" foto={c.familia.pequena} cambiar={(f) => cambiar((x) => { x.familia.pequena = f; })} />
             </div>
           )}
-          {zona === 'fe' && <div className="foto-sola"><HuecoFoto etiqueta="foto de Nuestra fe" foto={c.fe.foto} cambiar={(f) => cambiar((x) => { x.fe.foto = f; })} /></div>}
+          {zona === 'fe' && <div className="foto-sola"><HuecoFoto etiqueta="foto de la página de la fe" foto={c.fe.foto} cambiar={(f) => cambiar((x) => { x.fe.foto = f; })} /></div>}
+          {(zona === 'muro' || zona === 'versiculo' || zona === 'pasos' || zona === 'fe' || zona === 'menu' || zona === 'google') && <Textos c={c} cambiar={cambiar} zona={zona} />}
+          {zona === 'fe' && (
+            <div className="campos">
+              <Lista texto={textosDe(c).valoresTitulo} max={1500} valor={c.fe.valores} cambiar={(l) => cambiar((x) => { x.fe.valores = l; })} />
+              <Lista texto={textosDe(c).credoTitulo} max={3000} valor={c.fe.credo} cambiar={(l) => cambiar((x) => { x.fe.credo = l; })} />
+              <Lista texto={textosDe(c).principiosTitulo} max={1500} valor={c.fe.principios} cambiar={(l) => cambiar((x) => { x.fe.principios = l; })} />
+            </div>
+          )}
+          <NombreZona c={c} cambiar={cambiar} zona={zona} />
         </section>
       </div>
 
@@ -165,7 +184,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
       </div>
       <dialog ref={confirmar} className="dialogo" aria-labelledby="pub-t">
         <h2 id="pub-t">¿Publicar en la web?</h2>
-        <p>Cambia: <b>{cambiadas.map((z) => ZONAS[z]).join(', ')}</b>. Todos lo verán enseguida, y puedes volver atrás desde Historial.</p>
+        <p>Cambia: <b>{cambiadas.map((z) => nombreZona(c, z)).join(', ')}</b>. Todos lo verán enseguida, y puedes volver atrás desde Historial.</p>
         <div className="acciones">
           <button type="button" className="boton" disabled={publicando} onClick={() => confirmar.current?.close()}>Todavía no</button>
           <button type="button" className="boton fuerte" disabled={publicando} aria-busy={publicando} onClick={alPublicar}>{publicando ? 'Publicando…' : 'Sí, publicar'}</button>

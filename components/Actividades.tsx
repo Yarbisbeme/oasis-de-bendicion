@@ -9,7 +9,7 @@ const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const flecha = (d: string) => <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 /** Un calendario que se recorre con un carrusel: el mes y la tira de días cambian con la actividad. Llegan ya filtradas por el servidor. */
-export function Actividades({ actividades }: { actividades: Actividad[] }) {
+export function Actividades({ actividades, rotulo, verso, cita }: { actividades: Actividad[]; rotulo: string; verso: string; cita: string }) {
   const [lista, setLista] = useState(actividades);
   const [sel, setSel] = useState(0);
   const pista = useRef<HTMLUListElement>(null), marco = useRef<HTMLDivElement>(null), dias = useRef<HTMLUListElement>(null);
@@ -73,10 +73,10 @@ export function Actividades({ actividades }: { actividades: Actividad[] }) {
       <div className="wrap">
         <div className="act-cabeza">
           <div className="act-titulo">
-            <p className="act-rotulo">Actividades</p>
+            <p className="act-rotulo">{rotulo}</p>
             <h2 id="act-mes" aria-live="polite" style={{ '--n': titulo.length } as CSSProperties}>{titulo}</h2>
           </div>
-          <p className="act-verso">“Todo tiene su tiempo, y todo lo que se quiere debajo del cielo tiene su hora.” <span>Eclesiastés 3:1</span></p>
+          {verso && <p className="act-verso">{verso} {cita && <span>{cita}</span>}</p>}
         </div>
 
         <div className="act-dias" ref={marco} aria-hidden="true">

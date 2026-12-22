@@ -11,14 +11,14 @@ import { iniciarScroll } from '@/efectos/scroll';
 let iniciado = false;
 
 /** Da movimiento a la página ya dibujada. El orden importa: la Biblia fija su sección antes que los demás efectos. */
-export function Efectos({ ministerios = [] }: { ministerios?: Ministerio[] }) {
+export function Efectos({ ministerios = [], visor }: { ministerios?: Ministerio[]; visor?: { siguiente: string; salir: string } }) {
   useEffect(() => {
     if (iniciado) return;
     iniciado = true;
     iniciarPortada();
-    iniciarMinisterios(ministerios);
+    iniciarMinisterios(ministerios, visor);
     iniciarBiblia();
     iniciarScroll();
-  }, [ministerios]);
+  }, [ministerios, visor]);
   return null;
 }

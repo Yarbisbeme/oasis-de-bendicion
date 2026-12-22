@@ -11,18 +11,19 @@ import { Palabras, Titulo } from '@/components/Palabras';
 import { Pie } from '@/components/Pie';
 import { Portada } from '@/components/Portada';
 import { leerContenido } from '@/contenido';
-import { INSTAGRAM, MAPA, NOMBRE, PASTORES, SITIO } from '@/contenido/iglesia';
+import { NOMBRE, SITIO } from '@/contenido/iglesia';
+import { entreComillas, mapaDe, personas, renglonesDe, textosDe, type Textos } from '@/contenido/textos';
 import { vigentes } from '@/contenido/actividades';
 import { detalleHorario, resumenHorario } from '@/contenido/horario';
 import type { Reunion } from '@/contenido/tipos';
 import './inicio.css';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const contenido = await leerContenido(), { reuniones } = contenido, titulo = portadaDe(contenido).titulo;
+  const contenido = await leerContenido(), { reuniones } = contenido, titulo = portadaDe(contenido).titulo, t = textosDe(contenido);
   return {
-  title: 'Oasis de Bendición II · Iglesia en Sabana Toro, San Cristóbal',
+  title: t.googleTitulo,
   description:
-    `${titulo}${/[.!?…]$/.test(titulo) ? '' : '.'} Somos una iglesia cristiana en Sabana Toro, San Cristóbal. Reuniones: ${resumenHorario(reuniones)} Calle Principal 3B.`,
+    `${titulo}${/[.!?…]$/.test(titulo) ? '' : '.'} ${t.googleTexto} Reuniones: ${resumenHorario(reuniones)} ${t.calle}.`,
   alternates: { canonical: '/' },
   openGraph: {
     url: '/',
@@ -30,13 +31,16 @@ export async function generateMetadata(): Promise<Metadata> {
     type: 'website',
     locale: 'es_DO',
     title: `Oasis de Bendición II · ${titulo}`,
-    description: 'Iglesia Oasis de Bendición II · Calle Principal 3B, Sabana Toro, San Cristóbal.',
+    description: t.googleCompartir,
     images: [{ url: '/img/compartir.jpg', width: 1200, height: 630 }],
   },
   };
 }
 
-const datosBuscadores = (reuniones: Reunion[]) => ({
+/** "Sabana Toro, San Cristóbal" → sector y ciudad por separado. */
+const partes = (sector: string) => { const p = sector.split(','), ciudad = p.pop()!.trim(); return { sector: p.join(',').trim(), ciudad }; };
+
+const datosBuscadores = (reuniones: Reunion[], t: Textos) => ({
   '@context': 'https://schema.org',
   '@graph': [
     {
@@ -48,16 +52,16 @@ const datosBuscadores = (reuniones: Reunion[]) => ({
       logo: `${SITIO}/img/icono-512.png`,
       image: `${SITIO}/img/compartir.jpg`,
       description:
-        `Iglesia cristiana evangélica en Sabana Toro, San Cristóbal. ${detalleHorario(reuniones)}`,
+        `Iglesia cristiana evangélica en ${t.sector}. ${detalleHorario(reuniones)}`,
       address: {
         '@type': 'PostalAddress',
-        streetAddress: 'Calle Principal 3B, Sabana Toro',
-        addressLocality: 'San Cristóbal',
+        streetAddress: [t.calle, partes(t.sector).sector].filter(Boolean).join(', '),
+        addressLocality: partes(t.sector).ciudad,
         addressCountry: 'DO',
       },
-      hasMap: MAPA,
-      founder: PASTORES.map((name) => ({ '@type': 'Person', name })),
-      sameAs: [INSTAGRAM],
+      hasMap: mapaDe(t),
+      founder: personas(t.pastores).map((name) => ({ '@type': 'Person', name })),
+      sameAs: [t.instagram],
     },
     {
       '@type': 'WebSite',
@@ -70,31 +74,27 @@ const datosBuscadores = (reuniones: Reunion[]) => ({
   ],
 });
 
-const MARQUESINA = ['Esperanza', 'Perdón', 'Familia', 'Palabra', 'Adoración', 'Restauración'];
+/** Con pocas palabras se repiten, para que la cinta llene la pantalla. */
+function cinta(palabras: string[]) {
+  let c = palabras;
+  while (c.join('').length < 40 || c.length % 2) c = [...c, ...palabras];
+  return c;
+}
 const flecha = <span className="arrow">↗</span>;
 
 export default async function Inicio() {
   const contenido = await leerContenido(), { muro, paneles, reuniones, ministerios, familia } = contenido;
+  const t = textosDe(contenido), mapa = mapaDe(t), palabras = renglonesDe(t.marquesina);
   const actividades = vigentes(contenido.actividades);
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosBuscadores(reuniones)).replace(/</g, '\\u003c') }} />
-      <Menu
-        inicio="#inicio"
-        visita="#reuniones"
-        enlaces={[
-          { texto: 'Reuniones', href: '#reuniones' },
-          { texto: 'Nosotros', href: '#nosotros' },
-          ...(actividades.length ? [{ texto: 'Actividades', href: '#actividades' }] : []),
-          { texto: 'Ministerios', href: '#ministerios' },
-          { texto: 'Nuestra fe', href: '/fe' },
-        ]}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosBuscadores(reuniones, t)).replace(/</g, '\\u003c') }} />
+      <Menu t={t} enInicio actividades={actividades.length > 0} />
       <main>
-        <Portada texto={portadaDe(contenido)} muro={muro} reuniones={reuniones} />
+        <Portada texto={portadaDe(contenido)} proxima={t.proxima} muro={muro} reuniones={reuniones} />
 
-        <div className="marq" role="img" aria-label="Esperanza, perdón, familia, Palabra, adoración y restauración">
-          <div aria-hidden="true">{[...MARQUESINA, ...MARQUESINA].map((p, i) => <span key={i}>{p}</span>)}</div>
+        <div className="marq" role="img" aria-label={palabras.join(', ')}>
+          <div aria-hidden="true">{[...cinta(palabras), ...cinta(palabras)].map((p, i) => <span key={i}>{p}</span>)}</div>
         </div>
 
         <section className="band statement" id="nosotros">
@@ -118,23 +118,23 @@ export default async function Inicio() {
         <section className="band" id="reuniones">
           <div className="wrap">
             <div className="rows-head">
-              <div><Titulo texto="Te guardamos un lugar" /></div>
-              <p className="salmo" data-reveal="">“Porque mejor es un día en tus atrios que mil fuera de ellos.” <span>Salmo 84:10</span></p>
+              <div><Titulo texto={t.reunionesTitulo} /></div>
+              {t.reunionesVerso && <p className="salmo" data-reveal="">{entreComillas(t.reunionesVerso)} {t.reunionesRef && <span>{t.reunionesRef}</span>}</p>}
             </div>
             <ul className="rows">
               {reuniones.map((r) => (
                 <li key={r.dia}>
-                  <a href={MAPA} target="_blank" rel="noopener" data-img={r.foto}>
+                  <a href={mapa} target="_blank" rel="noopener" data-img={r.foto}>
                     <span className="d">{r.dia}</span><span className="t">{`${r.nombre}, ${r.hora}`}</span><span className="arrow" aria-hidden="true">↗</span>
                   </a>
                 </li>
               ))}
             </ul>
             <div className="place" data-reveal="">
-              <div><p className="label">Dónde estamos</p><address>Calle Principal 3B,<br />Sabana Toro, San Cristóbal</address></div>
+              <div><p className="label">{t.donde}</p><address>{t.calle},<br />{t.sector}</address></div>
               <div className="acts">
-                <a className="btn light" href={MAPA} target="_blank" rel="noopener">Cómo llegar <span className="ar" aria-hidden="true">↗</span></a>
-                <a className="btn line" href={INSTAGRAM} target="_blank" rel="noopener">Escríbenos</a>
+                <a className="btn light" href={mapa} target="_blank" rel="noopener">{t.llegar} <span className="ar" aria-hidden="true">↗</span></a>
+                <a className="btn line" href={t.instagram} target="_blank" rel="noopener">{t.escribenos}</a>
               </div>
             </div>
           </div>
@@ -144,7 +144,7 @@ export default async function Inicio() {
         {/* la Biblia se abre en Mateo 28 */}
         <section className="band verse dark" id="versiculo" data-b="verse">
           <canvas id="bible" aria-hidden="true" />
-          <div className="v-top"><h2>Por esto existimos</h2></div>
+          <div className="v-top"><h2>{t.versiculoTitulo}</h2></div>
           {/* si la Biblia 3D no puede dibujarse, queda este libro cerrado en su lugar */}
           <svg className="v-libro" viewBox="0 0 240 300" aria-hidden="true">
             <defs>
@@ -168,19 +168,19 @@ export default async function Inicio() {
             <path d="M150 266v30l6-6 6 6v-30z" fill="#b4351b" />
           </svg>
           <div className="v-ref">
-            <blockquote className="scripture">“Por tanto, id, y haced discípulos a todas las naciones… y he aquí yo estoy con vosotros todos los días, hasta el fin del mundo.”</blockquote>
-            <cite className="ref">Mateo 28:18-20</cite>
+            <blockquote className="scripture">{entreComillas(t.versiculoTexto)}</blockquote>
+            <cite className="ref">{t.versiculoRef}</cite>
           </div>
         </section>
 
         <section className="band familia">
           <div className="wrap">
             <div>
-              <Titulo texto="Aquí tienes familia" />
-              <p className="lead" style={{ marginTop: 28 }} data-reveal="">Abuelos, padres, jóvenes y niños que oran juntos, se cuidan y crecen en la Palabra. Siempre hay espacio para uno más.</p>
-              <p className="scripture" style={{ marginTop: 24 }} data-reveal="">“¡Mirad cuán bueno y cuán delicioso es habitar los hermanos juntos en armonía!”</p>
-              <span className="ref">Salmo 133:1</span>
-              <p className="firma" data-reveal=""><small>Pastores</small><b>{PASTORES.join(' y ')}</b></p>
+              <Titulo texto={t.familiaTitulo} />
+              {t.familiaTexto && <p className="lead" style={{ marginTop: 28 }} data-reveal="">{t.familiaTexto}</p>}
+              {t.familiaVerso && <p className="scripture" style={{ marginTop: 24 }} data-reveal="">{entreComillas(t.familiaVerso)}</p>}
+              {t.familiaVerso && t.familiaRef && <span className="ref">{t.familiaRef}</span>}
+              <p className="firma" data-reveal=""><small>{t.pastoresRotulo}</small><b>{t.pastores}</b></p>
             </div>
             <div className="pics">
               <figure className="shot big" data-parallax=""><FotoWeb foto={familia.grande} perezosa /></figure>
@@ -189,27 +189,27 @@ export default async function Inicio() {
           </div>
         </section>
 
-        {actividades.length > 0 && <Actividades actividades={actividades} />}
+        {actividades.length > 0 && <Actividades actividades={actividades} rotulo={t.actividadesRotulo} verso={t.actividadesVerso && entreComillas(t.actividadesVerso)} cita={t.actividadesRef} />}
 
-        <Ministerios ministerios={ministerios} />
+        <Ministerios t={t} ministerios={ministerios} />
 
         <section className="band" style={{ background: 'var(--plaster)' }}>
           <div className="wrap">
             <div className="steps-head">
-              <div><Titulo texto="Da el primer paso" /></div>
-              <p className="lead" data-reveal="">No tienes que resolverlo todo hoy. Empieza por uno.</p>
+              <div><Titulo texto={t.pasosTitulo} /></div>
+              {t.pasosTexto && <p className="lead" data-reveal="">{t.pasosTexto}</p>}
             </div>
             <div className="steps" data-reveal="">
-              <a className="step" href="#reuniones"><small>Ven un domingo</small><h3>Visítanos</h3><span className="go">Ver horarios {flecha}</span></a>
-              <a className="step" href="/fe"><small>Lo que creemos</small><h3>Nuestra fe</h3><span className="go">Leer {flecha}</span></a>
-              <a className="step" href="#ministerios"><small>Sirve con nosotros</small><h3>Un ministerio</h3><span className="go">Explorar {flecha}</span></a>
-              <a className="step" href={INSTAGRAM}><small>Mantente cerca</small><h3>Síguenos</h3><span className="go">Instagram {flecha}</span></a>
+              <a className="step" href="#reuniones"><small>{t.paso1Arriba}</small><h3>{t.paso1}</h3><span className="go">{t.paso1Ir} {flecha}</span></a>
+              <a className="step" href="/fe"><small>{t.paso2Arriba}</small><h3>{t.paso2}</h3><span className="go">{t.paso2Ir} {flecha}</span></a>
+              <a className="step" href="#ministerios"><small>{t.paso3Arriba}</small><h3>{t.paso3}</h3><span className="go">{t.paso3Ir} {flecha}</span></a>
+              <a className="step" href={t.instagram}><small>{t.paso4Arriba}</small><h3>{t.paso4}</h3><span className="go">{t.paso4Ir} {flecha}</span></a>
             </div>
           </div>
         </section>
       </main>
-      <Pie reuniones={reuniones} />
-      <Efectos ministerios={ministerios} />
+      <Pie t={t} reuniones={reuniones} />
+      <Efectos ministerios={ministerios} visor={{ siguiente: t.siguiente, salir: t.salir }} />
     </>
   );
 }

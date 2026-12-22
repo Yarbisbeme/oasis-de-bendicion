@@ -17,7 +17,7 @@ const b=S.map(([w,t,l])=>{let k=(w-d+7)%7;if(k===0&&m>t+30)k=7;return{k,w,l};}).
 if(b)document.getElementById('nextSvc').textContent=(b.k===0?'Hoy':b.k===1?'Mañana':D[b.w])+', '+b.l;}`;
 }
 
-export function Portada({ texto, muro, reuniones }: { texto: TextoPortada; muro: Medio[][]; reuniones: Reunion[] }) {
+export function Portada({ texto, proxima, muro, reuniones }: { texto: TextoPortada; proxima: string; muro: Medio[][]; reuniones: Reunion[] }) {
   const primera = reuniones[0], { lineas, escala } = renglones(texto);
   return (
     <section className="hero" id="inicio">
@@ -39,7 +39,7 @@ export function Portada({ texto, muro, reuniones }: { texto: TextoPortada; muro:
           {lineas.map((l, i) => <Fragment key={i}>{i > 0 && ' '}<span className="l"><span>{l.antes}{l.oro && <em>{l.oro}</em>}{l.despues}</span></span></Fragment>)}
         </h1>
         <p className="say">{texto.subtitulo}</p>
-        <p className="next"><span>Próxima reunión: <b id="nextSvc" suppressHydrationWarning>{primera && `${primera.dia}, ${primera.hora}`}</b></span></p>
+        <p className="next"><span>{proxima.replace(/:$/, '')}: <b id="nextSvc" suppressHydrationWarning>{primera && `${primera.dia}, ${primera.hora}`}</b></span></p>
         <script dangerouslySetInnerHTML={{ __html: scriptProxima(reuniones) }} />
       </div>
     </section>

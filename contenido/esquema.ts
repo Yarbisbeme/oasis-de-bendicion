@@ -3,6 +3,7 @@ import { dias, esFecha } from './actividades';
 import { seLee, type Color } from './colores';
 import { MAX_FRASES } from './frases';
 import { MAX_SUBTITULO, MAX_TITULO } from './portada';
+import { claves, nombreZona, TEXTOS, zonas, type Zona } from './textos';
 import { MAX_ACTIVIDADES, MAX_DIAS_ACTIVIDAD, MAX_MINISTERIOS, MIN_MINISTERIOS, type Contenido } from './tipos';
 
 /* Reglas del contenido. Se comprueban al guardar y también al leer: nada que no las cumpla llega a la web. */
@@ -30,7 +31,13 @@ const video = z.strictObject({ video: archivo, poster: archivo, alt });
 const foto = esquemaFoto;
 const medio = z.union([foto, video]);
 const porcentaje = z.string().regex(/^(100|\d{1,2})%$/);
-const lista = z.array(texto(120, 'el texto')).min(1).max(40);
+const lista = (nombre: string) => z.array(texto(120, 'cada renglón')).min(1, `Falta ${nombre}.`).max(40, 'Caben 40 renglones como máximo.');
+
+const textos = z.object(Object.fromEntries(claves.map((k) => {
+  const { nombre, max, opcional } = TEXTOS[k], regla = opcional ? z.string().trim().max(max, `«${nombre}» pasa de ${max} letras.`) : texto(max, `«${nombre}»`);
+  return [k, (k === 'instagram' ? regla.refine((v) => /^https:\/\/(www\.)?instagram\.com\/[\w.]+\/?(\?[\w=&%.-]*)?$/.test(v), 'La dirección de Instagram tiene que empezar con https://www.instagram.com/') : regla).optional()];
+})));
+const nombres = z.object(Object.fromEntries(zonas.map((k) => [k, z.string().trim().max(24, 'El nombre pasa de 24 letras.').optional()])));
 
 export const esquemaFrase = z.strictObject({ texto: texto(180, 'la frase'), ref: texto(40, 'la cita').optional() });
 
@@ -56,6 +63,8 @@ const actividad = z.strictObject({
   .refine((a) => dias(a) <= MAX_DIAS_ACTIVIDAD, `Una actividad dura ${MAX_DIAS_ACTIVIDAD} días como máximo.`);
 
 export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
+  textos: textos.optional(),
+  nombres: nombres.optional(),
   portada: z.strictObject({
     titulo: texto(MAX_TITULO, 'el título'), destaca: texto(MAX_TITULO, 'la parte dorada').optional(), subtitulo: texto(MAX_SUBTITULO, 'el subtítulo'),
   }).optional(),
@@ -84,12 +93,13 @@ export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
   actividades: z.array(actividad).max(MAX_ACTIVIDADES, `Caben ${MAX_ACTIVIDADES} actividades como máximo. Quita las terminadas.`)
     .refine((l) => new Set(l.map((a) => `${a.nombre.trim().toLowerCase()} ${a.inicio}`)).size === l.length, 'Hay dos actividades con el mismo nombre el mismo día.')
     .optional(),
-  fe: z.strictObject({ foto, valores: lista, credo: lista, principios: lista }),
+  fe: z.strictObject({ foto, valores: lista('la primera lista'), credo: lista('la segunda lista'), principios: lista('la tercera lista') }),
 });
 
 /** El primer problema, en palabras que entienda quien edita. */
-export function primerError(error: z.ZodError): string {
+export function primerError(error: z.ZodError, contenido?: Pick<Contenido, 'nombres'>): string {
   const { path, message } = error.issues[0];
-  const zona: Record<string, string> = { portada: 'Portada', muro: 'Portada', frase: 'Frase', frases: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Pastores', actividades: 'Actividades', fe: 'Nuestra fe' };
-  return `${zona[String(path[0])] ?? 'Contenido'}: ${message}`;
+  const [campo, clave] = path.map(String), otras: Record<string, Zona> = { portada: 'muro', frases: 'frase' };
+  const zona = campo === 'textos' ? claves.find((k) => k === clave) && TEXTOS[clave as (typeof claves)[number]].zona : otras[campo] ?? zonas.find((z) => z === campo);
+  return `${zona ? nombreZona(contenido, zona) : 'Contenido'}: ${message}`;
 }

@@ -1,4 +1,5 @@
 import type { Color } from './colores';
+import type { ClaveTexto, Zona } from './textos';
 
 /* La forma del contenido que el panel podrá cambiar. Los componentes solo conocen estos tipos. */
 
@@ -73,6 +74,10 @@ export type Panel = { titulo: string; texto: string; ref: string; foto: Foto };
 export type TextoPortada = { titulo: string; destaca?: string; subtitulo: string };
 
 export type Contenido = {
+  /** Los textos sueltos que cambió el equipo. Los demás son los de siempre (textos.ts). */
+  textos?: Partial<Record<ClaveTexto, string>>;
+  /** Cómo llama el equipo a cada parte dentro del panel. No sale en la web. */
+  nombres?: Partial<Record<Zona, string>>;
   /** Sin este campo se usa el texto de siempre (portada.ts). */
   portada?: TextoPortada;
   /** Tres columnas; en celular se ven las dos primeras. */
