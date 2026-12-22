@@ -65,7 +65,7 @@ export function Ministerios({ c, cambiar }: Parte) {
         <h3>Fotos y videos</h3>
         <p className="nota">Hasta cinco. La primera es la portada y tiene que ser una foto.</p>
       </div>
-      <div className="rejilla">
+      <div className="rejilla llena">
         {m.medios.map((medio, j) => (
           <div key={esVideo(medio) ? medio.video : medio.src}>
             <Hueco etiqueta={`${m.nombre}, ${j + 1}`} medio={medio} video={j > 0} cambiar={(n) => editar((x) => {
