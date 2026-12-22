@@ -45,7 +45,7 @@ if(ok){
     gsap.fromTo(img,{scale:1.25},{scale:1,duration:1.6,ease:'expo.out',scrollTrigger:{trigger:f,start:'top 88%'}});});
 
 
-  document.querySelectorAll('[data-light]').forEach(el=>gsap.to(el.querySelectorAll('.w'),{opacity:1,stagger:.1,ease:'none',
+  document.querySelectorAll(':not([hidden])>[data-light]').forEach(el=>gsap.to(el.querySelectorAll('.w'),{opacity:1,stagger:.1,ease:'none',
     scrollTrigger:{trigger:el,start:'top 75%',end:'bottom 45%',scrub:true}}));
 
   document.querySelectorAll('[data-parallax] img').forEach(img=>gsap.fromTo(img,{yPercent:-7},{yPercent:7,ease:'none',

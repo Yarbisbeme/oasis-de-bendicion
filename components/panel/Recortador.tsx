@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import type { Corte } from './subir';
+import { ANCHO_MINIMO, type Corte } from './subir';
 
 const RAZON = 3 / 4;
 
@@ -11,7 +11,8 @@ export function Recortador({ foto, usar, cancelar }: { foto: ImageBitmap; usar: 
   const [zoom, setZoom] = useState(1), [centro, setCentro] = useState({ x: 0.5, y: 0.5 });
   const agarre = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
 
-  const alto = Math.min(foto.height, foto.width / RAZON) / zoom, ancho = alto * RAZON;
+  const entero = Math.min(foto.height, foto.width / RAZON), maximo = Math.min(3, (entero * RAZON) / ANCHO_MINIMO);
+  const alto = entero / zoom, ancho = alto * RAZON;
   const limita = (v: number, parte: number) => Math.min(1 - parte / 2, Math.max(parte / 2, v));
   const x = limita(centro.x, ancho / foto.width), y = limita(centro.y, alto / foto.height);
   const corte: Corte = { x: x * foto.width - ancho / 2, y: y * foto.height - alto / 2, ancho, alto };
@@ -43,7 +44,7 @@ export function Recortador({ foto, usar, cancelar }: { foto: ImageBitmap; usar: 
           if (d) { e.preventDefault(); setCentro({ x: x + d[0] * 0.02, y: y + d[1] * 0.02 }); }
         }}
       />
-      <label className="rango">Acercar<input type="range" min={1} max={3} step={0.01} value={zoom} onChange={(e) => { setCentro({ x, y }); setZoom(+e.target.value); }} /></label>
+      <label className="rango">Acercar<input type="range" min={1} max={maximo} disabled={maximo < 1.02} step={0.01} value={zoom} onChange={(e) => { setCentro({ x, y }); setZoom(+e.target.value); }} /></label>
       {ancho < 700 && <p className="aviso">Con este recorte la foto puede verse borrosa en pantallas grandes. Acércala menos o usa una de mejor calidad.</p>}
       <div className="acciones"><button type="button" className="boton" onClick={cancelar}>Cancelar</button><button type="button" className="boton fuerte" onClick={() => usar(corte)}>Usar esta foto</button></div>
     </dialog>

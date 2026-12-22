@@ -82,10 +82,12 @@ Luego abre http://localhost:3000. Para revisar los tipos, usa `npm run tipos`.
 En `/panel` el equipo de la iglesia cambia fotos, videos, horarios y textos sin tocar código. Los cambios se guardan en un borrador, se revisan en la propia web y salen cuando un administrador los publica. Cada publicación queda en el historial y se puede recuperar.
 
 - Los permisos se aplican en la base de datos, no solo en la pantalla.
-- Las fotos se preparan en el navegador: varios tamaños, livianas y sin los datos de ubicación del celular.
+- Las fotos se preparan en el navegador: varios tamaños, con un peso máximo para cada uno y sin los datos de ubicación del celular.
+- Los videos también: se elige el momento y el navegador los deja en MP4 vertical de hasta 12 segundos, sin sonido y de unos 2 MB ([Mediabunny](https://mediabunny.dev), WebCodecs).
+- Se pueden agregar, ordenar y quitar ministerios (de 3 a 8). Hay diez colores recomendados, y cualquier otro se ajusta a la claridad e intensidad de la paleta para que el texto se lea.
 - Si la base de datos no responde, la web sigue mostrando lo último publicado.
 - La página Métricas muestra las visitas, de dónde llegan y qué ministerios se abren. Se guardan solo sumas por día, sin cookies ni datos de las personas.
-- En Reserva el equipo guarda fotos y frases aprobadas. Si pasan 7 días sin publicar, la web cambia sola una foto de la portada y la frase. Lo revisa una tarea diaria de Vercel (`vercel.json`), solo en producción, y la base de datos comprueba que de verdad toca.
+- En Reserva el equipo guarda fotos y frases aprobadas. Si pasan 7 días sin publicar, la web cambia sola una foto de la portada y una de las frases, que salen al azar al entrar. Lo revisa una tarea diaria de Vercel (`vercel.json`), solo en producción, y la base de datos comprueba que de verdad toca.
 
 Sin configurar nada, la web funciona con `contenido/inicial.ts` y el panel queda apagado. Para probarlo en tu computadora necesitas Docker:
 
