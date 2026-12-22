@@ -14,7 +14,7 @@ body{margin:0;background:#f2f1ed}
 .panel-app *{box-sizing:border-box;min-width:0}
 .panel-app :is(h1,h2,h3,p,ul,ol){margin:0}
 .panel-app h1{font-size:clamp(38px,5.4vw,64px);font-weight:700;line-height:.95;letter-spacing:-.055em}
-.panel-app h1 em,.panel-app h2 em{font-style:normal;color:var(--goldink)}
+.panel-app h1 em,.panel-app h2 em{font-style:normal;color:#b3861a}
 .panel-app h2{font-size:clamp(24px,2.4vw,30px);font-weight:650;line-height:1.05;letter-spacing:-.035em}
 .panel-app h3{font-size:16px;font-weight:600;letter-spacing:-.01em}
 .panel-app a{color:inherit}
@@ -223,8 +223,7 @@ body{margin:0;background:#f2f1ed}
 .linea-dato{display:grid}
 .linea-dato b{font-weight:600;letter-spacing:-.01em}
 .linea-dato span{color:var(--soft);font-size:15px;overflow-wrap:anywhere}
-.linea .actual{margin-bottom:6px;padding:20px 20px 20px 36px;border-radius:16px;background:var(--paper);border:1px solid var(--line)}
-.linea .actual .linea-punto{left:1px}
+.linea .actual .linea-dato b{font-size:18px}
 .confirma summary{list-style:none;cursor:pointer}
 .confirma summary::-webkit-details-marker{display:none}
 .confirma[open] summary{border-color:currentColor}
@@ -258,7 +257,11 @@ body{margin:0;background:#f2f1ed}
 .agregar .boton{min-height:48px}
 
 /* ---------- métricas ---------- */
-.cifra{display:grid;gap:8px}
+.cifra{display:grid;grid-template-columns:1fr auto;gap:8px 40px;align-items:end}
+.cifra>p{grid-column:1}
+.cifra-lado{grid-column:2;grid-row:1/span 4;align-self:end;display:grid;gap:18px;margin:0;padding-left:28px;border-left:1px solid var(--lineD)}
+.cifra-lado dt{font-size:14px;color:#b9b7b1}
+.cifra-lado dd{margin:2px 0 0;font-size:24px;font-weight:600;letter-spacing:-.03em;color:var(--gold)}
 .cifra>p:first-child{font-size:20px;font-weight:500;line-height:1.2;color:#dedcd6}
 .cifra b{display:block;margin-bottom:10px;font-size:clamp(72px,12vw,136px);font-weight:700;line-height:.9;letter-spacing:-.06em;color:var(--bg)}
 .cambio-cifra{justify-self:start;padding:6px 12px;border-radius:999px;background:var(--night3);font-size:14px;font-weight:500;color:#dedcd6}
@@ -307,11 +310,10 @@ body{margin:0;background:#f2f1ed}
   .lado-nav a[aria-current]{background:none}
   .lado-nav a[aria-current]::before{left:30%;right:30%;top:0;bottom:auto;width:auto;height:3px;border-radius:0 0 3px 3px}
   .lado .lado-web{margin:0;min-height:44px;padding:0 12px}
-  .lado-web span{display:none}
+  .lado-web span,.yo-texto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .yo{border:0;padding:0;margin:0}
   .yo summary{min-height:44px;padding:3px}
   .yo .avatar{width:36px;height:36px}
-  .yo-texto{display:none}
   .yo>div{left:auto;right:0;bottom:auto;top:calc(100% + 8px);min-width:200px}
   .puerta{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   .puerta-foto{min-height:300px}
@@ -333,13 +335,15 @@ body{margin:0;background:#f2f1ed}
   .con-foto{grid-template-columns:1fr}.con-foto .hueco{max-width:220px}
   .dos{grid-template-columns:1fr}.agregar{grid-template-columns:1fr}
   .muro{gap:8px}.muro .orden{padding:5px 9px;font-size:13px}.muro .orden .ico{display:none}
-  .cierre{left:10px;right:10px;bottom:calc(10px + var(--tabs) + env(safe-area-inset-bottom));flex-wrap:wrap;padding:12px;border-radius:22px}
-  .cierre .estado{flex:1 0 100%;padding:2px 6px 4px}
-  .cierre .boton{flex:1}
+  .cierre{left:8px;right:8px;bottom:calc(8px + var(--tabs) + env(safe-area-inset-bottom));flex-wrap:wrap;gap:8px;padding:8px;border-radius:20px}
+  .cierre .estado{flex:1 0 100%;padding:4px 8px 0;font-size:14px}
+  .cierre .boton{flex:1;min-height:42px;padding:0 14px}
+  .cifra{grid-template-columns:1fr}
+  .cifra-lado{grid-column:1;grid-row:auto;padding:18px 0 0;margin-top:10px;border-left:0;border-top:1px solid var(--lineD);grid-template-columns:1fr 1fr}
+  .cifra-lado dd{font-size:20px}
   .persona{align-items:flex-start}
   .persona .acciones{width:100%}
   .persona .acciones>*{flex:1 1 auto}
-  .linea .actual{padding:16px 16px 16px 36px}
   .copia{margin-top:8px}
 }
 @media(max-width:420px){

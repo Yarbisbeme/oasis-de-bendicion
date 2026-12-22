@@ -75,6 +75,12 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
         <p><b>{n(m.total)}</b> {m.total === 1 ? 'visita' : 'visitas'} {PERIODO[rango]}</p>
         {m.cambio !== null && <p className={m.cambio > 0 ? 'cambio-cifra sube' : m.cambio < 0 ? 'cambio-cifra baja' : 'cambio-cifra'}>{m.cambio === 0 ? 'Igual que en el período anterior' : `${m.cambio > 0 ? '↑' : '↓'} ${n(Math.abs(m.cambio))}% ${m.cambio > 0 ? 'más' : 'menos'} que en el período anterior`}</p>}
         {m.desde && <p className="ayuda">Se cuentan desde el {fechaLarga(m.desde)}.</p>}
+        {(m.por.origen[0] || m.por.ministerio[0]) && (
+          <dl className="cifra-lado">
+            {m.por.origen[0] && <div><dt>Llegan sobre todo</dt><dd>{m.por.origen[0].valor === 'Directo' ? 'Directo' : `Desde ${m.por.origen[0].valor}`}</dd></div>}
+            {m.por.ministerio[0] && <div><dt>El ministerio que más abren</dt><dd>{m.por.ministerio[0].valor}</dd></div>}
+          </dl>
+        )}
       </div>
       <Grafico barras={m.barras} unidad={rango === '365' ? 'mes' : rango === '90' ? 'semana' : 'día'} />
       <div className="medidas">

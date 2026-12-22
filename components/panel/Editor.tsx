@@ -101,14 +101,14 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
     <>
       <Cabeza etiqueta="Contenido" titulo={<>Lo que todos <em>ven</em></>}
         intro={fecha ? `Última publicación: ${fecha}, por ${ultima!.autor}.` : 'Los cambios se guardan solos en un borrador. La web no cambia hasta que un administrador publica.'}>
-        <span className={`pastilla ${tono}`}><i aria-hidden="true" />{cambiadas.length ? `${cambiadas.length} ${cambiadas.length === 1 ? 'parte cambiada' : 'partes cambiadas'}` : 'Igual que la web'}</span>
+        <span className={`pastilla ${cambiadas.length ? 'listo' : 'igual'}`}><i aria-hidden="true" />{cambiadas.length ? `${cambiadas.length} ${cambiadas.length === 1 ? 'parte cambiada' : 'partes cambiadas'}` : 'Igual que la web'}</span>
       </Cabeza>
       <div className="zonas" role="tablist" aria-label="Partes de la web">
         {zonas.map((z, i) => (
           <button key={z} type="button" role="tab" id={`z-${z}`} aria-selected={zona === z} aria-controls="zona" onClick={() => setZona(z)}>
             <span className="zona-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
             <b>{ZONAS[z]}</b>
-            {cambiadas.includes(z) && <span className="cambio" title="Con cambios sin publicar"><span className="oculto">, con cambios sin publicar</span></span>}
+            {cambiadas.includes(z) && <span className="cambio"><span className="oculto">, con cambios sin publicar</span></span>}
           </button>
         ))}
       </div>
@@ -175,7 +175,7 @@ function Muro({ c, cambiar }: Parte) {
   const conVideo = c.muro.flat().filter(esVideo).length;
   return (
     <>
-      <p className="ayuda">Las fotos que se mueven detrás del título. En el celular solo se ven las dos primeras columnas. Cabe un video.</p>
+      <p className="ayuda">En el celular solo se ven las dos primeras columnas. Cabe un video.</p>
       <div className="muro">
         {c.muro.map((columna, i) => (
           <div key={i}>
