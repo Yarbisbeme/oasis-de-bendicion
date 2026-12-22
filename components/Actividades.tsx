@@ -13,7 +13,7 @@ export function Actividades({ actividades }: { actividades: Actividad[] }) {
   const [lista, setLista] = useState(actividades);
   const [sel, setSel] = useState(0);
   const pista = useRef<HTMLUListElement>(null), marco = useRef<HTMLDivElement>(null), dias = useRef<HTMLUListElement>(null);
-  const arrastre = useRef<number | null>(null);
+  const arrastre = useRef<number | null>(null), destino = useRef<number | null>(null);
 
   // la página puede estar guardada desde antes de medianoche: lo que ya terminó se esconde aquí
   useEffect(() => {
@@ -28,6 +28,8 @@ export function Actividades({ actividades }: { actividades: Actividad[] }) {
   const ir = useCallback((i: number) => {
     const el = pista.current, n = Math.max(0, Math.min(lista.length - 1, i)), li = el?.children[n] as HTMLElement | undefined;
     setSel(n);
+    // mientras se desliza sola, no se cuenta como si alguien la moviera
+    destino.current = n;
     if (el && li) el.scrollTo({ left: li.offsetLeft - parseFloat(getComputedStyle(el).paddingLeft), behavior: quieto() ? 'auto' : 'smooth' });
   }, [lista.length]);
 
@@ -37,8 +39,10 @@ export function Actividades({ actividades }: { actividades: Actividad[] }) {
     const pad = parseFloat(getComputedStyle(el).paddingLeft);
     let cerca = 0, menor = Infinity;
     [...el.children].forEach((li, i) => { const d = Math.abs((li as HTMLElement).offsetLeft - pad - el.scrollLeft); if (d < menor) { menor = d; cerca = i; } });
+    if (destino.current !== null) { if (cerca === destino.current) destino.current = null; return; }
     if (cerca !== sel) setSel(cerca);
   };
+  const soltar = () => { destino.current = null; };
 
   // la tira se corre para que la actividad quede a la vista, sin dejar hueco al final
   const centrar = useCallback(() => {
@@ -56,7 +60,7 @@ export function Actividades({ actividades }: { actividades: Actividad[] }) {
   const celdas = tira(a, lista), varias = lista.length > 1;
   const titulo = mesDe(a);
 
-  const abajo = (e: PointerEvent) => { if (e.pointerType === 'mouse') arrastre.current = e.clientX; };
+  const abajo = (e: PointerEvent) => { destino.current = null; if (e.pointerType === 'mouse') arrastre.current = e.clientX; };
   const arriba = (e: PointerEvent) => {
     if (arrastre.current === null) return;
     const dx = e.clientX - arrastre.current;
@@ -85,7 +89,7 @@ export function Actividades({ actividades }: { actividades: Actividad[] }) {
           </ul>
         </div>
 
-        <ul className="act-pista" ref={pista} onScroll={alDeslizar} onPointerDown={abajo} onPointerUp={arriba} onPointerCancel={() => { arrastre.current = null; }}>
+        <ul className="act-pista" ref={pista} onScroll={alDeslizar} onPointerDown={abajo} onPointerUp={arriba} onTouchStart={soltar} onWheel={soltar} onPointerCancel={() => { arrastre.current = null; }}>
           {lista.map((x, i) => (
             <li key={`${x.nombre} ${x.inicio}`} className={i === sel ? 'on' : undefined}>
               <figure onClick={() => { if (i !== sel) ir(i); }}><FotoWeb foto={x.portada} sizes="(max-width:759px) 78vw, 440px" perezosa /></figure>

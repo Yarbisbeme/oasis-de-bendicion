@@ -232,7 +232,7 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
 .act-verso span{display:block;margin-top:10px;font:500 15px var(--title);color:var(--goldink)}
 .act-dias{margin:clamp(28px,3.4vw,48px) 0 clamp(32px,3.9vw,56px);overflow:hidden;border-block:1px solid var(--line)}
 .act-dias ul{display:flex;gap:3px;margin:0;padding:0;list-style:none;transition:transform .7s var(--ease)}
-.act-dias li{flex:1 0 34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:60px;margin:6px 0;border-radius:8px;color:var(--soft);font-size:11px;font-weight:500;line-height:1}
+.act-dias li{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:60px;margin:6px 0;border-radius:8px;color:var(--soft);font-size:11px;font-weight:500;line-height:1}
 .act-dias b{font-size:15px;font-weight:500}
 .act-dias .actual{background:var(--blue);color:#fff}
 .act-dias .otra{background:var(--gold);color:var(--ink)}
@@ -265,6 +265,9 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
   .act-dias{margin-top:22px;margin-bottom:28px}
   .act-dias ul{padding-inline:max(4vw,16px)}
   .act-dias li{flex:none;width:40px;height:52px}
+}
+@media(min-width:760px) and (max-width:1099px){.act-dias li{flex:none;width:40px}}
+@media(max-width:759px){
   .act-pista{gap:12px;padding:0 74px 0 max(4vw,16px);scroll-padding-left:max(4vw,16px)}
   .act-pista>li{width:min(calc(100vw - 90px),420px);display:block;transition:opacity .5s}
   .act-pista>li:not(.on){opacity:.35}
