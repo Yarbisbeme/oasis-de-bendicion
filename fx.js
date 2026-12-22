@@ -44,12 +44,11 @@ if(ok){
   ScrollTrigger.batch('[data-reveal]',{start:'top 88%',once:true,
     onEnter:els=>gsap.to(els,{opacity:1,y:0,duration:1,ease:'power3.out',stagger:.1})});
 
-  document.querySelectorAll('main .shot:not(.bg):not(.card .shot):not([data-parallax])').forEach(f=>{
-    if(f.closest('.hz,.track,dialog'))return;const img=f.querySelector('img');
+  document.querySelectorAll('main .shot:not(.bg):not([data-parallax])').forEach(f=>{
+    if(f.closest('.hz,dialog'))return;const img=f.querySelector('img');
     gsap.fromTo(f,{clipPath:'inset(14% 6% 14% 6% round 14px)'},{clipPath:'inset(0% 0% 0% 0% round 14px)',duration:1.3,ease:'expo.out',scrollTrigger:{trigger:f,start:'top 88%'}});
     gsap.fromTo(img,{scale:1.25},{scale:1,duration:1.6,ease:'expo.out',scrollTrigger:{trigger:f,start:'top 88%'}});});
 
-  document.querySelectorAll('.track .card').forEach((c,i)=>gsap.from(c,{opacity:0,x:80,duration:1,ease:'power3.out',delay:i*.08,scrollTrigger:{trigger:'#mins',start:'top 85%'}}));
 
   document.querySelectorAll('[data-light]').forEach(el=>gsap.to(el.querySelectorAll('.w'),{opacity:1,stagger:.1,ease:'none',
     scrollTrigger:{trigger:el,start:'top 75%',end:'bottom 45%',scrub:true}}));
