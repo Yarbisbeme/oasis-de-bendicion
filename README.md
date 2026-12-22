@@ -102,6 +102,15 @@ npm run dev
 
 `npm run pruebas` comprueba los permisos contra esa base local.
 
+### Copia de seguridad
+
+En Historial, un administrador descarga un ZIP con el contenido, las visitas y todo lo subido desde el panel. Para restaurarlo en una base nueva:
+
+1. Ejecuta en ella los archivos de `supabase/migrations/`, en orden.
+2. Pon su dirección y sus claves en `.env.local`.
+3. Descomprime la copia y ejecuta `npm run restaurar -- carpeta-de-la-copia`.
+4. Crea de nuevo las cuentas con `npm run admin` y el panel. La copia no las incluye.
+
 ## Licencia
 
 El **código** está bajo la [licencia MIT](LICENSE).

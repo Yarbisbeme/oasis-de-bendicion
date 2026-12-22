@@ -1,0 +1,48 @@
+import { conPermiso } from '@/servidor/sesion';
+import { clienteSesion, clienteServidor } from '@/servidor/supabase';
+
+/* La base puede devolver menos filas de las pedidas: se sigue hasta que no quede ninguna. */
+const TROZO = 1000;
+
+/** Todo lo que hace falta para reconstruir la web. No incluye las cuentas del equipo ni ninguna clave. */
+export async function GET() {
+  const no = (error: string, status: number) => Response.json({ error }, { status });
+  if (!(await conPermiso('admin'))) return no('Solo un administrador puede descargar la copia.', 403);
+  const almacen = clienteServidor()?.storage.from('medios');
+  if (!almacen) return no('Falta SUPABASE_SECRET_KEY en el servidor.', 500);
+  const base = await clienteSesion();
+
+  const [borrador, versiones] = await Promise.all([
+    base.from('borrador').select('contenido').single(),
+    base.from('versiones').select('contenido, revision, publicado').order('id', { ascending: false }).limit(20),
+  ]);
+  if (borrador.error || versiones.error) return no('No se pudo leer el contenido.', 502);
+
+  const visitas: { dia: string; tipo: string; valor: string; total: number }[] = [];
+  for (let i = 0; ;) {
+    const { data, error } = await base.from('visitas').select('dia, tipo, valor, total').order('dia').order('tipo').order('valor').range(i, i + TROZO - 1);
+    if (error) return no('No se pudieron leer las visitas.', 502);
+    visitas.push(...data);
+    if (!data.length) break;
+    i += data.length;
+  }
+
+  const archivos: { nombre: string; peso: number }[] = [];
+  for (let i = 0; ;) {
+    const { data, error } = await almacen.list('', { limit: TROZO, offset: i, sortBy: { column: 'name', order: 'asc' } });
+    if (error) return no('No se pudo leer la lista de archivos.', 502);
+    archivos.push(...data.filter((a) => a.id).map((a) => ({ nombre: a.name, peso: Number(a.metadata?.size ?? 0) })));
+    if (!data.length) break;
+    i += data.length;
+  }
+
+  return Response.json({
+    formato: 1,
+    creada: new Date().toISOString(),
+    medios: almacen.getPublicUrl('').data.publicUrl.replace(/\/*$/, '/'),
+    borrador: borrador.data.contenido,
+    versiones: versiones.data.reverse(),
+    visitas,
+    archivos,
+  });
+}

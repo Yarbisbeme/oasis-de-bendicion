@@ -13,11 +13,13 @@
     "tipos": "next typegen && tsc --noEmit",
     "base": "supabase start -x studio,realtime,imgproxy,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor",
     "admin": "node --env-file=.env.local scripts/crear-admin.mjs",
+    "restaurar": "node --env-file=.env.local scripts/restaurar.mjs",
     "pruebas": "node --env-file=.env.local pruebas/permisos.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.121.0",
+    "fflate": "0.8.4",
     "gsap": "3.12.5",
     "lenis": "1.1.13",
     "next": "16.5.3",
