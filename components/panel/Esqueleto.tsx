@@ -13,7 +13,7 @@ function Cargando({ children }: { children: ReactNode }) {
 export const CargandoContenido = () => (
   <Cargando>
     <div className="editor">
-      <div className="esq-indice">{varios(7, 'renglon')}</div>
+      <div className="esq-indice">{varios(11, 'renglon')}</div>
       <div className="zona">
         <Texto pc={24} cel={48} />
         <div className="textos"><div className="fila apilar">{varios(2, 'casilla')}</div><i className="esqueleto casilla alta" /></div>

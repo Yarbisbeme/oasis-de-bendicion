@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import { Efectos } from '@/components/Efectos';
 import { FotoWeb } from '@/components/FotoWeb';
@@ -5,75 +6,67 @@ import { Menu } from '@/components/Menu';
 import { Titulo } from '@/components/Palabras';
 import { Pie } from '@/components/Pie';
 import { leerContenido } from '@/contenido';
-import { NOMBRE, PASTORES } from '@/contenido/iglesia';
+import { NOMBRE } from '@/contenido/iglesia';
+import { escalaPara } from '@/contenido/portada';
+import { TEXTOS, textosDe } from '@/contenido/textos';
 import './fe.css';
 
-const title = 'Nuestra fe · Oasis de Bendición II';
-const description =
-  'En qué creemos en Oasis de Bendición II, iglesia cristiana evangélica pentecostal en Sabana Toro, San Cristóbal: nuestra misión, visión y declaración de fe.';
-
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: '/fe' },
-  openGraph: {
-    url: '/fe',
-    siteName: NOMBRE,
-    type: 'website',
-    locale: 'es_DO',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = textosDe(await leerContenido()), title = t.googleFeTitulo, description = t.googleFeTexto;
+  return {
     title,
     description,
-    images: [{ url: '/img/compartir.jpg', width: 1200, height: 630 }],
-  },
-};
+    alternates: { canonical: '/fe' },
+    openGraph: {
+      url: '/fe',
+      siteName: NOMBRE,
+      type: 'website',
+      locale: 'es_DO',
+      title,
+      description,
+      images: [{ url: '/img/compartir.jpg', width: 1200, height: 630 }],
+    },
+  };
+}
 
-const lista = (textos: string[]) => textos.map((t) => <li key={t}>{t}</li>);
+const lista = (textos: string[]) => textos.map((x, i) => <li key={i}>{x}</li>);
 
 export default async function NuestraFe() {
-  const { fe, reuniones } = await leerContenido();
+  const contenido = await leerContenido(), { fe, reuniones } = contenido, t = textosDe(contenido);
   return (
     <>
-      <Menu
-        inicio="/"
-        visita="/#reuniones"
-        enlaces={[
-          { texto: 'Nosotros', href: '/#nosotros' },
-          { texto: 'Reuniones', href: '/#reuniones' },
-          { texto: 'Ministerios', href: '/#ministerios' },
-          { texto: 'Nuestra fe', href: '/fe', actual: true },
-        ]}
-      />
+      <Menu t={t} />
       <main>
         <section className="band fhero dark">
           <figure><FotoWeb foto={fe.foto} prioridad /></figure>
-          <div className="wrap"><div className="txt">
-            <Titulo como="h1" texto="Nuestra fe" />
-            <p className="lead">Somos una comunidad de fe comprometida con Jesucristo, fundamentada en la Santa Palabra de Dios, guiada por el Espíritu Santo y con fundamentos pentecostales.</p>
-            <p className="past"><small>Pastores fundadores</small><b>{PASTORES.join(' y ')}</b></p>
+          <div className="wrap"><div className="txt" style={{ '--k': escalaPara(t.feTitulo, TEXTOS.feTitulo.de) } as CSSProperties}>
+            <Titulo como="h1" texto={t.feTitulo} />
+            <p className="lead">{t.feTexto}</p>
+            <p className="past"><small>{t.feRotulo}</small><b>{t.pastores}</b></p>
           </div></div>
         </section>
 
         <section className="band">
           <div className="wrap">
-            <Titulo texto="Hacia dónde vamos" />
+            <Titulo texto={t.rumboTitulo} />
             <div className="mvg">
-              <article className="w" data-reveal=""><h3>Misión</h3><p>Cumplir con la gran comisión según Mateo 28:18-20. Lograr que el ministerio de la Iglesia Oasis de Bendición II alcance una amplia formación bíblica, teológica y pastoral, a los fines que pueda responder a las demandas de su ministerio.</p><span className="ref">Mateo 28:18-20</span></article>
-              <article data-reveal=""><h3>Visión</h3><p>Ser una iglesia cristocéntrica de influencia en Villa Sabana Toro y zonas aledañas, atenta a las necesidades de sus miembros y de la comunidad, mediante ministerios dinámicos de evangelización y discipulado.</p></article>
+              <article className="w" data-reveal=""><h3>{t.mision}</h3><p>{t.misionTexto}</p>{t.misionRef && <span className="ref">{t.misionRef}</span>}</article>
+              <article data-reveal=""><h3>{t.vision}</h3><p>{t.visionTexto}</p></article>
             </div>
           </div>
         </section>
 
         <section className="band alt">
-          <div className="wrap split"><div><h2>Doce valores</h2></div><ul className="chips">{lista(fe.valores)}</ul></div>
+          <div className="wrap split"><div><h2>{t.valoresTitulo}</h2></div><ul className="chips">{lista(fe.valores)}</ul></div>
         </section>
         <section className="band">
-          <div className="wrap split"><div><h2>Lo que creemos</h2></div><ol className="credo">{lista(fe.credo)}</ol></div>
+          <div className="wrap split"><div><h2>{t.credoTitulo}</h2></div><ol className="credo">{lista(fe.credo)}</ol></div>
         </section>
         <section className="band alt">
-          <div className="wrap split"><div><h2>Catorce principios</h2></div><ul className="chips">{lista(fe.principios)}</ul></div>
+          <div className="wrap split"><div><h2>{t.principiosTitulo}</h2></div><ul className="chips">{lista(fe.principios)}</ul></div>
         </section>
       </main>
-      <Pie reuniones={reuniones} conDireccion />
+      <Pie t={t} reuniones={reuniones} conDireccion />
       <Efectos />
     </>
   );

@@ -1,21 +1,23 @@
-import { INSTAGRAM, MAPA } from '@/contenido/iglesia';
+import { escalaPara } from '@/contenido/portada';
+import { entreComillas, mapaDe, TEXTOS, type Textos } from '@/contenido/textos';
 import type { Reunion } from '@/contenido/tipos';
-import { Fragment } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 
 /** Pie de página. En el inicio la dirección ya aparece en Reuniones, así que solo la muestran las demás páginas. */
-export function Pie({ reuniones, conDireccion = false }: { reuniones: Reunion[]; conDireccion?: boolean }) {
-  const llegar = <a href={MAPA} target="_blank" rel="noopener">Cómo llegar ↗</a>;
+export function Pie({ t, reuniones, conDireccion = false }: { t: Textos; reuniones: Reunion[]; conDireccion?: boolean }) {
+  const llegar = <a href={mapaDe(t)} target="_blank" rel="noopener">{t.llegar} ↗</a>;
+  const oro = t.pieDorado.trim(), corte = oro ? t.pieGrande.indexOf(oro) : -1;
   return (
     <footer className="band">
       <div className="wrap">
-        <p className="giant">Vuelve a <em>casa</em></p>
-        <p className="fverse">“Y cuando aún estaba lejos, lo vio su padre, y fue movido a misericordia.” <span>Lucas 15:20</span></p>
+        <p className="giant" style={{ '--k': escalaPara(t.pieGrande, TEXTOS.pieGrande.de) } as CSSProperties}>{corte < 0 ? t.pieGrande : <>{t.pieGrande.slice(0, corte)}<em>{oro}</em>{t.pieGrande.slice(corte + oro.length)}</>}</p>
+        {t.pieVerso && <p className="fverse">{entreComillas(t.pieVerso)} {t.pieRef && <span>{t.pieRef}</span>}</p>}
         <div className={conDireccion ? 'cols' : 'cols dos'}>
           {conDireccion && (
-            <div><h3>Dónde</h3><p>Calle Principal 3B<br />Sabana Toro, San Cristóbal</p>{llegar}</div>
+            <div><h3>{t.pieDonde}</h3><p>{t.calle}<br />{t.sector}</p>{llegar}</div>
           )}
           <div>
-            <h3>Cuándo</h3>
+            <h3>{t.pieCuando}</h3>
             <dl>
               {reuniones.map((r) => (
                 <Fragment key={r.dia}><dt>{r.dia}</dt><dd>{`${r.nombre}, ${r.hora}`}</dd></Fragment>
@@ -24,8 +26,8 @@ export function Pie({ reuniones, conDireccion = false }: { reuniones: Reunion[];
             {!conDireccion && llegar}
           </div>
           <div>
-            <h3>Escríbenos</h3><p>¿Tienes preguntas o necesitas oración?</p>
-            <a href={INSTAGRAM} target="_blank" rel="noopener">Instagram ↗</a>
+            <h3>{t.escribenos}</h3>{t.piePregunta && <p>{t.piePregunta}</p>}
+            <a href={t.instagram} target="_blank" rel="noopener">{t.pieInstagram} ↗</a>
           </div>
         </div>
         <div className="copy">
@@ -34,7 +36,7 @@ export function Pie({ reuniones, conDireccion = false }: { reuniones: Reunion[];
             <b aria-hidden="true">+</b>
             <img loading="lazy" src="/img/iglesia-de-dios.png" width={200} height={200} alt="Iglesia de Dios" />
           </p>
-          <span>© 2026 Iglesia Cristiana Evangélica Oasis de Bendición II</span>
+          <span>{t.pieDerechos}</span>
         </div>
       </div>
     </footer>
