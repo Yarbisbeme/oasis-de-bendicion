@@ -55,6 +55,8 @@
 
 /* 3 · reuniones en filas */
 .rows-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:24px;margin-bottom:clamp(36px,5vw,64px)}
+.salmo{margin:0;max-width:24ch;font:italic 400 clamp(24px,2.3vw,34px)/1.25 var(--serif);text-wrap:balance}
+.salmo span{display:block;margin-top:10px;font:500 15px var(--title);color:var(--soft)}
 .rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .rows a{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 40px;gap:20px;align-items:center;padding:clamp(18px,2.6vw,34px) 0;border-bottom:1px solid var(--line);text-decoration:none;transition:padding .4s var(--ease),color .3s}
 .rows .d{font:700 clamp(40px,6vw,96px)/.9 var(--title);letter-spacing:-.055em}
@@ -156,10 +158,16 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
 .m-tira:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 .m-tira>*{flex:none;height:100%;aspect-ratio:3/4;max-width:100%;margin:0;overflow:hidden;scroll-snap-align:start}
 .m-tira img,.m-tira video{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%;-webkit-user-drag:none}
-/* la última lámina es el color del siguiente ministerio */
-.m-sig{position:relative;padding:0;border:0;background:var(--c);color:var(--ci);font:inherit;text-align:left;cursor:pointer;container-type:inline-size}
-.m-sig span{position:absolute;left:6cqw;right:4cqw;bottom:6cqw;font-size:17px}
-.m-sig strong{display:block;width:max-content;margin-top:4px;font:700 15.5cqw/.95 var(--title);letter-spacing:-.06em}
+/* la última lámina es el color del siguiente ministerio: llena justo el espacio libre (--sw) y su nombre aparece cuando se ve entera */
+.m-tira>.m-sig{position:relative;width:var(--sw,100%);aspect-ratio:auto;background:var(--c);color:var(--ci);container-type:inline-size}
+.m-ir{position:absolute;inset:0;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.m-ir span{position:absolute;left:6cqw;right:4cqw;bottom:min(6cqw,40px);font-size:17px}
+.m-ir strong{display:block;width:max-content;margin-top:4px;font:700 min(15.5cqw,120px)/.95 var(--title);letter-spacing:-.06em}
+/* ya se vieron los cinco: también se puede salir */
+.m-fin{position:absolute;top:clamp(16px,2.6vh,30px);right:clamp(16px,6cqw,40px);display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border:0;border-radius:99px;background:var(--ci);color:var(--c);font:600 17px var(--title);cursor:pointer}
+.m-fin svg{width:15px;height:15px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.m-ir span,.m-fin{transition:opacity .35s,transform .5s var(--ease)}
+.m-sig:not(.lista) .m-ir span,.m-sig:not(.lista) .m-fin{opacity:0;transform:translateY(14px)}
 .m-seg{display:none}
 /* para lectores de pantalla y teclado: aparece solo al llegar con Tab */
 .m-x{position:absolute;z-index:4;top:16px;right:16px;padding:12px 20px;border:0;border-radius:99px;background:#fff;color:#141518;font:600 16px var(--title)}
@@ -175,6 +183,8 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
 }
 @media(max-width:600px) and (max-aspect-ratio:1/1){
   .m-tira{gap:0}.m-tira>*{width:100%;aspect-ratio:auto}
+  .m-fin{top:auto;right:auto;left:6cqw;bottom:34px}
+  .m-sig.sale .m-ir span{bottom:104px}
   .m-seg{position:absolute;z-index:4;top:12px;left:14px;right:14px;display:flex;gap:5px;pointer-events:none}
   .m-seg i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.45);box-shadow:0 0 6px rgba(0,0,0,.35);transition:background .3s}.m-seg i.on{background:#fff}
 }
@@ -251,9 +261,9 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
   </div>
   <div class="wrap">
     <h1><span class="l"><span>Nadie está</span></span> <span class="l"><span><em>demasiado</em></span></span> <span class="l"><span><em>lejos</em></span></span></h1>
-    <p class="say">Si te sientes perdido, cansado o lejos de Dios, aquí puedes empezar de nuevo. Somos Oasis de Bendición, una iglesia en Sabana Toro.</p>
+    <p class="say">¿Te sientes perdido, cansado o lejos de Dios? Ven como estás. En Oasis de Bendición II hay una familia que te espera.</p>
     <div class="go"><a class="btn light" href="#reuniones">Quiero visitarlos <span class="ar" aria-hidden="true">↗</span></a><a class="btn line" href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener">Cómo llegar</a></div>
-    <p class="next"><span>Próxima reunión: <b id="nextSvc">Domingo, 9:00 a. m.</b></span><span>Calle Principal 3B, Sabana Toro, San Cristóbal</span></p>
+    <p class="next"><span>Próxima reunión: <b id="nextSvc">Domingo, 9:00 a. m.</b></span></p>
   </div>
 </section>
 <script>
@@ -298,7 +308,7 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
   <div class="wrap">
     <div class="rows-head">
       <div><h2 data-split>Te guardamos un lugar</h2></div>
-      <p class="lead" data-reveal>Tres días a la semana nos reunimos para adorar, orar y escuchar la Palabra. La primera vez es siempre el mejor día para venir.</p>
+      <p class="salmo" data-reveal>“Porque mejor es un día en tus atrios que mil fuera de ellos.” <span>Salmo 84:10</span></p>
     </div>
     <ul class="rows">
       <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener" data-img="img/culto.jpg"><span class="d">Domingo</span><span class="t">Culto, 9:00 a. m.</span><span class="arrow" aria-hidden="true">↗</span></a></li>
@@ -374,9 +384,8 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
   <div class="wrap">
     <p class="giant">Vuelve a <em>casa</em></p>
     <p class="fverse">“Y cuando aún estaba lejos, lo vio su padre, y fue movido a misericordia.” <span>Lucas 15:20</span></p>
-    <div class="cols">
-      <div><h3>Dónde</h3><p>Calle Principal 3B<br>Sabana Toro, San Cristóbal</p><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener">Cómo llegar ↗</a></div>
-      <div><h3>Cuándo</h3><dl><dt>Domingo</dt><dd>Culto, 9:00 a. m.</dd><dt>Martes</dt><dd>Culto, 7:30 p. m.</dd><dt>Jueves</dt><dd>Escuela bíblica, 7:30 p. m.</dd></dl></div>
+    <div class="cols dos">
+      <div><h3>Cuándo</h3><dl><dt>Domingo</dt><dd>Culto, 9:00 a. m.</dd><dt>Martes</dt><dd>Culto, 7:30 p. m.</dd><dt>Jueves</dt><dd>Escuela bíblica, 7:30 p. m.</dd></dl><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener">Cómo llegar ↗</a></div>
       <div><h3>Escríbenos</h3><p>¿Tienes preguntas o necesitas oración?</p><a href="https://www.instagram.com/oasisdebendicionministerio/" target="_blank" rel="noopener">Instagram ↗</a></div>
     </div>
     <div class="copy"><p class="logos"><img src="img/w/logo.webp" alt="Ministerio Oasis de Bendición"><b aria-hidden="true">+</b><img src="img/iglesia-de-dios.png" alt="Iglesia de Dios"></p><span>© 2026 Iglesia Cristiana Evangélica Oasis de Bendición II</span></div>
@@ -384,11 +393,17 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 </footer>
 
 <script>
+/* si una imagen falla por mala conexión, se vuelve a pedir hasta tres veces */
+{const otra=i=>{const n=+(i.dataset.r||0);if(n>2||!i.getAttribute('src'))return;i.dataset.r=n+1;setTimeout(()=>{i.src=i.getAttribute('src').replace(/[?&]r=\d+$/,'')+'?r='+(n+1);},1200*(n+1));};
+addEventListener('error',e=>{if(e.target.tagName==='IMG')otra(e.target);},true);
+document.querySelectorAll('img[src]').forEach(i=>{if(i.complete&&!i.naturalWidth)otra(i);});}
+</script>
+<script>
 {
 /* c: color · l: dónde va el texto (izq, der, aba, arr) · v:nombre = video de video/ con su imagen en img/w/ · x: qué parte de la foto se ve con la puerta cerrada · la primera foto es la portada */
 const MIN=[
   {n:'Jóvenes',c:'jov',l:'izq',lead:'Jóvenes que no esperan a ser mayores para servir a Dios.',v:'Ninguno tenga en poco tu juventud.',ref:'1 Timoteo 4:12',x:'32%',img:[['jov4','Una joven canta con los ojos cerrados y el brazo extendido'],['jov3','Un joven predica'],['jov2','Una joven canta en el culto'],['jov1','Jóvenes ministran en el altar']]},
-  {n:'Adorah',c:'ado',l:'der',lead:'Los músicos y las voces que nos guían a adorar en cada culto.',v:'Todo lo que respira alabe a JAH.',ref:'Salmo 150:6',x:'53%',y:'20%',img:[['ado1','Una adoradora canta con los brazos abiertos'],['v:ado-canta','Un adorador canta con la mano en alto'],['v:ado-pueblo','La congregación adora con las manos alzadas'],['ado3','Una adoradora dirige la alabanza'],['v:ado-bateria','Un joven toca la batería'],['v:ado-voz','Una adoradora canta y camina por el altar'],['ado2','Adoradoras durante la alabanza']]},
+  {n:'Adorah',c:'ado',l:'der',lead:'Los músicos y las voces que nos guían a adorar en cada culto.',v:'Todo lo que respira alabe a JAH.',ref:'Salmo 150:6',x:'53%',y:'20%',img:[['ado1','Una adoradora canta con los brazos abiertos'],['v:ado-canta','Un adorador canta con la mano en alto'],['v:ado-pueblo','La congregación adora con las manos alzadas'],['v:ado-bateria','Un joven toca la batería'],['ado2','Adoradoras durante la alabanza']]},
   {n:'Danza',c:'dan',l:'aba',lead:'Adoración en movimiento, con panderos, banderas y todo el corazón.',v:'Alaben su nombre con danza.',ref:'Salmo 149:3',x:'52%',y:'85%',img:[['dan1','El ministerio de danza ministra en el templo'],['dan5','Danzarinas con banderas de fuego'],['dan2','Danzarinas con panderos'],['dan4','Danza con una bandera de fuego'],['dan3','Danza durante la alabanza']]},
   {n:'Evangelismo',c:'eva',l:'arr',lead:'Salimos a las calles a buscar a quien piensa que ya no hay esperanza.',v:'Id por todo el mundo y predicad el evangelio a toda criatura.',ref:'Marcos 16:15',x:'46%',y:'15%',img:[['eva2','Un predicador abraza a un hombre en la calle'],['eva1','Oración por un hombre en una campaña al aire libre'],['eva5','La gente ora con las manos alzadas'],['eva3','Oración por las personas en la campaña']]},
   {n:'Niños',c:'nin',l:'der',s:'Les mostramos el amor de Jesús con la Palabra y con las manos.',lead:'Les mostramos el amor de Jesús con la Palabra y con las manos: también con cortes de pelo y peinados en la comunidad.',v:'Instruye al niño en su camino.',ref:'Proverbios 22:6',x:'55%',y:'80%',img:[['nin2','El ministerio de niños reunido en el patio'],['nin4','Un joven le corta el pelo a un niño en una jornada comunitaria'],['nin3','Una joven peina a una vecina durante la jornada'],['nin1','Niños juegan en el patio de la iglesia'],['nin5','Voluntarias organizan lazos, peines y productos para el pelo']]}
@@ -398,6 +413,7 @@ caja.innerHTML=MIN.map((m,i)=>`<button type="button" class="puerta c-${m.c}${i?'
 const puertas=[...caja.children],activa=p=>puertas.forEach(x=>x.classList.toggle('on',x===p));
 puertas.forEach(p=>{p.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')activa(p);});p.addEventListener('focus',()=>{if(p.matches(':focus-visible'))activa(p);});p.addEventListener('click',()=>{activa(p);abrir(+p.dataset.i);});});
 
+const vistos=new Set();
 let reloj=0,actual=0,ocupado=false,paso=()=>{};
 const EASE='cubic-bezier(.65,0,.2,1)',SALE='cubic-bezier(.16,1,.3,1)';
 const recorte=(r,b)=>`inset(${Math.max(0,r.top-b.top)}px ${Math.max(0,b.right-r.right)}px ${Math.max(0,b.bottom-r.bottom)}px ${Math.max(0,r.left-b.left)}px round ${r.radio||0}px)`;
@@ -419,10 +435,10 @@ async function cambiar(i){if(ocupado)return;const b=dlg.querySelector('.m-sig');
 async function cerrar(){if(!dlg.open||ocupado)return;parar();const p=puertas[actual],r=p.getBoundingClientRect();if(!quieto&&r.bottom>0&&r.top<innerHeight){ocupado=true;try{await dlg.animate([{clipPath:PLENO},{clipPath:recorte({top:r.top,left:r.left,right:r.right,bottom:r.bottom,radio:14},dlg.getBoundingClientRect())}],{duration:480,easing:EASE,fill:'forwards'}).finished;}catch(e){}ocupado=false;}
   dlg.close();dlg.getAnimations().forEach(a=>a.cancel());}
 const parar=()=>{clearInterval(reloj);reloj=0;};
-function abrir(i,desde){parar();actual=i;activa(puertas[i]);const sig=(i+1)%MIN.length,m=MIN[i],s=MIN[sig],N=m.img.length;
+function abrir(i,desde){parar();actual=i;activa(puertas[i]);const sig=(i+1)%MIN.length,m=MIN[i],s=MIN[sig],N=m.img.length;vistos.add(i);const todos=vistos.size===MIN.length;
   dlg.className='min c-'+m.c+' l-'+m.l;
   dlg.innerHTML=`<div class="m-txt${m.n.length>8?' largo':''}"><h2 id="minTitle">${m.n}</h2><div><p class="lead">${m.lead}</p><blockquote>“${m.v}”<span>${m.ref}</span></blockquote></div></div>
-  <div class="m-tira" tabindex="0" role="group" aria-label="Fotos de ${m.n}">${m.img.map(([a,t],j)=>a.startsWith('v:')?`<figure><video src="video/${a.slice(2)}.mp4" poster="img/w/${a.slice(2)}.webp" aria-label="${t}" muted loop playsinline preload="none"></video></figure>`:`<figure><img src="img/${a}.jpg" alt="${t}" ${j>1?'loading="lazy" ':''}decoding="async" draggable="false"></figure>`).join('')}<button type="button" class="m-sig c-${s.c}"><span>Siguiente<strong>${s.n}</strong></span></button></div>
+  <div class="m-tira" tabindex="0" role="group" aria-label="Fotos de ${m.n}">${m.img.map(([a,t],j)=>a.startsWith('v:')?`<figure><video src="video/${a.slice(2)}.mp4" poster="img/w/${a.slice(2)}.webp" aria-label="${t}" muted loop playsinline preload="none"></video></figure>`:`<figure><img src="img/${a}.jpg" alt="${t}" ${j>1?'loading="lazy" ':''}decoding="async" draggable="false"></figure>`).join('')}<div class="m-sig c-${s.c}${todos?' sale':''}"><button type="button" class="m-ir"><span>Siguiente<strong>${s.n}</strong></span></button>${todos?'<button type="button" class="m-fin">Salir<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>':''}</div></div>
   <div class="m-seg" aria-hidden="true">${m.img.map(()=>'<i></i>').join('')}</div>
   <button type="button" class="m-x">Cerrar</button>`;
   const tira=dlg.querySelector('.m-tira'),items=[...tira.children],seg=[...dlg.querySelectorAll('.m-seg i')];
@@ -435,7 +451,10 @@ function abrir(i,desde){parar();actual=i;activa(puertas[i]);const sig=(i+1)%MIN.
   const prox=()=>items.find(e=>e.offsetLeft>tira.scrollLeft+6),ant=()=>items.filter(e=>e.offsetLeft<tira.scrollLeft-6).pop();
   const cerca=()=>items.reduce((b,e)=>Math.abs(e.offsetLeft-tira.scrollLeft)<Math.abs(b.offsetLeft-tira.scrollLeft)?e:b);
   paso=d=>{parar();d<0?ir(ant()):fin()?cambiar(sig):ir(prox());};
-  const pinta=()=>{const j=items.indexOf(cerca());seg.forEach((e,q)=>e.classList.toggle('on',q<=j));};
+  const pinta=()=>{const j=items.indexOf(cerca());seg.forEach((e,q)=>e.classList.toggle('on',q<=j));fila.classList.toggle('lista',fin());};
+  /* caben k fotos enteras y el resto es para la lámina final; si sobra muy poco, la lámina ocupa todo */
+  const fila=tira.querySelector('.m-sig'),mide=()=>{const W=tira.clientWidth,p=items[0].getBoundingClientRect().width+(parseFloat(getComputedStyle(tira).columnGap)||0);let k=Math.min(N,Math.floor((W-200)/p));k=Math.max(0,k);const en=cerca();fila.style.setProperty('--sw',W-k*p+'px');if(!viaje&&tira.scrollLeft>0)tira.scrollLeft=en.offsetLeft;pinta();};
+  new ResizeObserver(mide).observe(tira);
   tira.addEventListener('scroll',pinta,{passive:true});
   const izq=e=>{const r=tira.getBoundingClientRect();return e.clientX<r.left+r.width*.4;};
   /* tocar a la derecha avanza, a la izquierda regresa; con el mouse también se arrastra */
@@ -444,11 +463,11 @@ function abrir(i,desde){parar();actual=i;activa(puertas[i]);const sig=(i+1)%MIN.
   tira.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;tira.classList.toggle('izq',izq(e));if(x0===null)return;const d=e.clientX-x0;if(!movido&&Math.abs(d)>6){movido=true;tira.setPointerCapture(e.pointerId);tira.classList.add('arr');}if(movido)tira.scrollLeft=s0-d;});
   const suelta=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(!movido)return;ir(d<-40?prox()||cerca():d>40?ant()||cerca():cerca());setTimeout(()=>tira.classList.remove('arr'),420);};
   tira.addEventListener('pointerup',suelta);tira.addEventListener('pointercancel',suelta);
-  tira.addEventListener('click',e=>{if(movido){movido=false;return;}if(e.target.closest('.m-sig')){cambiar(sig);return;}paso(izq(e)?-1:1);});
+  tira.addEventListener('click',e=>{if(movido){movido=false;return;}if(e.target.closest('.m-fin')){cerrar();return;}if(e.target.closest('.m-sig')){cambiar(sig);return;}paso(izq(e)?-1:1);});
   let gira=0;tira.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;e.preventDefault();parar();if(e.timeStamp-gira<450||Math.abs(e.deltaY)<8)return;gira=e.timeStamp;ir(e.deltaY>0?prox():ant());},{passive:false});
   dlg.querySelector('.m-x').onclick=cerrar;
   if(!dlg.open){const p=puertas[i].getBoundingClientRect();dlg.showModal();if(!quieto)dlg.animate([{clipPath:recorte({top:p.top,left:p.left,right:p.right,bottom:p.bottom,radio:14},dlg.getBoundingClientRect())},{clipPath:PLENO}],{duration:700,easing:EASE});document.documentElement.style.overflow='hidden';if(!(history.state&&history.state.min))history.pushState({min:1},'');}
-  tira.scrollLeft=0;pinta();tira.focus({preventScroll:true});entrar(desde);
+  tira.scrollLeft=0;mide();tira.focus({preventScroll:true});entrar(desde);
   /* las fotos pasan solas hasta la última; cualquier gesto las detiene */
   if(!quieto)reloj=setInterval(()=>{const p=prox();!p||fin()||items.indexOf(p)>=N?parar():ir(p);},4500);}
 /* el botón o gesto de "atrás" cierra el ministerio y deja la página donde estaba */
