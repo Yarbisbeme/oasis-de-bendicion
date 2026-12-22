@@ -157,12 +157,9 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
 .m-ir span,.m-fin{transition:opacity .35s,transform .5s var(--ease)}
 .m-sig:not(.lista) .m-ir span,.m-sig:not(.lista) .m-fin{opacity:0;transform:translateY(14px)}
 .m-seg{display:none}
-/* siempre a la vista, con el mouse, el dedo o el teclado */
-.m-x{position:absolute;z-index:4;top:calc(clamp(16px,2.6vh,30px) + env(safe-area-inset-top));right:clamp(16px,2.6vw,40px);display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 20px;border:0;border-radius:99px;background:var(--ci);color:var(--c);font:600 16px var(--title);box-shadow:0 4px 18px rgba(0,0,0,.28);cursor:pointer;transition:opacity .3s}
-.m-x svg{width:14px;height:14px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
-.m-x:focus-visible{outline:3px solid var(--ci);outline-offset:3px}
-/* cuando ya está el botón Salir de la lámina final, no se repite */
-dialog.min:has(.m-sig.sale.lista) .m-x:not(:focus-visible){opacity:0;pointer-events:none}
+/* para lectores de pantalla y teclado: aparece solo al llegar con Tab */
+.m-x{position:absolute;z-index:4;top:16px;right:16px;padding:12px 20px;border:0;border-radius:99px;background:#fff;color:#141518;font:600 16px var(--title)}
+.m-x:not(:focus-visible){width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
 @media(max-aspect-ratio:1/1){
   dialog.min[open]{grid-template-columns:none;grid-template-rows:minmax(0,1fr) auto}
   .m-tira{order:-1}
@@ -177,7 +174,6 @@ dialog.min:has(.m-sig.sale.lista) .m-x:not(:focus-visible){opacity:0;pointer-eve
   .m-fin{top:auto;right:auto;left:6cqw;bottom:34px}
   .m-sig.sale .m-ir span{bottom:104px}
   .m-seg{position:absolute;z-index:4;top:12px;left:14px;right:14px;display:flex;gap:5px;pointer-events:none}
-  .m-x{top:calc(28px + env(safe-area-inset-top));right:14px;min-height:44px;padding:0 16px}
   .m-seg i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.45);box-shadow:0 0 6px rgba(0,0,0,.35);transition:background .3s}.m-seg i.on{background:#fff}
 }
 /* composición: cada ministerio pone el texto en un lado distinto */
@@ -228,11 +224,3 @@ dialog.min:has(.m-sig.sale.lista) .m-x:not(:focus-visible){opacity:0;pointer-eve
 .step:nth-child(2):hover{color:var(--ink)}
 @media(max-width:1000px){.steps{grid-template-columns:1fr 1fr}.step:nth-child(2){border-right:0}.step:nth-child(-n+2){border-bottom:1px solid var(--line)}}
 @media(max-width:560px){.steps{grid-template-columns:1fr}.step{border-right:0;border-bottom:1px solid var(--line);min-height:240px}}
-/* el texto deja sitio al botón Cerrar cuando ocupa la esquina de arriba a la derecha */
-@media not all and (max-aspect-ratio:1/1){
-  .l-arr .m-txt{padding-right:calc(clamp(16px,2.6vw,40px) + 150px)}
-  .l-der .m-txt{padding-top:calc(clamp(16px,2.6vh,30px) + 64px + env(safe-area-inset-top))}
-}
-@media(max-aspect-ratio:1/1){
-  .l-der .m-txt,.l-arr .m-txt{padding-top:calc(84px + env(safe-area-inset-top))}
-}
