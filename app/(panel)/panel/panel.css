@@ -158,7 +158,7 @@ body{margin:0;background:#f2f1ed}
 .zona-cabeza p{color:var(--soft);max-width:54ch}
 @media(min-width:900px){
   .editor{grid-template-columns:220px minmax(0,1fr);gap:56px;align-items:start}
-  .indice{position:sticky;top:96px;flex-direction:column;overflow:visible;margin:0;padding:0;border:0;border-top:1px solid var(--line)}
+  .indice{position:sticky;top:96px;mask-image:none;flex-direction:column;overflow:visible;margin:0;padding:0;border:0;border-top:1px solid var(--line)}
   .indice button{min-height:46px;padding:0;border-bottom:1px solid var(--line);margin:0}
   .indice button[aria-selected=true]{background:linear-gradient(var(--ink),var(--ink)) 0 50%/3px 18px no-repeat;padding-left:14px}
   .indice button[aria-selected=true]{border-color:var(--line)}
