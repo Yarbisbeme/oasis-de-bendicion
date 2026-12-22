@@ -1,3 +1,4 @@
+import { Copia } from '@/components/panel/Copia';
 import { leerVersiones } from '@/servidor/borrador';
 import { exigirEquipo } from '@/servidor/sesion';
 import { recuperar } from '../../acciones';
@@ -5,7 +6,7 @@ import { recuperar } from '../../acciones';
 const fecha = new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Santo_Domingo' });
 
 export default async function Historial() {
-  await exigirEquipo();
+  const yo = await exigirEquipo();
   const versiones = await leerVersiones();
   return (
     <>
@@ -32,6 +33,7 @@ export default async function Historial() {
           ))}
         </ul>
       )}
+      {yo.rol === 'admin' && <Copia />}
     </>
   );
 }

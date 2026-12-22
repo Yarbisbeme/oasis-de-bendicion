@@ -117,6 +117,8 @@ body{margin:0;background:#f2f1ed}
 .clave-nueva{display:grid;gap:12px;justify-items:start;padding:18px;border-radius:var(--r);background:#f6e9c6}
 .clave-nueva code{font:500 22px/1.2 ui-monospace,Consolas,monospace;user-select:all;overflow-wrap:anywhere}
 .agregar{display:grid;grid-template-columns:1fr 1fr 170px auto;gap:12px;align-items:end}
+.copia{display:grid;gap:12px;justify-items:start;padding-top:36px;margin-top:12px;border-top:1px solid var(--line)}
+.copia p:empty{display:none}
 
 /* métricas */
 .cifra{display:grid;gap:4px}
