@@ -20,6 +20,15 @@ function splitWords(el,cls){const walk=n=>{[...n.childNodes].forEach(c=>{
 document.querySelectorAll('[data-split]').forEach(el=>splitWords(el,'split-w'));
 document.querySelectorAll('[data-light]').forEach(el=>splitWords(el,'w'));
 
+/* menú en celular */
+const nav=document.querySelector('nav');
+if(nav){const b=document.createElement('button');b.type='button';b.className='burger';b.setAttribute('aria-label','Menú');b.setAttribute('aria-expanded','false');nav.append(b);
+  const set=o=>{nav.classList.toggle('open',o);b.setAttribute('aria-expanded',o);};
+  b.onclick=()=>set(!nav.classList.contains('open'));nav.querySelectorAll('ul a').forEach(a=>a.addEventListener('click',()=>set(false)));
+  addEventListener('keydown',e=>{if(e.key==='Escape')set(false);});
+  const top=document.querySelector('.hero,.fhero');
+  if(top)new IntersectionObserver(([e])=>nav.classList.toggle('over',e.isIntersecting),{rootMargin:'-80px 0px 0px'}).observe(top);}
+
 if(ok){
   document.documentElement.classList.add('fx');
   gsap.registerPlugin(ScrollTrigger);
@@ -29,8 +38,7 @@ if(ok){
     document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const t=document.querySelector(a.getAttribute('href'));if(t){e.preventDefault();lenis.scrollTo(t,{offset:-70});}}));}
 
   document.querySelectorAll('[data-split]').forEach(el=>{const w=el.querySelectorAll('.split-w>span');
-    const hero=el.closest('.hero');
-    gsap.fromTo(w,{yPercent:105,y:0},{yPercent:0,y:0,duration:1.1,ease:'expo.out',stagger:.07,delay:hero?.25:0,scrollTrigger:hero?null:{trigger:el,start:'top 85%'}});});
+    gsap.fromTo(w,{yPercent:105,y:0},{yPercent:0,y:0,duration:1.1,ease:'expo.out',stagger:.07,scrollTrigger:{trigger:el,start:'top 85%'}});});
 
   ScrollTrigger.batch('[data-reveal]',{start:'top 88%',once:true,
     onEnter:els=>gsap.to(els,{opacity:1,y:0,duration:1,ease:'power3.out',stagger:.1})});

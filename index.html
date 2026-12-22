@@ -3,34 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oasis de Bendición Segunda</title>
-<meta name="claude:search" content="Sitio web contemporáneo de la Iglesia Cristiana Evangélica Oasis de Bendición II en Villa Sabana Toro, pastoreada por Domingo Valera y Rosanna Araujo. Inspirado en garden.church, VOUS y The Belonging Co: letra Geist enorme, portada a pantalla completa, efectos al hacer scroll, horarios en filas numeradas, una Biblia 3D que se abre en Mateo 28:18-20, galería horizontal 'Somos el oasis', carrusel de ministerios (Jóvenes, Adorah, Danza, Evangelismo, Niños), tarjetas de próximo paso y página de declaración de fe.">
+<title>Oasis de Bendición II · Iglesia en Sabana Toro, San Cristóbal</title>
+<meta name="description" content="Nadie está demasiado lejos. Somos una iglesia cristiana en Sabana Toro, San Cristóbal. Reuniones: domingo 9:00 a. m., martes y jueves 7:30 p. m. Calle Principal 3B.">
+<meta property="og:title" content="Nadie está demasiado lejos.">
+<meta property="og:description" content="Iglesia Oasis de Bendición II · Calle Principal 3B, Sabana Toro, San Cristóbal.">
+<meta property="og:image" content="https://oasis-de-bendicion.vercel.app/img/compartir.jpg">
+<meta property="og:type" content="website"><meta property="og:locale" content="es_DO">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121316">
+<link rel="preload" as="image" href="img/w/portada.webp" fetchpriority="high">
+<link rel="preload" as="image" href="img/w/eva1.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
 <style>
-/* 1 · portada a pantalla completa */
-.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;background:var(--night);overflow:hidden;padding:120px max(4vw,16px) 0}
-.hero .bg{position:absolute;inset:0;margin:0;border-radius:0}
-.hero .bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block}
-.hero-panel{display:none}
-.hero.wide .bg video{transform:scale(1.08);filter:brightness(1.35) saturate(1.15)}
-.hero.wide .bg::after{background:linear-gradient(90deg,rgba(18,19,22,.55) 0%,rgba(18,19,22,.18) 60%,rgba(18,19,22,0) 100%),linear-gradient(180deg,rgba(18,19,22,.3) 0%,rgba(18,19,22,0) 35%,rgba(18,19,22,.55) 100%)}
-.hero.wide .hero-panel{display:block;position:absolute;z-index:1;top:96px;right:max(4vw,16px);height:calc(100svh - 120px);aspect-ratio:1/2;margin:0;border-radius:var(--r);overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45);outline:1px solid rgba(255,255,255,.12);outline-offset:-1px}
-.hero-panel video{width:100%;height:100%;object-fit:cover;display:block}
-.hero.wide .wrap{position:relative;z-index:2;padding-right:calc((100svh - 120px)/2 + clamp(32px,4vw,64px))}
-.hero.wide h1{font-size:clamp(60px,8.4vw,160px)}
-.hero .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,19,22,.35) 0%,rgba(18,19,22,0) 30%,rgba(18,19,22,.25) 55%,rgba(18,19,22,.88) 100%)}
+/* 1 · portada: muro de fotos en movimiento y un título que habla a cualquiera.
+   Todo se anima con CSS desde el primer fotograma, sin esperar scripts ni video. */
+.hero{position:relative;min-height:100vh;min-height:100lvh;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;background:var(--night);overflow:hidden;padding:110px max(4vw,16px) calc(28px + var(--bars))}
+.wall{position:absolute;inset:0 0 0 38%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding-right:14px;overflow:hidden;animation:wall 1.4s var(--ease) both}
+.wcol{display:grid;gap:14px;align-self:start;animation:drift 46s linear infinite alternate}
+.wcol:nth-child(2){animation-duration:38s;animation-direction:alternate-reverse}
+.wcol:nth-child(3){animation-duration:54s}
+.wcol img,.wcol video{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--r);background:#24272d}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--night) 36%,rgba(18,19,22,.72) 52%,rgba(18,19,22,.05) 82%),linear-gradient(0deg,rgba(18,19,22,.75),transparent 40%)}
+@keyframes drift{from{transform:translateY(0)}to{transform:translateY(calc(var(--wh,100vh) - 100%))}}
+@keyframes wall{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
 .hero .wrap{max-width:none}
-.hero h1{max-width:9ch;margin-bottom:clamp(28px,4vw,48px)}
+.hero h1{font-size:clamp(54px,8.7vw,176px);line-height:.88;margin-bottom:clamp(20px,2.4vw,34px)}
+.hero h1 .l{display:block;overflow:hidden;padding-bottom:.14em;margin-bottom:-.14em}
+.hero h1 .l>span{display:block;animation:rise 1s var(--ease) both}
+.hero h1 .l:nth-child(2)>span{animation-delay:.09s}.hero h1 .l:nth-child(3)>span{animation-delay:.18s}
 .hero h1 em{font-style:normal;color:var(--gold)}
-.hero-bar{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,auto)) 1fr;gap:clamp(20px,4vw,64px);align-items:center;border-top:1px solid rgba(255,255,255,.22);padding:22px 0 26px}
-.hero-bar div small{display:block;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;opacity:.7}
-.hero-bar div b{font:600 clamp(20px,2vw,28px) var(--title);letter-spacing:-.03em}
-.hero-bar .btn{justify-self:end;white-space:nowrap}
-
-@media(max-width:760px){.hero-bar{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-bar .btn{grid-column:1/-1;justify-self:start}.hero .bg video{object-position:50% 30%}}
+@keyframes rise{from{transform:translateY(105%)}to{transform:none}}
+.hero .say{font-size:clamp(18px,1.55vw,23px);line-height:1.42;letter-spacing:-.01em;max-width:35ch;color:#dedcd6}
+.hero .go{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.hero .btn.line{border-color:rgba(255,255,255,.4)}.hero .btn.line:hover{background:#fff;color:var(--ink);border-color:#fff}
+.hero .say,.hero .go,.hero .next{animation:fadeup .9s .3s var(--ease) both}
+@keyframes fadeup{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.next{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:clamp(26px,3vw,44px);padding-top:18px;border-top:1px solid rgba(255,255,255,.2);font:500 12px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.next b{font-weight:500;color:var(--gold)}
+@media(max-width:860px),(max-aspect-ratio:1/1){
+  .wall{--wh:72svh;inset:0 0 auto 0;height:var(--wh);grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 10px}
+  .wcol{gap:10px;animation-duration:24s}.wcol:nth-child(2){animation-duration:20s}.wcol:nth-child(3){display:none}
+  .hero::after{background:linear-gradient(0deg,var(--night) 38%,rgba(18,19,22,.86) 50%,rgba(18,19,22,.05) 72%,rgba(18,19,22,.05) 84%,rgba(18,19,22,.8))}
+  .hero h1{font-size:clamp(50px,15.4vw,120px)}
+  .hero .btn{flex:1 1 auto;justify-content:center;padding:0 18px}
+}
+@media(prefers-reduced-motion:reduce){.hero *,.wall{animation:none!important}}
 
 /* 3 · reuniones en filas numeradas */
 .rows-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:24px;margin-bottom:clamp(36px,5vw,64px)}
@@ -46,13 +66,23 @@
 .peek img{width:100%;height:100%;object-fit:cover}
 @media(max-width:760px){.rows a{grid-template-columns:40px 1fr 28px}.rows .t{grid-column:2}.rows .arrow{grid-row:1;grid-column:3}.peek{display:none}}
 
+/* dónde estamos */
+.place{display:grid;grid-template-columns:minmax(0,1.6fr) auto;gap:28px;align-items:end;margin-top:clamp(40px,5vw,72px);padding:clamp(26px,3.6vw,52px);border-radius:var(--r);background:var(--blue);color:#fff}
+.place address{font:600 clamp(30px,4.2vw,66px)/1 var(--title);letter-spacing:-.045em}
+.place .label{margin-bottom:20px}
+.place .acts{display:flex;flex-wrap:wrap;gap:12px}
+@media(max-width:860px){.place{grid-template-columns:1fr}}
+
 /* 4 · versículo con la Biblia */
-.verse{height:100svh;display:grid;grid-template-rows:auto 1fr auto;padding-top:100px;padding-bottom:30px;text-align:center;overflow:hidden}
+.verse{height:100vh;height:100lvh;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding-top:104px;padding-bottom:calc(28px + var(--bars));text-align:center;overflow:hidden;background:radial-gradient(70% 55% at 50% 52%,#2b2f37,var(--night))}
 .verse>div{position:relative;z-index:2}
-.verse .label{justify-content:center}
+.verse .label{justify-content:center;margin-bottom:18px}
 .verse h2{font-size:clamp(36px,4.6vw,72px)}
-.verse blockquote{margin:0 auto;max-width:820px;color:#d9d7d1}
-.verse cite{display:block;margin-top:10px;font-style:normal}
+.verse blockquote{margin:0 auto 14px;max-width:820px;color:#d9d7d1}
+.verse cite{display:inline-block;font-style:normal;padding:9px 16px;border-radius:99px;transition:background .3s}
+.verse .v-ref.on cite{background:var(--night)}
+/* con la Biblia 3D el pasaje se lee en la hoja; el texto queda para lectores de pantalla */
+.verse.live blockquote{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #bible{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 
 /* 5 · somos el oasis: frase que se ilumina + galería horizontal */
@@ -68,9 +98,9 @@
 .panel .box h2{margin-bottom:22px}
 .panel .box p{font-size:clamp(18px,1.6vw,22px);color:#c9c7c1;max-width:30ch}
 .panel .box .ref{display:block;margin-top:22px}
-.hz-on{height:100svh;overflow:hidden}
+.hz-on{height:100vh;height:100lvh;overflow:hidden}
 .hz-on .hz-track{flex-direction:row;height:100%;width:max-content}
-.hz-on .panel{width:100vw;height:100svh;min-height:0;flex:none;justify-content:center}
+.hz-on .panel{width:100vw;height:100%;min-height:0;flex:none;justify-content:center}
 @media(max-width:759px){.panel{flex-direction:column;align-items:stretch}.panel>.shot{height:auto;width:100%}.panel .box{flex:none}}
 
 /* 6 · ministerios en carrusel */
@@ -137,7 +167,7 @@ dialog.min[open]{animation:up .45s var(--ease)}
 </head>
 <body>
 
-<nav aria-label="Principal">
+<nav class="over" aria-label="Principal">
   <a class="logo" href="#inicio"><img src="img/logo.png" alt="Ministerio Oasis de Bendición, inicio"></a>
   <ul>
     <li><a href="#reuniones">Reuniones</a></li>
@@ -151,48 +181,67 @@ dialog.min[open]{animation:up .45s var(--ease)}
 <main>
 <!-- 1 · PORTADA -->
 <section class="hero" id="inicio">
-  <figure class="shot bg"><video id="heroBg" muted loop playsinline preload="auto" aria-hidden="true"></video></figure>
-  <figure class="hero-panel"><video id="heroVid" muted loop playsinline preload="auto" aria-hidden="true"></video></figure>
-  <script>(function(){
-var h=document.getElementById("inicio"),bg=document.getElementById("heroBg"),pv=document.getElementById("heroVid"),
-mq=matchMedia("(min-aspect-ratio: 1/1) and (min-width: 761px)"),still=matchMedia("(prefers-reduced-motion: reduce)").matches;
-function run(v,src,poster){v.poster=poster;if(still){v.removeAttribute("src");return}if(v.getAttribute("src")!==src){v.src=src}var g=v.play();if(g&&g.catch)g.catch(function(){})}
-function set(){var w=mq.matches;h.classList.toggle("wide",w);
- if(w){run(bg,"video/portada-fondo.mp4","video/poster-fondo.jpg");run(pv,"video/portada-vertical.mp4","video/poster-vertical.jpg")}
- else{pv.pause();pv.removeAttribute("src");run(bg,"video/portada-vertical.mp4","video/poster-vertical.jpg")}}
-set();mq.addEventListener("change",set);
-setInterval(function(){if(h.classList.contains("wide")&&!pv.paused&&Math.abs(bg.currentTime-pv.currentTime)>.25)bg.currentTime=pv.currentTime},2000);
-})()</script>
+  <div class="wall" aria-hidden="true">
+    <div class="wcol"><img src="img/w/eva1.webp" alt=""><img src="img/w/ado1.webp" alt=""><img src="img/w/dan5.webp" alt=""></div>
+    <div class="wcol"><img src="img/w/eva3.webp" alt=""><video id="heroVid" muted loop playsinline preload="none" poster="img/w/culto.webp"></video><img src="img/w/portada.webp" alt="" fetchpriority="high"></div>
+    <div class="wcol"><img src="img/w/id.webp" alt=""><img src="img/w/oasis.webp" alt=""><img src="img/w/eva2.webp" alt=""></div>
+  </div>
   <div class="wrap">
-    <p class="label">Iglesia Cristiana Evangélica · Villa Sabana Toro</p>
-    <h1 data-split>Hay agua <em>viva.</em></h1>
-    <div class="hero-bar">
-      <div><small>Domingo</small><b>9:00 a. m.</b></div>
-      <div><small>Martes</small><b>7:30 p. m.</b></div>
-      <div><small>Jueves</small><b>7:30 p. m.</b></div>
-      <a class="btn light" href="#reuniones">Planea tu visita <span class="ar" aria-hidden="true">↗</span></a>
-    </div>
+    <h1><span class="l"><span>Nadie está</span></span> <span class="l"><span><em>demasiado</em></span></span> <span class="l"><span><em>lejos.</em></span></span></h1>
+    <p class="say">Si te sientes perdido, cansado o lejos de Dios, aquí puedes empezar de nuevo. Somos Oasis de Bendición, una iglesia en Sabana Toro.</p>
+    <div class="go"><a class="btn light" href="#reuniones">Quiero visitarlos <span class="ar" aria-hidden="true">↗</span></a><a class="btn line" href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener">Cómo llegar</a></div>
+    <p class="next"><span>Próxima reunión: <b id="nextSvc">Domingo, 9:00 a. m.</b></span><span>Calle Principal 3B, Sabana Toro, San Cristóbal</span></p>
   </div>
 </section>
+<script>
+/* próxima reunión según la hora de Santo Domingo (UTC-4 todo el año) */
+{const S=[[0,540,'9:00 a. m.'],[2,1170,'7:30 p. m.'],[4,1170,'7:30 p. m.']],D=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const n=new Date(Date.now()-144e5),d=n.getUTCDay(),m=n.getUTCHours()*60+n.getUTCMinutes();
+const b=S.map(([w,t,l])=>{let k=(w-d+7)%7;if(k===0&&m>t+30)k=7;return{k,w,l};}).sort((a,b)=>a.k-b.k)[0];
+document.getElementById('nextSvc').textContent=(b.k===0?'Hoy':b.k===1?'Mañana':D[b.w])+', '+b.l;}
+/* el video es una foto más del muro: carga después y nunca detiene la portada */
+addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData))return;const v=document.getElementById('heroVid');v.src='video/culto.mp4';v.play().catch(()=>{});});
+</script>
 
 <!-- 2 · TEXTO EN MOVIMIENTO -->
-<div class="marq" aria-label="Adoración, alabanza, Palabra, oración, familia y evangelización">
-  <div aria-hidden="true"><span>Adoración</span><i>✦</i><span>Alabanza</span><i>✦</i><span>Palabra</span><i>✦</i><span>Oración</span><i>✦</i><span>Familia</span><i>✦</i><span>Evangelización</span><i>✦</i><span>Adoración</span><i>✦</i><span>Alabanza</span><i>✦</i><span>Palabra</span><i>✦</i><span>Oración</span><i>✦</i><span>Familia</span><i>✦</i><span>Evangelización</span><i>✦</i></div>
+<div class="marq" aria-label="Esperanza, perdón, familia, Palabra, adoración y restauración">
+  <div aria-hidden="true"><span>Esperanza</span><i>✦</i><span>Perdón</span><i>✦</i><span>Familia</span><i>✦</i><span>Palabra</span><i>✦</i><span>Adoración</span><i>✦</i><span>Restauración</span><i>✦</i><span>Esperanza</span><i>✦</i><span>Perdón</span><i>✦</i><span>Familia</span><i>✦</i><span>Palabra</span><i>✦</i><span>Adoración</span><i>✦</i><span>Restauración</span><i>✦</i></div>
 </div>
+
+<!-- 3 · PARA TI -->
+<section class="band statement" id="nosotros">
+  <div class="wrap">
+    <p class="label"><b>01</b> Para ti</p>
+    <p data-light>No tienes que arreglar tu vida para venir. <em>Ven, y deja que Dios la restaure.</em> Todos aquí llegamos con una historia, y Jesús nos encontró en medio de ella.</p>
+  </div>
+</section>
+<section class="hz" data-hz>
+  <div class="hz-track">
+    <div class="panel"><figure class="shot"><img src="img/portada.jpg" alt="Dos hermanos se abrazan durante el culto" loading="lazy"></figure>
+      <div class="box"><span class="n">01 / 03</span><h2>Llega como estás.</h2><p>“Venid a mí todos los que estáis trabajados y cargados, y yo os haré descansar.”</p><span class="ref">Mateo 11:28</span></div></div>
+    <div class="panel"><figure class="shot"><img src="img/oasis.jpg" alt="El pastor ora por un hermano mayor" loading="lazy"></figure>
+      <div class="box"><span class="n">02 / 03</span><h2>No camines solo.</h2><p>Oramos contigo, te escuchamos y te acompañamos. La fe se vive en familia.</p><span class="ref">Gálatas 6:2</span></div></div>
+    <div class="panel"><figure class="shot"><img src="img/id.jpg" alt="Una multitud reunida en una campaña al aire libre" loading="lazy"></figure>
+      <div class="box"><span class="n">03 / 03</span><h2>Lleva esperanza.</h2><p>Salimos a las calles a buscar a otros, porque un día alguien nos buscó a nosotros.</p><span class="ref">Lucas 19:10</span></div></div>
+  </div>
+</section>
 
 <!-- 3 · REUNIONES -->
 <section class="band" id="reuniones">
   <div class="wrap">
     <div class="rows-head">
-      <div><p class="label"><b>01</b> Reuniones</p><h2 data-split>Ven y bebe.</h2></div>
-      <p class="lead" data-reveal>Tres veces por semana abrimos las puertas del templo. Llega tal como estás: aquí hay lugar para ti.</p>
+      <div><p class="label"><b>02</b> Reuniones</p><h2 data-split>Te guardamos un lugar.</h2></div>
+      <p class="lead" data-reveal>Tres días a la semana nos reunimos para adorar, orar y escuchar la Palabra. La primera vez es siempre el mejor día para venir.</p>
     </div>
     <ul class="rows">
-      <li><a href="https://www.instagram.com/oasisdebendicionministerio/" data-img="img/culto.jpg"><span class="n">01</span><span class="d">Domingo</span><span class="t">9:00 a. m. · Culto</span><span class="arrow" aria-hidden="true">↗</span></a></li>
-      <li><a href="https://www.instagram.com/oasisdebendicionministerio/" data-img="img/agua.jpg"><span class="n">02</span><span class="d">Martes</span><span class="t">7:30 p. m. · Culto</span><span class="arrow" aria-hidden="true">↗</span></a></li>
-      <li><a href="https://www.instagram.com/oasisdebendicionministerio/" data-img="img/ado1.jpg"><span class="n">03</span><span class="d">Jueves</span><span class="t">7:30 p. m. · Culto</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+      <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener" data-img="img/culto.jpg"><span class="n">01</span><span class="d">Domingo</span><span class="t">9:00 a. m. · Culto</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+      <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener" data-img="img/agua.jpg"><span class="n">02</span><span class="d">Martes</span><span class="t">7:30 p. m. · Culto</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+      <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener" data-img="img/ado1.jpg"><span class="n">03</span><span class="d">Jueves</span><span class="t">7:30 p. m. · Culto</span><span class="arrow" aria-hidden="true">↗</span></a></li>
     </ul>
-    <p class="note">Villa Sabana Toro · dirección exacta por confirmar · escríbenos por Instagram</p>
+    <div class="place" data-reveal>
+      <div><p class="label">Dónde estamos</p><address>Calle Principal 3B,<br>Sabana Toro, San Cristóbal</address></div>
+      <div class="acts"><a class="btn light" href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener">Cómo llegar <span class="ar" aria-hidden="true">↗</span></a><a class="btn line" href="https://www.instagram.com/oasisdebendicionministerio/" target="_blank" rel="noopener">Escríbenos</a></div>
+    </div>
   </div>
 </section>
 <div class="peek" aria-hidden="true"><img alt=""></div>
@@ -200,51 +249,20 @@ setInterval(function(){if(h.classList.contains("wide")&&!pv.paused&&Math.abs(bg.
 <!-- 4 · LA BIBLIA SE ABRE EN MATEO 28 -->
 <section class="band verse dark" id="versiculo" data-b="verse">
   <canvas id="bible" aria-hidden="true"></canvas>
-  <div><p class="label"><b>02</b> La comisión que nos envía</p><h2>Id y haced discípulos.</h2></div>
-  <div></div>
-  <div>
+  <div class="v-top"><p class="label"><b>03</b> Nuestra misión</p><h2>Por esto existimos.</h2></div>
+  <div class="v-ref">
     <blockquote class="scripture">“Por tanto, id, y haced discípulos a todas las naciones… y he aquí yo estoy con vosotros todos los días, hasta el fin del mundo.”</blockquote>
-    <cite class="ref">Mateo 28:19-20 · Reina-Valera 1960</cite>
+    <cite class="ref">Mateo 28:18-20</cite>
   </div>
 </section>
-
-<!-- 5 · SOMOS EL OASIS -->
-<section class="band statement" id="nosotros">
-  <div class="wrap">
-    <p class="label"><b>03</b> Quiénes somos</p>
-    <p data-light>No somos el agua. <em>Somos el oasis.</em> Un oasis no fabrica el agua: la guarda y la comparte. Cristo es la fuente; este templo, el lugar donde el sediento llega a beber.</p>
-  </div>
-</section>
-<section class="hz" data-hz>
-  <div class="hz-track">
-    <div class="panel"><figure class="shot"><img src="img/agua.jpg" alt="Una hermana adora con los ojos cerrados" loading="lazy"></figure>
-      <div class="box"><span class="n">01 / 03</span><h2>El agua.</h2><p>Jesucristo es la fuente. Todo empieza y termina en Él.</p><span class="ref">Juan 7:37</span></div></div>
-    <div class="panel"><figure class="shot"><img src="img/oasis.jpg" alt="El pastor ora por un hermano mayor" loading="lazy"></figure>
-      <div class="box"><span class="n">02 / 03</span><h2>El oasis.</h2><p>Una familia donde descansar, sanar y crecer junto a corrientes de aguas.</p><span class="ref">Salmo 1:3</span></div></div>
-    <div class="panel"><figure class="shot"><img src="img/id.jpg" alt="Una multitud reunida en una campaña al aire libre" loading="lazy"></figure>
-      <div class="box"><span class="n">03 / 03</span><h2>Dar de beber.</h2><p>Salimos a las calles a llevar el agua que un día nos encontró.</p><span class="ref">Mateo 10:42</span></div></div>
-  </div>
-</section>
-
-<!-- 6 · MINISTERIOS -->
-<section class="band dark" id="ministerios">
-  <div class="wrap">
-    <div class="mins-head">
-      <div><p class="label"><b>04</b> Ministerios</p><h2 data-split>Encuentra tu lugar.</h2></div>
-      <div class="arrows"><button type="button" data-dir="-1" aria-label="Ministerio anterior">←</button><button type="button" data-dir="1" aria-label="Ministerio siguiente">→</button></div>
-    </div>
-    <div class="track" id="mins"></div>
-  </div>
-</section>
-<dialog class="min" id="minDlg" aria-labelledby="minTitle"></dialog>
 
 <!-- 7 · FAMILIA -->
 <section class="band familia">
   <div class="wrap">
     <div>
-      <p class="label"><b>05</b> Nuestra familia</p>
-      <h2 data-split>Una casa que ora unida.</h2>
-      <p class="lead" style="margin-top:28px" data-reveal>Somos una sola familia en la fe: servimos juntos, oramos juntos y crecemos juntos en la Palabra.</p>
+      <p class="label"><b>04</b> Nuestra familia</p>
+      <h2 data-split>Aquí tienes familia.</h2>
+      <p class="lead" style="margin-top:28px" data-reveal>Abuelos, padres, jóvenes y niños que oran juntos, se cuidan y crecen en la Palabra. Siempre hay espacio para uno más.</p>
       <p class="scripture" style="margin-top:24px" data-reveal>“¡Mirad cuán bueno y cuán delicioso es habitar los hermanos juntos en armonía!”</p>
       <span class="ref">Salmo 133:1</span>
       <p class="firma" data-reveal><small>Pastores</small><b>Domingo Valera y Rosanna Araujo</b></p>
@@ -256,12 +274,24 @@ setInterval(function(){if(h.classList.contains("wide")&&!pv.paused&&Math.abs(bg.
   </div>
 </section>
 
+<!-- 6 · MINISTERIOS -->
+<section class="band dark" id="ministerios">
+  <div class="wrap">
+    <div class="mins-head">
+      <div><p class="label"><b>05</b> Ministerios</p><h2 data-split>Dios puede usarte.</h2></div>
+      <div class="arrows"><button type="button" data-dir="-1" aria-label="Ministerio anterior">←</button><button type="button" data-dir="1" aria-label="Ministerio siguiente">→</button></div>
+    </div>
+    <div class="track" id="mins"></div>
+  </div>
+</section>
+<dialog class="min" id="minDlg" aria-labelledby="minTitle"></dialog>
+
 <!-- 8 · TU PRÓXIMO PASO -->
 <section class="band" style="background:var(--plaster)">
   <div class="wrap">
     <div class="steps-head">
-      <div><p class="label"><b>06</b> Empieza aquí</p><h2 data-split>Tu próximo paso.</h2></div>
-      <p class="lead" data-reveal>Estés donde estés en tu camino, hay un paso claro para seguir.</p>
+      <div><p class="label"><b>06</b> Empieza aquí</p><h2 data-split>Da el primer paso.</h2></div>
+      <p class="lead" data-reveal>No tienes que resolverlo todo hoy. Empieza por uno.</p>
     </div>
     <div class="steps" data-reveal>
       <a class="step" href="#reuniones"><span class="n">01</span><small>Ven un domingo</small><h3>Visítanos</h3><span class="go">Ver horarios <span class="arrow">↗</span></span></a>
@@ -279,24 +309,24 @@ setInterval(function(){if(h.classList.contains("wide")&&!pv.paused&&Math.abs(bg.
     <div class="top">
       <img class="flogo" src="img/logo.png" alt="Ministerio Oasis de Bendición">
       <div class="cols">
-        <div><h3>Visítanos</h3><p>Villa Sabana Toro</p><p>Domingo 9:00 a. m.</p><p>Martes y jueves 7:30 p. m.</p></div>
+        <div><h3>Visítanos</h3><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener">Calle Principal 3B, Sabana Toro, San Cristóbal ↗</a><p>Domingo 9:00 a. m.</p><p>Martes y jueves 7:30 p. m.</p></div>
         <div><h3>Escríbenos</h3><a href="https://www.instagram.com/oasisdebendicionministerio/">Mensaje por Instagram</a></div>
         <div><h3>Síguenos</h3><a href="https://www.instagram.com/oasisdebendicionministerio/">@oasisdebendicionministerio</a></div>
       </div>
     </div>
-    <p class="giant" aria-label="Ven a las aguas">Ven a las <em>aguas.</em></p>
-    <p class="copy"><span>© 2026 Iglesia Cristiana Evangélica Oasis de Bendición II</span><span>Isaías 55:1</span></p>
+    <p class="giant" aria-label="Vuelve a casa">Vuelve a <em>casa.</em></p>
+    <p class="copy"><span>© 2026 Iglesia Cristiana Evangélica Oasis de Bendición II</span><span>Lucas 15:20</span></p>
   </div>
 </footer>
 
 <script>
 {
 const MIN=[
-  {n:'Jóvenes',lead:'Una generación que bebe de la fuente y la lleva a su ciudad.',ref:'1 Timoteo 4:12',img:[['jov1','Jóvenes ministran en el altar'],['jov2','Una joven canta en el culto'],['jov3','Un joven predica']]},
-  {n:'Adorah',lead:'Nuestros músicos adoradores: adoramos al que sacia nuestra sed.',ref:'Salmo 150:6',img:[['ado1','Una adoradora canta con los brazos abiertos'],['ado2','Adoradores durante la alabanza'],['ado3','Una adoradora dirige la alabanza'],['ado4','Un adorador canta en el altar']]},
-  {n:'Danza',lead:'Adoramos también en movimiento, con el azul y el oro de nuestras vestiduras.',ref:'Salmo 149:3',img:[['dan1','El ministerio de danza ministra en el templo'],['dan2','Danzarinas con panderos'],['dan3','Danza durante la alabanza'],['dan4','Danza con banderas de fuego'],['dan5','Danzarina con bandera']]},
-  {n:'Evangelismo',lead:'Salimos a las calles a dar de beber a quien tiene sed.',ref:'Marcos 16:15',img:[['eva1','Predicación en una campaña al aire libre'],['eva2','Un predicador ministra en la calle'],['eva3','Oración por las personas en la campaña'],['eva4','La multitud escucha la Palabra'],['eva5','La gente ora con las manos alzadas']]},
-  {n:'Niños',lead:'Aprenden a amar la Palabra desde pequeños.',ref:'Proverbios 22:6',img:[['nin1','Niños juegan en el patio de la iglesia'],['nin2','El ministerio de niños reunido en el patio']]}
+  {n:'Jóvenes',lead:'Jóvenes que no esperan a ser mayores para servir a Dios.',ref:'1 Timoteo 4:12',img:[['jov1','Jóvenes ministran en el altar'],['jov2','Una joven canta en el culto'],['jov3','Un joven predica']]},
+  {n:'Adorah',lead:'Los músicos y las voces que nos guían a adorar en cada culto.',ref:'Salmo 150:6',img:[['ado1','Una adoradora canta con los brazos abiertos'],['ado2','Adoradores durante la alabanza'],['ado3','Una adoradora dirige la alabanza'],['ado4','Un adorador canta en el altar']]},
+  {n:'Danza',lead:'Adoración en movimiento, con panderos, banderas y todo el corazón.',ref:'Salmo 149:3',img:[['dan1','El ministerio de danza ministra en el templo'],['dan2','Danzarinas con panderos'],['dan3','Danza durante la alabanza'],['dan4','Danza con banderas de fuego'],['dan5','Danzarina con bandera']]},
+  {n:'Evangelismo',lead:'Salimos a las calles a buscar a quien piensa que ya no hay esperanza.',ref:'Marcos 16:15',img:[['eva1','Predicación en una campaña al aire libre'],['eva2','Un predicador ministra en la calle'],['eva3','Oración por las personas en la campaña'],['eva4','La multitud escucha la Palabra'],['eva5','La gente ora con las manos alzadas']]},
+  {n:'Niños',lead:'Les mostramos el amor de Jesús con la Palabra y con las manos: también con cortes de pelo y peinados en la comunidad.',ref:'Proverbios 22:6',img:[['nin4','Un joven le corta el pelo a un niño en una jornada comunitaria'],['nin3','Una joven peina a una vecina durante la jornada'],['nin5','Voluntarias organizan lazos, peines y productos para el pelo'],['nin1','Niños juegan en el patio de la iglesia'],['nin2','El ministerio de niños reunido en el patio']]}
 ];
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const track=document.getElementById('mins'),dlg=document.getElementById('minDlg');
@@ -320,6 +350,7 @@ addEventListener('pointerup',()=>{if(!down)return;down=false;track.classList.rem
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="biblia-texto.js"></script>
 <script src="bible.js"></script>
 <script src="fx.js"></script>
 </body>
