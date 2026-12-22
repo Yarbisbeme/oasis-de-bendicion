@@ -1,37 +1,42 @@
+import { Cabeza, Vacio } from '@/components/panel/Cabeza';
 import { Copia } from '@/components/panel/Copia';
 import { leerVersiones } from '@/servidor/borrador';
 import { exigirEquipo } from '@/servidor/sesion';
 import { recuperar } from '../../acciones';
 
-const fecha = new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Santo_Domingo' });
+const dia = new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Santo_Domingo' });
+const hora = new Intl.DateTimeFormat('es-DO', { timeStyle: 'short', timeZone: 'America/Santo_Domingo' });
 
 export default async function Historial() {
   const yo = await exigirEquipo();
   const versiones = await leerVersiones();
   return (
     <>
-      <h1>Historial</h1>
-      <p className="intro">Cada publicación queda guardada. Si algo salió mal, trae una versión anterior al borrador, revísala y publícala.</p>
+      <Cabeza titulo="Historial" meta="Cada publicación queda guardada. Trae una anterior al borrador, revísala y publícala." />
       {versiones.length === 0 ? (
-        <p className="vacio">Todavía no se ha publicado nada desde el panel.</p>
+        <Vacio titulo="Todavía no hay publicaciones" texto="Cuando alguien publique desde Contenido, cada versión aparecerá aquí con su fecha y quién la publicó." />
       ) : (
-        <ul className="lista">
-          {versiones.map((v, i) => (
-            <li key={v.id}>
-              <div><b>{fecha.format(new Date(v.publicado))}</b><span>{v.automatica ? 'Automático, con la reserva' : v.autor}</span></div>
-              {i === 0 ? <span className="ahora">Es la que está en la web</span> : (
-                <details className="confirma">
-                  <summary className="boton">Traer al borrador</summary>
-                  <form action={recuperar}>
-                    <input type="hidden" name="id" value={v.id} />
-                    <p>Reemplaza el borrador actual. La web no cambia hasta que se publique.</p>
-                    <button className="boton fuerte">Sí, traerla</button>
-                  </form>
-                </details>
-              )}
-            </li>
-          ))}
-        </ul>
+        <ol className="versiones">
+          {versiones.map((v, i) => {
+            const f = new Date(v.publicado);
+            return (
+              <li key={v.id} className={i === 0 ? 'actual' : undefined}>
+                <time dateTime={v.publicado}>{dia.format(f)}</time>
+                <span className="quien">{hora.format(f)} · {v.automatica ? 'Automático, con la reserva' : v.autor}</span>
+                {i === 0 ? <span className="en-web">En la web</span> : (
+                  <details className="confirma">
+                    <summary>Traer al borrador</summary>
+                    <form action={recuperar}>
+                      <input type="hidden" name="id" value={v.id} />
+                      <p>Reemplaza el borrador actual. La web no cambia hasta que alguien publique.</p>
+                      <button className="boton fuerte">Sí, traerla</button>
+                    </form>
+                  </details>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       )}
       {yo.rol === 'admin' && <Copia />}
     </>

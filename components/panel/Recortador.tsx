@@ -31,7 +31,7 @@ export function Recortador({ foto, usar, cancelar }: { foto: ImageBitmap; usar: 
   };
 
   return (
-    <dialog ref={dialogo} className="recorte" aria-labelledby="recorte-t" onCancel={(e) => { e.preventDefault(); cancelar(); }}>
+    <dialog ref={dialogo} className="dialogo recorte" aria-labelledby="recorte-t" onCancel={(e) => { e.preventDefault(); cancelar(); }}>
       <h2 id="recorte-t">Elige qué se ve</h2>
       <p>Arrastra la foto hasta que las caras queden dentro.</p>
       <canvas

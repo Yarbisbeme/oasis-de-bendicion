@@ -3,6 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useActionState, useState, useTransition } from 'react';
 import { agregarPersona, cambiarPersona, nuevaClave } from '@/app/(panel)/panel/acciones';
+import { Cabeza } from './Cabeza';
+import { Icono } from './Iconos';
+
+const iniciales = (nombre: string) => nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
 
 type Fila = { id: string; nombre: string; correo: string; rol: string; activo: boolean };
 
@@ -10,9 +14,9 @@ function ClaveUnaVez({ clave, para }: { clave: string; para: string }) {
   const [copiada, setCopiada] = useState(false);
   return (
     <div className="clave-nueva" role="status">
-      <p>Clave temporal de {para}. Envíasela en privado: no se vuelve a mostrar, y tendrá que cambiarla al entrar.</p>
+      <p><b>Clave temporal de {para}.</b> Envíasela en privado: no se vuelve a mostrar, y tendrá que cambiarla al entrar.</p>
       <code>{clave}</code>
-      <button type="button" className="boton" onClick={() => navigator.clipboard.writeText(clave).then(() => setCopiada(true), () => {})}>{copiada ? 'Copiada' : 'Copiar'}</button>
+      <button type="button" className="boton" onClick={() => navigator.clipboard.writeText(clave).then(() => setCopiada(true), () => {})}>{copiada ? <><Icono nombre="bien" />Copiada</> : 'Copiar'}</button>
     </div>
   );
 }
@@ -30,32 +34,37 @@ export function Equipo({ personas, yo }: { personas: Fila[]; yo: string }) {
   });
   return (
     <>
-      <h1>Equipo</h1>
-      <p className="intro">Un editor prepara los cambios. Un administrador también los publica y maneja las cuentas.</p>
+      <Cabeza titulo="Equipo" meta="Un editor prepara los cambios. Un administrador también los publica y maneja las cuentas." />
       <p className="error" role="alert">{error}</p>
       {clave && <ClaveUnaVez {...clave} />}
-      <ul className="lista">
+      <ul className="personas">
         {personas.map((p) => (
-          <li key={p.id} className={p.activo ? '' : 'apagada'}>
-            <div><b>{p.nombre}</b><span>{p.correo}{p.activo ? '' : ' · sin acceso'}</span></div>
-            {p.id === yo ? <span className="ahora">Tú, administrador</span> : (
-              <div className="acciones">
+          <li key={p.id} className={p.activo ? 'persona' : 'persona apagada'}>
+            <span className="avatar" aria-hidden="true">{iniciales(p.nombre)}</span>
+            <div className="persona-dato">
+              <b>{p.nombre}</b>
+              <span>{p.correo}</span>
+              {!p.activo && <span className="sin">Sin acceso</span>}
+            </div>
+            {p.id === yo ? <span className="persona-rol">Administrador, tú</span> : (
+              <div className="persona-acciones">
                 <select aria-label={`Permiso de ${p.nombre}`} value={p.rol} disabled={ocupado} onChange={(e) => cambiar(p.id, { rol: e.target.value as 'admin' | 'editor' })}>
                   <option value="editor">Editor</option><option value="admin">Administrador</option>
                 </select>
-                <button type="button" className="boton" disabled={ocupado} onClick={() => empezar(async () => {
+                <button type="button" className="texto" disabled={ocupado} onClick={() => empezar(async () => {
                   const r = await nuevaClave(p.id);
                   setError(r.ok ? '' : r.error);
                   setClave(r.ok ? { clave: r.clave, para: p.nombre } : null);
-                })}>Dar clave nueva</button>
-                <button type="button" className="boton" disabled={ocupado} onClick={() => cambiar(p.id, { activo: !p.activo })}>{p.activo ? 'Quitar acceso' : 'Devolver acceso'}</button>
+                })}>Clave nueva</button>
+                <button type="button" className={p.activo ? 'texto peligro' : 'texto'} disabled={ocupado} onClick={() => cambiar(p.id, { activo: !p.activo })}>{p.activo ? 'Quitar acceso' : 'Devolver acceso'}</button>
               </div>
             )}
           </li>
         ))}
       </ul>
-      <section className="bloque">
+      <section className="agregar-caja">
         <h2>Agregar a alguien</h2>
+        <p className="nota">Se crea con una clave temporal que le envías tú en privado.</p>
         {estado?.clave && <ClaveUnaVez key={estado.clave} clave={estado.clave} para={estado.para!} />}
         <form action={accion} className="agregar">
           <div className="campo"><label htmlFor="nombre">Nombre</label><input id="nombre" name="nombre" required minLength={2} maxLength={80} autoComplete="off" /></div>

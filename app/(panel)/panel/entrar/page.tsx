@@ -1,16 +1,19 @@
 import { redirect } from 'next/navigation';
 import { FormAcceso } from '@/components/panel/Acceso';
+import { Puerta } from '@/components/panel/Puerta';
 import { quienEs } from '@/servidor/sesion';
 import { configurado } from '@/servidor/supabase';
 
 export default async function Entrar() {
   if (await quienEs()) redirect('/panel');
+  const listo = configurado();
   return (
-    <main className="puerta-panel">
-      <img src="/img/w/logo-m.webp" width={190} height={180} alt="Ministerio Oasis de Bendición" />
-      <h1>Panel de la web</h1>
-      {configurado() ? <FormAcceso /> : <p className="intro">El panel todavía no está conectado a su base de datos.</p>}
-      <a className="volver" href="/">Volver a la web</a>
-    </main>
+    <Puerta
+      titulo="Qué bueno verte"
+      intro={listo ? 'Entra para cambiar las fotos, los horarios y los textos de la web.' : 'El panel todavía no está conectado a su base de datos. La web sigue funcionando con su contenido de siempre.'}
+      pie={<a className="volver" href="/">← Volver a la web</a>}
+    >
+      {listo && <FormAcceso />}
+    </Puerta>
   );
 }

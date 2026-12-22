@@ -6,10 +6,22 @@ import { conHorario, DIAS } from '@/contenido/horario';
 import { esVideo, type Contenido, type Foto, type Ministerio } from '@/contenido/tipos';
 import type { Version } from '@/servidor/borrador';
 import { Hueco, HuecoFoto } from './Hueco';
+import { Cabeza } from './Cabeza';
+import { Icono } from './Iconos';
 
 type Zona = 'muro' | 'frase' | 'paneles' | 'reuniones' | 'ministerios' | 'familia' | 'fe';
 const ZONAS: Record<Zona, string> = { muro: 'Portada', frase: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
 const zonas = Object.keys(ZONAS) as Zona[];
+/** Dónde se ve cada parte, para que nadie tenga que adivinar qué está cambiando. */
+const DONDE: Record<Zona, string> = {
+  muro: 'Las fotos que se mueven detrás de «Nadie está demasiado lejos».',
+  frase: 'Un versículo o una frase corta debajo de la portada, con el título «Una palabra para ti».',
+  paneles: 'Los tres paneles: Llega como estás, No camines solo y Lleva esperanza.',
+  reuniones: 'Los días y las horas de los cultos.',
+  ministerios: 'Las tarjetas de «Dios puede usarte» y lo que se ve al abrirlas.',
+  familia: 'Las dos fotos de «Aquí tienes familia».',
+  fe: 'La foto que abre la página Nuestra fe. Los textos de la fe no se cambian desde aquí.',
+};
 /** Compara sin importar el orden de los campos: la base de datos los reordena. */
 const huella = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 
@@ -83,52 +95,57 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
     confirmar.current?.close();
   }
 
+  const tono = error || estado === 'error' ? 'mal' : aviso ? 'bien' : estado === 'guardado' ? (cambiadas.length ? 'listo' : 'igual') : 'activo';
+  const fecha = ultima && new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date(ultima.publicado));
+
   return (
     <>
-      <div className="titular">
-        <h1>Contenido</h1>
-        {ultima && <p className="intro">Última publicación: {new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date(ultima.publicado))}, {ultima.automatica ? 'automática, con la reserva' : `por ${ultima.autor}`}.</p>}
-      </div>
-      <div className="zonas" role="tablist" aria-label="Partes de la web">
-        {zonas.map((z) => (
-          <button key={z} type="button" role="tab" id={`z-${z}`} aria-selected={zona === z} aria-controls="zona" onClick={() => setZona(z)}>
-            {ZONAS[z]}{cambiadas.includes(z) && <span className="cambio"><span className="oculto">, con cambios</span></span>}
-          </button>
-        ))}
-      </div>
-      <div id="zona" role="tabpanel" aria-labelledby={`z-${zona}`} key={zona}>
-        {zona === 'muro' && <Muro c={c} cambiar={cambiar} />}
-        {zona === 'frase' && <FraseWeb c={c} cambiar={cambiar} />}
-        {zona === 'paneles' && <Invitaciones c={c} cambiar={cambiar} />}
-        {zona === 'reuniones' && <Reuniones c={c} cambiar={cambiar} />}
-        {zona === 'ministerios' && <Ministerios c={c} cambiar={cambiar} />}
-        {zona === 'familia' && (
-          <div className="rejilla">
-            <HuecoFoto etiqueta="foto grande" foto={c.familia.grande} cambiar={(f) => cambiar((x) => { x.familia.grande = f; })} />
-            <HuecoFoto etiqueta="foto pequeña" foto={c.familia.pequena} cambiar={(f) => cambiar((x) => { x.familia.pequena = f; })} />
-          </div>
-        )}
-        {zona === 'fe' && (
-          <>
-            <p className="ayuda">La foto que abre la página. Los textos doctrinales no se cambian desde aquí.</p>
-            <div className="rejilla"><HuecoFoto etiqueta="foto de Nuestra fe" foto={c.fe.foto} cambiar={(f) => cambiar((x) => { x.fe.foto = f; })} /></div>
-          </>
-        )}
+      <Cabeza titulo="Contenido" meta={fecha ? <>Última publicación: {fecha}, {ultima!.automatica ? 'automática, con la reserva' : `por ${ultima!.autor}`}</> : 'Todavía no se ha publicado desde el panel'} />
+      <div className="editor">
+        <div className="indice" role="tablist" aria-label="Partes de la web" aria-orientation="vertical">
+          {zonas.map((z, i) => (
+            <button key={z} type="button" role="tab" id={`z-${z}`} aria-selected={zona === z} aria-controls="zona" onClick={() => setZona(z)}>
+              <span className="num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <span className="nombre">{ZONAS[z]}</span>
+              {cambiadas.includes(z) && <span className="cambio"><span className="oculto">, con cambios sin publicar</span></span>}
+            </button>
+          ))}
+        </div>
+        <section id="zona" className="zona" role="tabpanel" aria-labelledby={`z-${zona}`} key={zona}>
+          <header className="zona-cabeza">
+            <h2>{ZONAS[zona]}</h2>
+            <p>{DONDE[zona]}</p>
+          </header>
+          {zona === 'muro' && <Muro c={c} cambiar={cambiar} />}
+          {zona === 'frase' && <FraseWeb c={c} cambiar={cambiar} />}
+          {zona === 'paneles' && <Invitaciones c={c} cambiar={cambiar} />}
+          {zona === 'reuniones' && <Reuniones c={c} cambiar={cambiar} />}
+          {zona === 'ministerios' && <Ministerios c={c} cambiar={cambiar} />}
+          {zona === 'familia' && (
+            <div className="rejilla">
+              <HuecoFoto etiqueta="foto grande" foto={c.familia.grande} cambiar={(f) => cambiar((x) => { x.familia.grande = f; })} />
+              <HuecoFoto etiqueta="foto pequeña" foto={c.familia.pequena} cambiar={(f) => cambiar((x) => { x.familia.pequena = f; })} />
+            </div>
+          )}
+          {zona === 'fe' && <div className="rejilla"><HuecoFoto etiqueta="foto de Nuestra fe" foto={c.fe.foto} cambiar={(f) => cambiar((x) => { x.fe.foto = f; })} /></div>}
+        </section>
       </div>
 
-      <div className="cierre">
-        <p className={estado === 'error' || error ? 'estado mal' : 'estado'} role="status">{error || aviso || textoEstado}
-          {cerrado.current && <button type="button" onClick={() => { sucio.current = false; location.reload(); }}>Cargar lo último</button>}
-          {estado === 'error' && !cerrado.current && <button type="button" onClick={() => guardarYa()}>Reintentar</button>}
-        </p>
-        <form ref={vista} method="post" action="/panel/vista">
-          <button type="button" className="boton" onClick={async () => { if (await guardarYa()) vista.current?.submit(); }}>Ver cómo queda</button>
-        </form>
-        {admin && <button type="button" className="boton fuerte" disabled={!cambiadas.length || estado === 'error'} onClick={() => confirmar.current?.showModal()}>Publicar</button>}
+      <div className={`cierre ${tono}`}>
+        <div className="cierre-in">
+          <p className="estado" role="status"><i aria-hidden="true" /><span>{error || aviso || textoEstado}</span>
+            {cerrado.current && <button type="button" onClick={() => { sucio.current = false; location.reload(); }}>Cargar lo último</button>}
+            {estado === 'error' && !cerrado.current && <button type="button" onClick={() => guardarYa()}>Reintentar</button>}
+          </p>
+          <form ref={vista} method="post" action="/panel/vista">
+            <button type="button" className="boton claro" aria-label="Ver cómo queda en la web" onClick={async () => { if (await guardarYa()) vista.current?.submit(); }}><Icono nombre="ojo" /><span className="largo">Ver cómo queda</span><span className="corto">Ver</span></button>
+          </form>
+          {admin && <button type="button" className="boton fuerte" disabled={!cambiadas.length || estado === 'error'} onClick={() => confirmar.current?.showModal()}>Publicar</button>}
+        </div>
       </div>
-      <dialog ref={confirmar} className="recorte" aria-labelledby="pub-t">
+      <dialog ref={confirmar} className="dialogo" aria-labelledby="pub-t">
         <h2 id="pub-t">¿Publicar en la web?</h2>
-        <p>Cambia: {cambiadas.map((z) => ZONAS[z]).join(', ')}. Todos lo verán enseguida, y puedes volver atrás desde Historial.</p>
+        <p>Cambia: <b>{cambiadas.map((z) => ZONAS[z]).join(', ')}</b>. Todos lo verán enseguida, y puedes volver atrás desde Historial.</p>
         <div className="acciones">
           <button type="button" className="boton" disabled={publicando} onClick={() => confirmar.current?.close()}>Todavía no</button>
           <button type="button" className="boton fuerte" disabled={publicando} onClick={alPublicar}>{publicando ? 'Publicando…' : 'Sí, publicar'}</button>
@@ -154,7 +171,7 @@ function Muro({ c, cambiar }: Parte) {
   const conVideo = c.muro.flat().filter(esVideo).length;
   return (
     <>
-      <p className="ayuda">Las fotos que se mueven detrás del título. En el celular solo se ven las dos primeras columnas. Cabe un video.</p>
+      <p className="nota">En el celular solo se ven las dos primeras columnas. Cabe un video.</p>
       <div className="muro">
         {c.muro.map((columna, i) => (
           <div key={i}>
@@ -172,18 +189,17 @@ function Muro({ c, cambiar }: Parte) {
 function FraseWeb({ c, cambiar }: Parte) {
   const f = c.frase;
   if (!f) return (
-    <>
-      <p className="ayuda">Un versículo o una frase corta debajo de la portada, con el título "Una palabra para ti". Ahora ese espacio no aparece en la web.</p>
-      <button type="button" className="boton" style={{ justifySelf: 'start' }} onClick={() => cambiar((x) => { x.frase = { texto: 'Jehová es mi pastor; nada me faltará.', ref: 'Salmo 23:1' }; })}>Agregar una frase</button>
-    </>
+    <div className="sub-vacio">
+      <p className="nota">Ahora ese espacio no aparece en la web.</p>
+      <button type="button" className="boton" onClick={() => cambiar((x) => { x.frase = { texto: 'Jehová es mi pastor; nada me faltará.', ref: 'Salmo 23:1' }; })}>Agregar una frase</button>
+    </div>
   );
   return (
-    <section className="bloque">
-      <p className="ayuda">Sale debajo de la portada, con el título "Una palabra para ti".</p>
+    <div className="frase-campos">
       <Campo texto="Frase o versículo" valor={f.texto} max={180} largo cambiar={(v) => cambiar((x) => { x.frase = { ...f, texto: v }; })} />
       <Campo texto="Cita bíblica" ayuda="Opcional, si no es un versículo." valor={f.ref ?? ''} max={40} cambiar={(v) => cambiar((x) => { x.frase = v ? { texto: f.texto, ref: v } : { texto: f.texto }; })} />
-      <button type="button" className="boton quitar" onClick={() => cambiar((x) => { delete x.frase; })}>Quitar de la web</button>
-    </section>
+      <button type="button" className="texto peligro" onClick={() => cambiar((x) => { delete x.frase; })}>Quitar de la web</button>
+    </div>
   );
 }
 
@@ -204,7 +220,7 @@ function Reuniones({ c, cambiar }: Parte) {
   const usados = c.reuniones.map((r) => r.diaSemana), libre = DIAS.findIndex((_, d) => !usados.includes(d));
   return (
     <>
-      <p className="ayuda">El horario cambia a la vez en la portada, en Reuniones, en el pie de página y en lo que lee Google.</p>
+      <p className="nota">Cambia a la vez en la portada, en Reuniones, en el pie de página y en lo que lee Google.</p>
       {c.reuniones.map((r, i) => (
         <section className="bloque con-foto" key={i}>
           <Hueco etiqueta={`foto del ${r.dia.toLowerCase()}`} sinAlt medio={{ src: r.foto, alt: '', ancho: 3, alto: 4 }} cambiar={(m) => { if (!esVideo(m)) cambiar((x) => { x.reuniones[i].foto = m.src; }); }} />
@@ -243,7 +259,7 @@ function Ministerios({ c, cambiar }: Parte) {
   const puede = (j: number, a: number) => a >= 0 && a < m.medios.length && !(a === 0 && esVideo(m.medios[j])) && !(j === 0 && esVideo(m.medios[1]));
   return (
     <>
-      <div className="elige" role="group" aria-label="Ministerio">
+      <div className="pestanas" role="group" aria-label="Ministerio">
         {c.ministerios.map((x, i) => <button key={x.color} type="button" aria-pressed={i === cual} onClick={() => setCual(i)}>{x.nombre}</button>)}
       </div>
       <div className="dos" key={cual}>
@@ -263,8 +279,10 @@ function Ministerios({ c, cambiar }: Parte) {
           ))}
         </div>
       </div>
-      <h3>Fotos y videos</h3>
-      <p className="ayuda">Hasta cinco. La primera es la portada y tiene que ser una foto.</p>
+      <div className="sub">
+        <h3>Fotos y videos</h3>
+        <p className="nota">Hasta cinco. La primera es la portada de la tarjeta y tiene que ser una foto.</p>
+      </div>
       <div className="rejilla">
         {m.medios.map((medio, j) => (
           <div key={esVideo(medio) ? medio.video : medio.src}>
