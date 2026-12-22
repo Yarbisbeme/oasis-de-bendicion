@@ -169,6 +169,7 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
   .m-tira{order:-1}
   .m-txt{display:block;padding:20px max(4vw,16px) calc(26px + env(safe-area-inset-bottom))}
   .m-txt h2,.m-txt.largo h2{font-size:clamp(50px,17vw,120px);margin-bottom:12px}
+  .m-txt.largo h2{font-size:clamp(40px,15.8vw,120px)}
   .m-txt .lead{font-size:18px;max-width:44ch}
   .m-txt blockquote{margin-top:12px;font-size:20px;max-width:none}
 }
@@ -177,6 +178,26 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
   .m-seg{position:absolute;z-index:4;top:12px;left:14px;right:14px;display:flex;gap:5px;pointer-events:none}
   .m-seg i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.45);box-shadow:0 0 6px rgba(0,0,0,.35);transition:background .3s}.m-seg i.on{background:#fff}
 }
+/* composición: cada ministerio pone el texto en un lado distinto */
+@media not all and (max-aspect-ratio:1/1){
+  dialog.min.l-der[open]{grid-template-columns:minmax(0,1fr) minmax(320px,38%)}
+  .l-der .m-tira,.l-aba .m-tira{order:-1}
+  dialog.min.l-aba[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  dialog.min.l-arr[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .l-aba .m-txt,.l-arr .m-txt{flex-direction:row;align-items:flex-end;gap:clamp(24px,5vw,90px);padding-block:clamp(16px,2.6vh,30px)}
+  .l-arr .m-txt{align-items:flex-start}
+  .l-aba .m-txt h2,.l-arr .m-txt h2{flex:none;font-size:clamp(48px,min(11.5vw,23vh),210px);line-height:1.12}
+  .l-aba .m-txt.largo h2,.l-arr .m-txt.largo h2{font-size:clamp(44px,min(8vw,23vh),150px)}
+  .l-aba .m-txt>div,.l-arr .m-txt>div{flex:1 1 0;min-width:0;max-width:430px;margin-left:auto}
+  .l-aba .m-txt blockquote,.l-arr .m-txt blockquote{margin-top:12px;font-size:clamp(18px,1.5vw,22px);max-width:none}
+}
+@media(max-aspect-ratio:1/1){
+  dialog.min.l-der[open],dialog.min.l-arr[open]{grid-template-rows:auto minmax(0,1fr)}
+  .l-der .m-tira,.l-arr .m-tira{order:0}
+  .l-der .m-txt,.l-arr .m-txt{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:22px}
+  .l-der .m-seg,.l-arr .m-seg{top:auto;bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+@media(max-height:480px){.l-aba .m-txt blockquote,.l-arr .m-txt blockquote{display:none}}
 @media(prefers-reduced-motion:reduce){.puerta,.puerta *,.puerta::before,.puerta::after{transition:none}}
 
 /* familia */
@@ -364,13 +385,13 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 
 <script>
 {
-/* c: color · v:nombre = video de video/ con su imagen en img/w/ · x: qué parte de la foto se ve con la puerta cerrada · la primera foto es la portada */
+/* c: color · l: dónde va el texto (izq, der, aba, arr) · v:nombre = video de video/ con su imagen en img/w/ · x: qué parte de la foto se ve con la puerta cerrada · la primera foto es la portada */
 const MIN=[
-  {n:'Jóvenes',c:'jov',lead:'Jóvenes que no esperan a ser mayores para servir a Dios.',v:'Ninguno tenga en poco tu juventud.',ref:'1 Timoteo 4:12',x:'32%',img:[['jov4','Una joven canta con los ojos cerrados y el brazo extendido'],['jov3','Un joven predica'],['jov2','Una joven canta en el culto'],['jov1','Jóvenes ministran en el altar']]},
-  {n:'Adorah',c:'ado',lead:'Los músicos y las voces que nos guían a adorar en cada culto.',v:'Todo lo que respira alabe a JAH.',ref:'Salmo 150:6',x:'53%',y:'20%',img:[['ado1','Una adoradora canta con los brazos abiertos'],['v:ado-canta','Un adorador canta con la mano en alto'],['v:ado-pueblo','La congregación adora con las manos alzadas'],['ado3','Una adoradora dirige la alabanza'],['v:ado-bateria','Un joven toca la batería'],['v:ado-voz','Una adoradora canta y camina por el altar'],['ado2','Adoradoras durante la alabanza']]},
-  {n:'Danza',c:'dan',lead:'Adoración en movimiento, con panderos, banderas y todo el corazón.',v:'Alaben su nombre con danza.',ref:'Salmo 149:3',x:'52%',y:'85%',img:[['dan1','El ministerio de danza ministra en el templo'],['dan5','Danzarinas con banderas de fuego'],['dan2','Danzarinas con panderos'],['dan4','Danza con una bandera de fuego'],['dan3','Danza durante la alabanza']]},
-  {n:'Evangelismo',c:'eva',lead:'Salimos a las calles a buscar a quien piensa que ya no hay esperanza.',v:'Id por todo el mundo y predicad el evangelio a toda criatura.',ref:'Marcos 16:15',x:'46%',y:'15%',img:[['eva2','Un predicador abraza a un hombre en la calle'],['eva1','Oración por un hombre en una campaña al aire libre'],['eva5','La gente ora con las manos alzadas'],['eva3','Oración por las personas en la campaña']]},
-  {n:'Niños',c:'nin',s:'Les mostramos el amor de Jesús con la Palabra y con las manos.',lead:'Les mostramos el amor de Jesús con la Palabra y con las manos: también con cortes de pelo y peinados en la comunidad.',v:'Instruye al niño en su camino.',ref:'Proverbios 22:6',x:'55%',y:'80%',img:[['nin2','El ministerio de niños reunido en el patio'],['nin4','Un joven le corta el pelo a un niño en una jornada comunitaria'],['nin3','Una joven peina a una vecina durante la jornada'],['nin1','Niños juegan en el patio de la iglesia'],['nin5','Voluntarias organizan lazos, peines y productos para el pelo']]}
+  {n:'Jóvenes',c:'jov',l:'izq',lead:'Jóvenes que no esperan a ser mayores para servir a Dios.',v:'Ninguno tenga en poco tu juventud.',ref:'1 Timoteo 4:12',x:'32%',img:[['jov4','Una joven canta con los ojos cerrados y el brazo extendido'],['jov3','Un joven predica'],['jov2','Una joven canta en el culto'],['jov1','Jóvenes ministran en el altar']]},
+  {n:'Adorah',c:'ado',l:'der',lead:'Los músicos y las voces que nos guían a adorar en cada culto.',v:'Todo lo que respira alabe a JAH.',ref:'Salmo 150:6',x:'53%',y:'20%',img:[['ado1','Una adoradora canta con los brazos abiertos'],['v:ado-canta','Un adorador canta con la mano en alto'],['v:ado-pueblo','La congregación adora con las manos alzadas'],['ado3','Una adoradora dirige la alabanza'],['v:ado-bateria','Un joven toca la batería'],['v:ado-voz','Una adoradora canta y camina por el altar'],['ado2','Adoradoras durante la alabanza']]},
+  {n:'Danza',c:'dan',l:'aba',lead:'Adoración en movimiento, con panderos, banderas y todo el corazón.',v:'Alaben su nombre con danza.',ref:'Salmo 149:3',x:'52%',y:'85%',img:[['dan1','El ministerio de danza ministra en el templo'],['dan5','Danzarinas con banderas de fuego'],['dan2','Danzarinas con panderos'],['dan4','Danza con una bandera de fuego'],['dan3','Danza durante la alabanza']]},
+  {n:'Evangelismo',c:'eva',l:'arr',lead:'Salimos a las calles a buscar a quien piensa que ya no hay esperanza.',v:'Id por todo el mundo y predicad el evangelio a toda criatura.',ref:'Marcos 16:15',x:'46%',y:'15%',img:[['eva2','Un predicador abraza a un hombre en la calle'],['eva1','Oración por un hombre en una campaña al aire libre'],['eva5','La gente ora con las manos alzadas'],['eva3','Oración por las personas en la campaña']]},
+  {n:'Niños',c:'nin',l:'der',s:'Les mostramos el amor de Jesús con la Palabra y con las manos.',lead:'Les mostramos el amor de Jesús con la Palabra y con las manos: también con cortes de pelo y peinados en la comunidad.',v:'Instruye al niño en su camino.',ref:'Proverbios 22:6',x:'55%',y:'80%',img:[['nin2','El ministerio de niños reunido en el patio'],['nin4','Un joven le corta el pelo a un niño en una jornada comunitaria'],['nin3','Una joven peina a una vecina durante la jornada'],['nin1','Niños juegan en el patio de la iglesia'],['nin5','Voluntarias organizan lazos, peines y productos para el pelo']]}
 ];
 const caja=document.getElementById('mins'),dlg=document.getElementById('minDlg'),quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
 caja.innerHTML=MIN.map((m,i)=>`<button type="button" class="puerta c-${m.c}${i?'':' on'}" style="--i:${i};--x:${m.x};--y:${m.y||'30%'}" data-i="${i}" aria-haspopup="dialog" aria-label="${m.n}: ver fotos"><img src="img/${m.img[0][0]}.jpg" alt="" loading="lazy" decoding="async"><span class="nm" aria-hidden="true">${m.n}</span><span class="ab"><strong>${m.n}</strong><span class="t">${m.s||m.lead}</span><span class="v">Ver fotos <span aria-hidden="true">→</span></span></span></button>`).join('');
@@ -382,11 +403,11 @@ const EASE='cubic-bezier(.65,0,.2,1)',SALE='cubic-bezier(.16,1,.3,1)';
 const recorte=(r,b)=>`inset(${Math.max(0,r.top-b.top)}px ${Math.max(0,b.right-r.right)}px ${Math.max(0,b.bottom-r.bottom)}px ${Math.max(0,r.left-b.left)}px round ${r.radio||0}px)`;
 const PLENO='inset(0px 0px 0px 0px round 0px)';
 /* textos y fotos entran uno tras otro */
-function entrar(desde){if(quieto)return;const q=s=>[...dlg.querySelectorAll(s)],h=dlg.querySelector('h2');dlg.classList.add('entra');
+function entrar(desde){if(quieto)return;const q=s=>[...dlg.querySelectorAll(s)],h=dlg.querySelector('h2');dlg.classList.add('entra');const alto=matchMedia('(max-aspect-ratio:1/1)').matches,l=MIN[actual].l,lado=alto?(l==='der'||l==='arr'?'translateY(120px)':'translateY(-120px)'):{izq:'translateX(140px)',der:'translateX(-140px)',aba:'translateY(-120px)',arr:'translateY(120px)'}[l];
   if(desde){const r=h.getBoundingClientRect(),e=desde.fs/parseFloat(getComputedStyle(h).fontSize);h.style.transformOrigin='0 0';h.animate([{transform:`translate(${desde.x-r.left}px,${desde.y-r.top}px) scale(${e})`},{transform:'none'}],{duration:750,easing:EASE});}
   else h.animate([{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],{duration:700,delay:180,easing:SALE,fill:'backwards'});
   q('.m-txt>div>*').forEach((e,j)=>e.animate([{transform:'translateY(28px)',opacity:0},{transform:'none',opacity:1}],{duration:700,delay:(desde?420:280)+j*90,easing:SALE,fill:'backwards'}));
-  q('.m-tira>*').slice(0,3).forEach((e,j)=>e.animate([{transform:'translateX(140px)',opacity:0},{transform:'none',opacity:1}],{duration:900,delay:(desde?260:160)+j*110,easing:SALE,fill:'backwards'}));
+  q('.m-tira>*').slice(0,3).forEach((e,j)=>e.animate([{transform:lado,opacity:0},{transform:'none',opacity:1}],{duration:900,delay:(desde?260:160)+j*110,easing:SALE,fill:'backwards'}));
   setTimeout(()=>dlg.classList.remove('entra'),1300);}
 /* el color del siguiente ministerio crece hasta llenar la pantalla */
 async function cambiar(i){if(ocupado)return;const b=dlg.querySelector('.m-sig');if(quieto||!b){abrir(i);return;}
@@ -399,7 +420,7 @@ async function cerrar(){if(!dlg.open||ocupado)return;parar();const p=puertas[act
   dlg.close();dlg.getAnimations().forEach(a=>a.cancel());}
 const parar=()=>{clearInterval(reloj);reloj=0;};
 function abrir(i,desde){parar();actual=i;activa(puertas[i]);const sig=(i+1)%MIN.length,m=MIN[i],s=MIN[sig],N=m.img.length;
-  dlg.className='min c-'+m.c;
+  dlg.className='min c-'+m.c+' l-'+m.l;
   dlg.innerHTML=`<div class="m-txt${m.n.length>8?' largo':''}"><h2 id="minTitle">${m.n}</h2><div><p class="lead">${m.lead}</p><blockquote>“${m.v}”<span>${m.ref}</span></blockquote></div></div>
   <div class="m-tira" tabindex="0" role="group" aria-label="Fotos de ${m.n}">${m.img.map(([a,t],j)=>a.startsWith('v:')?`<figure><video src="video/${a.slice(2)}.mp4" poster="img/w/${a.slice(2)}.webp" aria-label="${t}" muted loop playsinline preload="none"></video></figure>`:`<figure><img src="img/${a}.jpg" alt="${t}" ${j>1?'loading="lazy" ':''}decoding="async" draggable="false"></figure>`).join('')}<button type="button" class="m-sig c-${s.c}"><span>Siguiente<strong>${s.n}</strong></span></button></div>
   <div class="m-seg" aria-hidden="true">${m.img.map(()=>'<i></i>').join('')}</div>
