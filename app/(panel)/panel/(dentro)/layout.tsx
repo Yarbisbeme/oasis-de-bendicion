@@ -6,9 +6,9 @@ import { salir } from '../acciones';
 export default async function DentroLayout({ children }: { children: ReactNode }) {
   const yo = await exigirEquipo();
   return (
-    <>
+    <div className="dentro">
       <Barra admin={yo.rol === 'admin'} nombre={yo.nombre} salir={salir} />
       <main className="hoja">{children}</main>
-    </>
+    </div>
   );
 }

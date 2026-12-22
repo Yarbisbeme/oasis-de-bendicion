@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
+import { Cabeza, Vacio } from '@/components/panel/Cabeza';
 import { fechaLarga, leerMetricas, RANGOS, type Barra, type Rango } from '@/servidor/metricas';
 import { exigirEquipo } from '@/servidor/sesion';
 
@@ -14,10 +15,11 @@ function techo(max: number) {
   return [1, 2, 3, 4, 5, 6, 8, 10].map((x) => x * base).find((x) => x >= max && x % 2 === 0)!;
 }
 
-function Grafico({ barras }: { barras: Barra[] }) {
+function Grafico({ barras, unidad }: { barras: Barra[]; unidad: string }) {
   const tope = techo(Math.max(...barras.map((b) => b.total))), cada = Math.ceil(barras.length / 5);
   return (
-    <figure className="grafico">
+    <figure className="grafico caja">
+      <figcaption>Visitas por {unidad}</figcaption>
       <div className="plano" aria-hidden="true">
         {[tope, tope / 2, 0].map((v) => <span key={v} className="guia" style={{ bottom: `${(v / tope) * 100}%` }}>{n(v)}</span>)}
         <div className="columnas">
@@ -44,7 +46,7 @@ function Grafico({ barras }: { barras: Barra[] }) {
 function Lista({ titulo, filas, vacio, nota }: { titulo: string; filas: { valor: string; total: number }[]; vacio: string; nota?: string }) {
   const mayor = Math.max(1, ...filas.map((x) => x.total));
   return (
-    <section className="medida">
+    <section className="medida caja">
       <h2>{titulo}</h2>
       {filas.length ? (
         <ul>{filas.map((x) => (
@@ -61,19 +63,20 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
   const { dias } = await searchParams;
   const rango: Rango = typeof dias === 'string' && Object.hasOwn(RANGOS, dias) ? (dias as Rango) : '30';
   const m = await leerMetricas(rango);
-  if (!m) return <><h1>Métricas</h1><p className="vacio">Falta instalar la tabla de visitas en la base de datos.</p></>;
+  const cabeza = <Cabeza etiqueta="Métricas" titulo={<>Quién nos <em>visita</em></>} intro="Cuántas personas abren la web, de dónde llegan y qué les interesa." />;
+  if (!m) return <>{cabeza}<Vacio titulo="Las métricas no están instaladas" texto="Falta crear la tabla de visitas en la base de datos. Las instrucciones están en el README del proyecto." /></>;
   return (
     <>
-      <h1>Métricas</h1>
+      {cabeza}
       <nav className="elige" aria-label="Período">
         {Object.entries(RANGOS).map(([k, texto]) => <Link key={k} href={`/panel/metricas?dias=${k}`} scroll={false} aria-current={k === rango ? 'page' : undefined}>{texto}</Link>)}
       </nav>
-      <div className="cifra">
+      <div className="cifra caja-oscura">
         <p><b>{n(m.total)}</b> {m.total === 1 ? 'visita' : 'visitas'} {PERIODO[rango]}</p>
-        {m.cambio !== null && <p className="ayuda">{m.cambio === 0 ? 'Igual que en el período anterior.' : `${n(Math.abs(m.cambio))}% ${m.cambio > 0 ? 'más' : 'menos'} que en el período anterior.`}</p>}
+        {m.cambio !== null && <p className={m.cambio > 0 ? 'cambio-cifra sube' : m.cambio < 0 ? 'cambio-cifra baja' : 'cambio-cifra'}>{m.cambio === 0 ? 'Igual que en el período anterior' : `${m.cambio > 0 ? '↑' : '↓'} ${n(Math.abs(m.cambio))}% ${m.cambio > 0 ? 'más' : 'menos'} que en el período anterior`}</p>}
         {m.desde && <p className="ayuda">Se cuentan desde el {fechaLarga(m.desde)}.</p>}
       </div>
-      <Grafico barras={m.barras} />
+      <Grafico barras={m.barras} unidad={rango === '365' ? 'mes' : rango === '90' ? 'semana' : 'día'} />
       <div className="medidas">
         <Lista titulo="Desde dónde llegan" filas={m.por.origen} vacio="Todavía no hay visitas." nota="Directo es quien escribe la dirección o abre un enlace que no dice de dónde viene, como casi siempre pasa en WhatsApp." />
         <Lista titulo="Ministerios que abren" filas={m.por.ministerio} vacio="Nadie ha abierto un ministerio en este período." />
@@ -81,7 +84,7 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
         <Lista titulo="Páginas" filas={m.por.pagina.map((x) => ({ ...x, valor: PAGINAS[x.valor] ?? x.valor }))} vacio="Todavía no hay visitas." />
         <Lista titulo="Con qué entran" filas={m.por.visita} vacio="Todavía no hay visitas." />
       </div>
-      <p className="ayuda">Se guardan solo sumas por día, sin cookies ni datos de las personas. Mientras tengas la sesión del panel abierta, tus visitas no se cuentan.</p>
+      <p className="ayuda nota">Se guardan solo sumas por día, sin cookies ni datos de las personas. Mientras tengas la sesión del panel abierta, tus visitas no se cuentan.</p>
     </>
   );
 }

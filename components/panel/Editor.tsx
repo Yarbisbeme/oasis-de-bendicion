@@ -6,10 +6,21 @@ import { conHorario, DIAS } from '@/contenido/horario';
 import { esVideo, type Contenido, type Foto, type Ministerio } from '@/contenido/tipos';
 import type { Version } from '@/servidor/borrador';
 import { Hueco, HuecoFoto } from './Hueco';
+import { Cabeza } from './Cabeza';
+import { Icono } from './Iconos';
 
 type Zona = 'muro' | 'paneles' | 'reuniones' | 'ministerios' | 'familia' | 'fe';
 const ZONAS: Record<Zona, string> = { muro: 'Portada', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
 const zonas = Object.keys(ZONAS) as Zona[];
+/** Dónde se ve cada parte, para que nadie tenga que adivinar qué está cambiando. */
+const DONDE: Record<Zona, string> = {
+  muro: 'Las fotos que se mueven detrás de «Nadie está demasiado lejos».',
+  paneles: 'Los tres paneles: Llega como estás, No camines solo y Lleva esperanza.',
+  reuniones: 'Los días y las horas de los cultos, en toda la web a la vez.',
+  ministerios: 'Las tarjetas de «Dios puede usarte» y lo que se ve al abrirlas.',
+  familia: 'Las dos fotos de «Aquí tienes familia».',
+  fe: 'La foto que abre la página Nuestra fe.',
+};
 /** Compara sin importar el orden de los campos: la base de datos los reordena. */
 const huella = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 
@@ -83,20 +94,30 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
     confirmar.current?.close();
   }
 
+  const tono = error || estado === 'error' ? 'mal' : aviso ? 'bien' : estado === 'guardado' ? (cambiadas.length ? 'listo' : 'igual') : 'activo';
+  const fecha = ultima && new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date(ultima.publicado));
+
   return (
     <>
-      <div className="titular">
-        <h1>Contenido</h1>
-        {ultima && <p className="intro">Última publicación: {new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date(ultima.publicado))}, por {ultima.autor}.</p>}
-      </div>
+      <Cabeza etiqueta="Contenido" titulo={<>Lo que todos <em>ven</em></>}
+        intro={fecha ? `Última publicación: ${fecha}, por ${ultima!.autor}.` : 'Los cambios se guardan solos en un borrador. La web no cambia hasta que un administrador publica.'}>
+        <span className={`pastilla ${tono}`}><i aria-hidden="true" />{cambiadas.length ? `${cambiadas.length} ${cambiadas.length === 1 ? 'parte cambiada' : 'partes cambiadas'}` : 'Igual que la web'}</span>
+      </Cabeza>
       <div className="zonas" role="tablist" aria-label="Partes de la web">
-        {zonas.map((z) => (
+        {zonas.map((z, i) => (
           <button key={z} type="button" role="tab" id={`z-${z}`} aria-selected={zona === z} aria-controls="zona" onClick={() => setZona(z)}>
-            {ZONAS[z]}{cambiadas.includes(z) && <span className="cambio"><span className="oculto">, con cambios</span></span>}
+            <span className="zona-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            <b>{ZONAS[z]}</b>
+            {cambiadas.includes(z) && <span className="cambio" title="Con cambios sin publicar"><span className="oculto">, con cambios sin publicar</span></span>}
           </button>
         ))}
       </div>
-      <div id="zona" role="tabpanel" aria-labelledby={`z-${zona}`} key={zona}>
+      <section id="zona" className="zona caja" role="tabpanel" aria-labelledby={`z-${zona}`} key={zona}>
+        <header className="zona-cabeza">
+          <h2>{ZONAS[zona]}</h2>
+          <p>{DONDE[zona]}</p>
+          {cambiadas.includes(zona) && <span className="sello">Con cambios sin publicar</span>}
+        </header>
         {zona === 'muro' && <Muro c={c} cambiar={cambiar} />}
         {zona === 'paneles' && <Invitaciones c={c} cambiar={cambiar} />}
         {zona === 'reuniones' && <Reuniones c={c} cambiar={cambiar} />}
@@ -109,25 +130,26 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
         )}
         {zona === 'fe' && (
           <>
-            <p className="ayuda">La foto que abre la página. Los textos doctrinales no se cambian desde aquí.</p>
+            <p className="ayuda">Los textos doctrinales no se cambian desde aquí.</p>
             <div className="rejilla"><HuecoFoto etiqueta="foto de Nuestra fe" foto={c.fe.foto} cambiar={(f) => cambiar((x) => { x.fe.foto = f; })} /></div>
           </>
         )}
-      </div>
+      </section>
 
-      <div className="cierre">
-        <p className={estado === 'error' || error ? 'estado mal' : 'estado'} role="status">{error || aviso || textoEstado}
+      <div className={`cierre ${tono}`}>
+        <p className="estado" role="status"><i aria-hidden="true">{tono === 'bien' && <Icono nombre="bien" />}</i><span>{error || aviso || textoEstado}</span>
           {cerrado.current && <button type="button" onClick={() => { sucio.current = false; location.reload(); }}>Cargar lo último</button>}
           {estado === 'error' && !cerrado.current && <button type="button" onClick={() => guardarYa()}>Reintentar</button>}
         </p>
         <form ref={vista} method="post" action="/panel/vista">
-          <button type="button" className="boton" onClick={async () => { if (await guardarYa()) vista.current?.submit(); }}>Ver cómo queda</button>
+          <button type="button" className="boton claro" onClick={async () => { if (await guardarYa()) vista.current?.submit(); }}><Icono nombre="ojo" />Ver cómo queda</button>
         </form>
-        {admin && <button type="button" className="boton fuerte" disabled={!cambiadas.length || estado === 'error'} onClick={() => confirmar.current?.showModal()}>Publicar</button>}
+        {admin && <button type="button" className="boton fuerte" disabled={!cambiadas.length || estado === 'error'} title={cambiadas.length ? undefined : 'No hay cambios que publicar'} onClick={() => confirmar.current?.showModal()}>Publicar</button>}
       </div>
-      <dialog ref={confirmar} className="recorte" aria-labelledby="pub-t">
+      <dialog ref={confirmar} className="dialogo" aria-labelledby="pub-t">
         <h2 id="pub-t">¿Publicar en la web?</h2>
-        <p>Cambia: {cambiadas.map((z) => ZONAS[z]).join(', ')}. Todos lo verán enseguida, y puedes volver atrás desde Historial.</p>
+        <p>Todos lo verán enseguida. Si algo sale mal, puedes volver atrás desde Historial.</p>
+        <ul className="lista-cambios">{cambiadas.map((z) => <li key={z}>{ZONAS[z]}</li>)}</ul>
         <div className="acciones">
           <button type="button" className="boton" disabled={publicando} onClick={() => confirmar.current?.close()}>Todavía no</button>
           <button type="button" className="boton fuerte" disabled={publicando} onClick={alPublicar}>{publicando ? 'Publicando…' : 'Sí, publicar'}</button>
@@ -244,8 +266,10 @@ function Ministerios({ c, cambiar }: Parte) {
           ))}
         </div>
       </div>
-      <h3>Fotos y videos</h3>
-      <p className="ayuda">Hasta cinco. La primera es la portada y tiene que ser una foto.</p>
+      <div className="sub">
+        <h3>Fotos y videos</h3>
+        <p className="ayuda">Hasta cinco. La primera es la portada y tiene que ser una foto.</p>
+      </div>
       <div className="rejilla">
         {m.medios.map((medio, j) => (
           <div key={esVideo(medio) ? medio.video : medio.src}>
