@@ -3,6 +3,7 @@ import { dias, esFecha } from './actividades';
 import { seLee, type Color } from './colores';
 import { MAX_FRASES } from './frases';
 import { MAX_SUBTITULO, MAX_TITULO } from './portada';
+import { MAX_REDES, nombreRed, NOMBRES_REDES } from './redes';
 import { claves, nombreZona, TEXTOS, zonas, type Zona } from './textos';
 import { MAX_ACTIVIDADES, MAX_DIAS_ACTIVIDAD, MAX_MINISTERIOS, MIN_MINISTERIOS, type Contenido } from './tipos';
 
@@ -89,6 +90,9 @@ export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
     medios: z.tuple([foto], medio).refine((m) => m.length <= 5, 'Cada ministerio lleva cinco como máximo.'),
   })).min(MIN_MINISTERIOS, `Tienen que quedar al menos ${MIN_MINISTERIOS} ministerios.`).max(MAX_MINISTERIOS, `Caben ${MAX_MINISTERIOS} ministerios como máximo.`)
     .refine((m) => new Set(m.map((x) => x.nombre.toLowerCase())).size === m.length, 'Hay dos ministerios con el mismo nombre.'),
+  logo: foto.optional(),
+  redes: z.array(z.string().trim().max(200, 'La dirección de la red pasa de 200 letras.').refine((u) => nombreRed(u) !== null, `Esa dirección no es de una red conocida: ${NOMBRES_REDES.join(', ')}.`))
+    .max(MAX_REDES, `Caben ${MAX_REDES} redes como máximo.`).refine((l) => new Set(l).size === l.length, 'Hay una red repetida.').optional(),
   familia: z.strictObject({ grande: foto, pequena: foto }),
   actividades: z.array(actividad).max(MAX_ACTIVIDADES, `Caben ${MAX_ACTIVIDADES} actividades como máximo. Quita las terminadas.`)
     .refine((l) => new Set(l.map((a) => `${a.nombre.trim().toLowerCase()} ${a.inicio}`)).size === l.length, 'Hay dos actividades con el mismo nombre el mismo día.')
@@ -99,7 +103,7 @@ export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
 /** El primer problema, en palabras que entienda quien edita. */
 export function primerError(error: z.ZodError, contenido?: Pick<Contenido, 'nombres'>): string {
   const { path, message } = error.issues[0];
-  const [campo, clave] = path.map(String), otras: Record<string, Zona> = { portada: 'muro', frases: 'frase' };
+  const [campo, clave] = path.map(String), otras: Record<string, Zona> = { portada: 'muro', frases: 'frase', logo: 'menu', redes: 'menu' };
   const zona = campo === 'textos' ? claves.find((k) => k === clave) && TEXTOS[clave as (typeof claves)[number]].zona : otras[campo] ?? zonas.find((z) => z === campo);
   return `${zona ? nombreZona(contenido, zona) : 'Contenido'}: ${message}`;
 }

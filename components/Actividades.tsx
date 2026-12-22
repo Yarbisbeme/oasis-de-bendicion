@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { cuando, detalle, hoy, mesDe, tira, vigentes } from '@/contenido/actividades';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { cuando, detalle, hoy, mesDe, vigentes } from '@/contenido/actividades';
 import type { Actividad } from '@/contenido/tipos';
+import { Dias } from './Dias';
 import { FotoWeb } from './FotoWeb';
 
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -12,7 +13,7 @@ const flecha = (d: string) => <svg width="18" height="18" viewBox="0 0 18 18" ar
 export function Actividades({ actividades, rotulo, verso, cita }: { actividades: Actividad[]; rotulo: string; verso: string; cita: string }) {
   const [lista, setLista] = useState(actividades);
   const [sel, setSel] = useState(0);
-  const pista = useRef<HTMLUListElement>(null), marco = useRef<HTMLDivElement>(null), dias = useRef<HTMLUListElement>(null);
+  const pista = useRef<HTMLUListElement>(null);
   const arrastre = useRef<number | null>(null), destino = useRef<number | null>(null);
 
   // la página puede estar guardada desde antes de medianoche: lo que ya terminó se esconde aquí
@@ -44,20 +45,8 @@ export function Actividades({ actividades, rotulo, verso, cita }: { actividades:
   };
   const soltar = () => { destino.current = null; };
 
-  // la tira se corre para que la actividad quede a la vista, sin dejar hueco al final
-  const centrar = useCallback(() => {
-    const t = dias.current, m = marco.current;
-    if (!t || !m) return;
-    const primera = t.querySelector<HTMLElement>('[data-actual]');
-    const sobra = t.scrollWidth - m.clientWidth;
-    const x = sobra > 0 && primera ? Math.min(sobra, Math.max(0, primera.offsetLeft - m.clientWidth * 0.3)) : 0;
-    t.style.transform = x ? `translateX(${-x}px)` : '';
-  }, []);
-  useLayoutEffect(centrar, [centrar, a]);
-  useEffect(() => { addEventListener('resize', centrar); return () => removeEventListener('resize', centrar); }, [centrar]);
-
   if (!a) return null;
-  const celdas = tira(a, lista), varias = lista.length > 1;
+  const varias = lista.length > 1;
   const titulo = mesDe(a);
 
   const abajo = (e: PointerEvent) => { destino.current = null; if (e.pointerType === 'mouse') arrastre.current = e.clientX; };
@@ -79,15 +68,7 @@ export function Actividades({ actividades, rotulo, verso, cita }: { actividades:
           {verso && <p className="act-verso">{verso} {cita && <span>{cita}</span>}</p>}
         </div>
 
-        <div className="act-dias" ref={marco} aria-hidden="true">
-          <ul ref={dias}>
-            {celdas.map((c, i) => (
-              <li key={c.fecha} className={`${c.tipo}${c.nuevoMes ? ' mes' : ''}`} data-actual={c.tipo === 'actual' && celdas[i - 1]?.tipo !== 'actual' ? '' : undefined}>
-                <b>{c.n}</b><span>{c.letra}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Dias a={a} lista={lista} />
 
         <ul className="act-pista" ref={pista} onScroll={alDeslizar} onPointerDown={abajo} onPointerUp={arriba} onTouchStart={soltar} onWheel={soltar} onPointerCancel={() => { arrastre.current = null; }}>
           {lista.map((x, i) => (

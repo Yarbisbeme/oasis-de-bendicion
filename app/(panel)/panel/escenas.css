@@ -65,7 +65,7 @@
 .escena,.escena>div:not([class]),.foto-y-texto>div:last-child,.mitades>div:first-child{display:grid;gap:18px;align-content:start;justify-items:start}
 .escena>*,.escena>div:not([class])>.vivo:not(.corto),.mitades>div>.vivo{width:100%}
 .escena>:is(button,.pildora,.ir){width:auto}
-.escena .campo{color:inherit}.escena .campo input{color:var(--ink)}
+.escena .campo{--r:6px;color:inherit}.escena .campo input{color:var(--ink)}
 .panel-app .escena small{color:var(--suave)}
 .escena.tinta small,.escena.tinta .v-lead,.escena.tinta .v-ref,.escena.tinta .v-rotulo{color:inherit}
 .escena i{font-style:normal}
@@ -142,7 +142,6 @@
 .tarjetas{display:grid;gap:20px}.tarjetas>div{display:grid;gap:12px;grid-template-rows:auto 1fr}
 .nombre-zona{max-width:440px}
 .portada-esq{height:clamp(420px,46vw,560px);border-radius:var(--r)}.cinta-esq{height:clamp(152px,14.4vw,189px);border-radius:var(--r)}.cargando .sub{min-height:74px;align-content:start}
-.pestanas+.dos{margin-top:-4px}
 
 @media(min-width:760px){
   .cabecera{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px}
@@ -163,4 +162,64 @@
   .portada .fondo{inset:0 0 30%;grid-template-columns:1fr 1fr}.portada .fondo img:nth-child(3){display:none}
   .portada .fondo::after{background:linear-gradient(0deg,var(--night),rgba(18,19,22,.5) 55%,rgba(18,19,22,.2))}
   .foto-y-texto>.hueco{max-width:none}
+}
+
+/* ---------- carrusel de ministerios: las puertas de la web, con la abierta lista para escribir ---------- */
+.escena .cabecera{width:100%}
+.escena .puertas{--r:14px;--h:680px;--p:222px;--w:min(calc((var(--h) - var(--p))*.8),56cqw);width:100%;gap:8px}
+.puertas .puerta::before,.puertas .puerta::after{pointer-events:none}
+.puertas .puerta>img{width:max(100%,calc(var(--h)*.75))}
+.puertas .abre{position:absolute;inset:0;z-index:3;width:100%;height:100%;padding:0;border:0;border-radius:inherit;background:none}
+.puertas .abre:focus-visible{outline-offset:-4px}
+.puertas .puerta.on{overflow:visible;z-index:4;cursor:auto}
+.puertas .puerta.on .nm{display:none}
+.puertas .puerta .hueco{position:absolute;inset:0 0 calc(var(--p) - 1px);display:block}
+.puertas .puerta .marco{width:100%;height:100%;aspect-ratio:auto;border-radius:var(--r) var(--r) 0 0}
+.puertas .puerta .marco img{position:static;width:100%;height:100%;transform:none;object-position:50% var(--y,30%);transition:none}
+.puertas .puerta .error{position:absolute;inset:auto 12px 12px;z-index:3;padding:10px 12px;border-radius:4px;background:var(--paper);font-size:14px}
+.puertas .puerta .ab{--caret:var(--ci);display:block;width:100%;height:auto;min-height:var(--p);padding:20px 22px;border-radius:0 0 var(--r) var(--r);transform:none}
+.puertas .ab strong{font-size:calc(50px*var(--k,1))}
+.puertas .ab .t{max-width:none}
+/* aquí lo que falta es lo que saldría en la web: la descripción */
+.puertas .ab .espejo.sin{opacity:1}
+
+/* ---------- actividades: la sección de la web, un poco más pequeña ---------- */
+.escena.actividades{--r:14px;display:block;box-shadow:inset 0 0 0 1px var(--line)}
+.escena.actividades .marco{border-radius:14px}
+.act-cabeza .act-rotulo{font-size:16px}
+.act-lado{display:grid;gap:10px;width:min(26cqw,280px)}
+.act-pista{overflow:visible;user-select:auto}
+.act-una{width:100%;display:grid;grid-template-columns:minmax(0,42cqw) minmax(0,1fr);gap:clamp(24px,5cqw,64px);align-items:end}
+.act-titulo h2{font-family:var(--title);font-weight:700}
+.act-txt h3{font-family:var(--title)}
+.act-control button:disabled{opacity:.35}
+
+.pie-redes{display:flex;flex-wrap:wrap;gap:12px 24px}
+.derechos{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px}
+.derechos img{height:60px;width:auto;max-width:200px;object-fit:contain}
+.derechos>.vivo{flex:1 1 220px;width:auto}
+.menu-web img{max-width:180px;object-fit:contain}
+
+@media(min-width:760px){
+  .act-titulo h2{--max:clamp(84px,15vw,150px)}
+  .act-txt h3{font-size:clamp(34px,6.4cqw,64px)}
+  .act-desc{font-size:18px}
+}
+@media(max-width:759px){
+  /* arriba las cerradas y debajo la abierta, como la lámina del celular */
+  .escena .puertas{flex-wrap:wrap;height:auto;--h:150px;gap:6px}
+  .puertas .puerta{height:150px;border-radius:8px}
+  .puertas .puerta .nm{font-size:clamp(15px,calc(21px*var(--k,1)),21px);bottom:12px}
+  .puertas .puerta.on{order:2;flex:0 0 100%;height:auto;--p:0px;border-radius:14px}
+  .puertas .puerta .hueco{position:relative;inset:auto}
+  .puertas .puerta .marco{aspect-ratio:3/4;height:auto}
+  .puertas .puerta .ab{position:relative}
+  .puertas .ab strong{font-size:calc(17cqw*var(--k,1))}
+  .act-cabeza{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+  .act-titulo h2{--max:clamp(64px,24vw,120px)}
+  .act-lado{width:100%}
+  .act-dias,.act-pista{margin-inline:0}
+  .act-dias ul{padding-inline:0}
+  .act-pista{padding:0;display:block}
+  .act-una{display:block}
 }

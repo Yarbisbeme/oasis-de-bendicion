@@ -1,7 +1,8 @@
 import type { Textos } from '@/contenido/textos';
+import type { Foto } from '@/contenido/tipos';
 
 /** «Actividades» sale solo cuando hay alguna por delante. */
-export function Menu({ t, enInicio = false, actividades = false }: { t: Textos; enInicio?: boolean; actividades?: boolean }) {
+export function Menu({ t, logo, enInicio = false, actividades = false }: { t: Textos; logo: Foto; enInicio?: boolean; actividades?: boolean }) {
   const raiz = enInicio ? '' : '/';
   const enlaces = [
     { texto: t.menuReuniones, href: `${raiz}#reuniones` },
@@ -13,7 +14,7 @@ export function Menu({ t, enInicio = false, actividades = false }: { t: Textos; 
   return (
     <nav className="over" aria-label="Principal">
       <a className="logo" href={enInicio ? '#inicio' : '/'}>
-        <img src="/img/w/logo-m.webp" width={190} height={180} alt="Ministerio Oasis de Bendición, inicio" />
+        <img src={logo.src} width={logo.ancho} height={logo.alto} alt="Ministerio Oasis de Bendición, inicio" />
       </a>
       <ul>
         {enlaces.map((e) => (

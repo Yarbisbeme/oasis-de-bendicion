@@ -58,7 +58,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--sky);outline-offset
 /* nav */
 nav{position:fixed;inset:0 0 auto 0;z-index:30;display:flex;align-items:center;gap:28px;padding:10px max(4vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
 .logo{display:flex;align-items:center;text-decoration:none}
-.logo img{display:block;height:54px;width:auto}
+.logo img{display:block;height:54px;width:auto;max-width:min(200px,46vw);object-fit:contain;object-position:0 50%}
 /* sobre la portada oscura, sin fondo */
 nav{transition:background .3s,border-color .3s,color .3s}
 nav.over:not(.open){background:none;border-color:transparent;color:#fff}
@@ -103,11 +103,12 @@ footer .wrap{container-type:inline-size}
 .cols p,.cols dl{margin:0;font-size:18px;line-height:1.5}
 .cols dl{display:grid;grid-template-columns:auto 1fr;gap:0 22px}.cols dd{margin:0;color:#c9c7c1}
 .cols a{display:inline-block;margin-top:8px;padding:8px 0;font-weight:600;font-size:18px;color:#fff;text-underline-offset:5px;text-decoration-thickness:1px}
+.redes{display:flex;flex-wrap:wrap;gap:0 26px}
 .cols a:hover{color:var(--gold)}
 .copy{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:clamp(44px,5vw,72px);padding:18px clamp(18px,2.4vw,32px);border-radius:var(--r);background:#fff;font-size:14px;line-height:1.5;color:#55534e}
 .logos{display:flex;align-items:center;gap:18px;margin:0}
 .logos b{font:400 30px/1 var(--title);color:#8b8983}
-.logos img{display:block;height:72px;width:auto}
+.logos img{display:block;height:72px;width:auto;max-width:min(240px,50vw);object-fit:contain}
 .copy span{text-align:right}
 @media(max-width:760px){.cols{grid-template-columns:1fr;gap:0;padding-top:0}.cols>div{padding:26px 0;border-bottom:1px solid rgba(255,255,255,.18)}.cols>div:last-child{border:0}.copy{margin-top:14px;flex-direction:column;gap:20px;padding:28px 22px 22px}.copy span{width:100%;padding-top:16px;border-top:1px solid rgba(18,19,22,.12);text-align:center;text-wrap:balance}.logos{justify-content:center;gap:26px}.logos img{height:88px}}
 

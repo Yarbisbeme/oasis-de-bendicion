@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, type CSSProperties } from 'react';
-import { colorLibre, escalaNombre, estiloColor, type Color } from '@/contenido/colores';
+import { colorLibre, escalaNombre, esLargo, estiloColor, type Color } from '@/contenido/colores';
 import { conCantidad, sinCantidad, TEXTOS, textosDe } from '@/contenido/textos';
-import { esVideo, MAX_MINISTERIOS, MIN_MINISTERIOS, type Contenido, type Foto, type Ministerio } from '@/contenido/tipos';
+import { esVideo, MAX_MINISTERIOS, MIN_MINISTERIOS, type Contenido, type Foto, type Medio, type Ministerio } from '@/contenido/tipos';
 import { ElegirColor } from './ElegirColor';
 import { Hueco } from './Hueco';
 import { ponTexto, T, Vivo, type Parte } from './Vivo';
@@ -18,6 +18,12 @@ export function Ministerios({ c, cambiar }: Parte) {
   const elegir = (i: number) => { setCual(i); setNuevo(false); setQuitando(false); };
   const correr = (a: number) => { cambiar((x) => { const [uno] = x.ministerios.splice(cual, 1); x.ministerios.splice(a, 0, uno); }); elegir(a); };
   const editar = (f: (m: Ministerio) => void) => cambiar((x) => f(x.ministerios[cual]));
+  const portada = (n: Medio) => editar((x) => {
+    if (esVideo(n)) return;
+    const antes = x.medios[0].src;
+    x.medios[0] = n;
+    if (n.src !== antes) x.encuadre = { ...CENTRO };
+  });
   const mover = (j: number, a: number) => editar((x) => {
     const [pieza] = x.medios.splice(j, 1);
     x.medios.splice(a, 0, pieza);
@@ -27,19 +33,39 @@ export function Ministerios({ c, cambiar }: Parte) {
   const puede = (j: number, a: number) => a >= 0 && a < m.medios.length && !(a === 0 && esVideo(m.medios[j])) && !(j === 0 && esVideo(m.medios[1]));
   return (
     <>
-      <div className="escena yeso cabecera">
-        <T c={c} cambiar={cambiar} k="ministeriosTitulo" como="titulo" />
-        <Vivo como="lead" nombre={de.nombre} ayuda={de.ayuda} max={de.max} valor={conCantidad(textosDe(c).ministeriosTexto, total)} cambiar={(v) => cambiar((x) => ponTexto(x, 'ministeriosTexto', sinCantidad(v, total)))} />
+      <div className="escena yeso">
+        <div className="cabecera">
+          <T c={c} cambiar={cambiar} k="ministeriosTitulo" como="titulo" />
+          <Vivo como="lead" nombre={de.nombre} ayuda={de.ayuda} max={de.max} valor={conCantidad(textosDe(c).ministeriosTexto, total)} cambiar={(v) => cambiar((x) => ponTexto(x, 'ministeriosTexto', sinCantidad(v, total)))} />
+        </div>
+        <div className={`puertas${total > 6 ? ' muchas' : ''}`} role="group" aria-label="Ministerios">
+          {c.ministerios.map((x, i) => {
+            const abierta = !nuevo && i === cual;
+            return (
+              <div key={i} className={`puerta${esLargo(x.nombre) ? ' largo' : ''}${abierta ? ' on' : ''}`} style={{ ...estiloColor(x.color), '--k': escalaNombre(x.nombre), '--x': x.encuadre.x, '--y': x.encuadre.y } as CSSProperties}>
+                {abierta
+                  ? <Hueco sinAlt etiqueta={`portada de ${x.nombre}`} medio={x.medios[0]} cambiar={portada} />
+                  : <img src={x.medios[0].src} srcSet={x.medios[0].srcSet} sizes="480px" alt="" />}
+                <span className="nm" aria-hidden="true">{x.nombre || 'Sin nombre'}</span>
+                {abierta ? (
+                  <div className="ab">
+                    <strong><Vivo como="igual" nombre="Nombre" max={20} valor={x.nombre} cambiar={(v) => editar((y) => { y.nombre = v; })} /></strong>
+                    <div className="t"><Vivo como="igual" nombre="Versión corta" ayuda="Si la dejas vacía sale la descripción." ejemplo={x.descripcion} max={110} valor={x.resumen ?? ''} cambiar={(v) => editar((y) => { if (v.trim()) y.resumen = v; else delete y.resumen; })} /></div>
+                    <div className="v"><T c={c} cambiar={cambiar} k="verFotos" como="igual" corto /> <span aria-hidden="true">→</span></div>
+                  </div>
+                ) : <button type="button" className="abre" aria-label={`Abrir ${x.nombre || 'el que no tiene nombre'}`} onClick={() => elegir(i)} />}
+              </div>
+            );
+          })}
+        </div>
       </div>
-      <div className="pestanas" role="group" aria-label="Ministerio">
-        {c.ministerios.map((x, i) => <button key={i} type="button" aria-pressed={!nuevo && i === cual} onClick={() => elegir(i)}><i style={estiloColor(x.color) as CSSProperties} aria-hidden="true" />{x.nombre || 'Sin nombre'}</button>)}
-        {total < MAX_MINISTERIOS && <button type="button" className="mas" aria-pressed={nuevo} onClick={() => setNuevo(true)}>+ Agregar ministerio</button>}
-      </div>
+      {total < MAX_MINISTERIOS && !nuevo && <div className="acciones"><button type="button" className="boton" onClick={() => setNuevo(true)}>Agregar ministerio</button></div>}
       {nuevo ? <Nuevo c={c} cancelar={() => setNuevo(false)} agregar={(n) => { cambiar((x) => { x.ministerios.push(n); }); elegir(total); }} /> : <>
       <div className="dos" key={cual}>
         <div>
+          <h3>Al abrirlo</h3>
           <div className="escena tinta" style={estiloColor(m.color) as CSSProperties}>
-            <Vivo como="titulo" nombre="Nombre" max={20} valor={m.nombre} cambiar={(v) => editar((x) => { x.nombre = v; })} />
+            <b className="v-titulo">{m.nombre}</b>
             <Vivo como="lead" nombre="Descripción" ayuda="Se ve al abrir el ministerio." max={160} valor={m.descripcion} cambiar={(v) => editar((x) => { x.descripcion = v; })} />
             <Vivo como="verso" nombre="Versículo" comillas max={120} valor={m.cita.texto} cambiar={(v) => editar((x) => { x.cita.texto = v; })} />
             <Vivo como="ref" nombre="Cita bíblica" max={40} valor={m.cita.ref} cambiar={(v) => editar((x) => { x.cita.ref = v; })} />
@@ -52,29 +78,19 @@ export function Ministerios({ c, cambiar }: Parte) {
             <small>En el celular va arriba o abajo de las fotos.</small>
           </div>
         </div>
-        <div className="encuadre">
-          <div className="tarjeta" style={{ ...estiloColor(m.color), '--k': escalaNombre(m.nombre) } as CSSProperties}><img src={m.medios[0].src} alt="" style={{ objectPosition: `50% ${m.encuadre.y}`, transform: `translateX(-${m.encuadre.x})` }} /><span aria-hidden="true">{m.nombre}</span></div>
-          <div className="encuadre-control">
-            <h3>La tarjeta cerrada</h3>
-            <p className="nota">Así se ve antes de abrirla. Mueve la foto hasta que se vea la cara.</p>
-            {(['x', 'y'] as const).map((eje) => (
-              <label className="rango" key={eje}>{eje === 'x' ? 'A los lados' : 'Arriba o abajo'}
-                <input type="range" min={eje === 'x' ? 20 : 0} max={eje === 'x' ? 80 : 100} value={parseInt(m.encuadre[eje])} onChange={(e) => editar((x) => { x.encuadre[eje] = `${+e.target.value}%`; })} />
-              </label>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="tarjetas">
         <div>
-          <h3>La tarjeta abierta</h3>
-          <div className="escena tinta abierta" style={estiloColor(m.color) as CSSProperties}>
-            <b>{m.nombre}</b>
-            <Vivo como="texto" nombre="Versión corta" ayuda="Si la dejas vacía sale la descripción." ejemplo={m.descripcion} max={110} valor={m.resumen ?? ''} cambiar={(v) => editar((x) => { if (v.trim()) x.resumen = v; else delete x.resumen; })} />
-            <span className="ir"><T c={c} cambiar={cambiar} k="verFotos" como="enlace" corto /><i aria-hidden="true">→</i></span>
+          <div className="encuadre">
+            <div className="tarjeta" style={{ ...estiloColor(m.color), '--k': escalaNombre(m.nombre) } as CSSProperties}><img src={m.medios[0].src} alt="" style={{ objectPosition: `50% ${m.encuadre.y}`, transform: `translateX(-${m.encuadre.x})` }} /><span aria-hidden="true">{m.nombre}</span></div>
+            <div className="encuadre-control">
+              <h3>Cuando está cerrada</h3>
+              <p className="nota">Mueve la foto hasta que se vea la cara.</p>
+              {(['x', 'y'] as const).map((eje) => (
+                <label className="rango" key={eje}>{eje === 'x' ? 'A los lados' : 'Arriba o abajo'}
+                  <input type="range" min={eje === 'x' ? 20 : 0} max={eje === 'x' ? 80 : 100} value={parseInt(m.encuadre[eje])} onChange={(e) => editar((x) => { x.encuadre[eje] = `${+e.target.value}%`; })} />
+                </label>
+              ))}
+            </div>
           </div>
-        </div>
-        <div>
           <h3>Al final de sus fotos</h3>
           <div className="escena tinta abierta" style={estiloColor(sig.color) as CSSProperties}>
             <T c={c} cambiar={cambiar} k="siguiente" como="rotulo" />
@@ -85,14 +101,12 @@ export function Ministerios({ c, cambiar }: Parte) {
       </div>
       <div className="sub">
         <h3>Fotos y videos</h3>
-        <p className="nota">Hasta cinco. La primera es la portada y tiene que ser una foto.</p>
+        <p className="nota">Hasta cinco. La primera es la portada y tiene que ser una foto. Toca una para acomodarla o cambiarla.</p>
       </div>
       <div className="rejilla llena">
         {m.medios.map((medio, j) => (
           <div key={esVideo(medio) ? medio.video : medio.src}>
-            <Hueco etiqueta={`${m.nombre}, ${j + 1}`} medio={medio} video={j > 0} cambiar={(n) => editar((x) => {
-              if (j === 0) { const antes = x.medios[0].src; x.medios[0] = n as Foto; if ((n as Foto).src !== antes) x.encuadre = { ...CENTRO }; } else x.medios[j] = n;
-            })} />
+            <Hueco etiqueta={`${m.nombre}, ${j + 1}`} medio={medio} video={j > 0} cambiar={j ? (n) => editar((x) => { x.medios[j] = n; }) : portada} />
             <div className="acciones chicas">
               <button type="button" disabled={!puede(j, j - 1) || (j === 1 && esVideo(medio))} aria-label={`Mover antes la ${j + 1}`} onClick={() => mover(j, j - 1)}>Antes</button>
               <button type="button" disabled={!puede(j, j + 1)} aria-label={`Mover después la ${j + 1}`} onClick={() => mover(j, j + 1)}>Después</button>

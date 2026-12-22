@@ -40,7 +40,7 @@ const huella = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof 
 
 const parte = (c: Contenido, z: Zona) => {
   const t = textosDe(c);
-  return [z === 'frase' ? [c.frase, c.frases] : z === 'muro' ? [c.muro, portadaDe(c)] : z in c ? c[z as keyof Contenido] : null, claves.filter((k) => TEXTOS[k].zona === z).map((k) => t[k].trim())];
+  return [z === 'frase' ? [c.frase, c.frases] : z === 'muro' ? [c.muro, portadaDe(c)] : z === 'menu' ? [c.logo, c.redes] : z in c ? c[z as keyof Contenido] : null, claves.filter((k) => TEXTOS[k].zona === z).map((k) => t[k].trim())];
 };
 
 type Props = { inicial: Contenido; revision: number; publicado: Contenido; admin: boolean };

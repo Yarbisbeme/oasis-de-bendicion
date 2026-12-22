@@ -7,6 +7,7 @@ import { Titulo } from '@/components/Palabras';
 import { Pie } from '@/components/Pie';
 import { leerPublicado } from '@/contenido';
 import { vigentes } from '@/contenido/actividades';
+import { logoDe } from '@/contenido/logo';
 import { NOMBRE } from '@/contenido/iglesia';
 import { escalaPara } from '@/contenido/portada';
 import { TEXTOS, textosDe } from '@/contenido/textos';
@@ -36,7 +37,7 @@ export default async function NuestraFe() {
   const contenido = await leerPublicado(), { fe, reuniones } = contenido, t = textosDe(contenido);
   return (
     <>
-      <Menu t={t} actividades={vigentes(contenido.actividades).length > 0} />
+      <Menu t={t} logo={logoDe(contenido)} actividades={vigentes(contenido.actividades).length > 0} />
       <main>
         <section className="band fhero dark">
           <figure><FotoWeb foto={fe.foto} prioridad /></figure>
@@ -67,7 +68,7 @@ export default async function NuestraFe() {
           <div className="wrap split"><div><h2>{t.principiosTitulo}</h2></div><ul className="chips">{lista(fe.principios)}</ul></div>
         </section>
       </main>
-      <Pie t={t} reuniones={reuniones} conDireccion />
+      <Pie t={t} logo={logoDe(contenido)} redes={contenido.redes} reuniones={reuniones} conDireccion />
       <Efectos />
     </>
   );

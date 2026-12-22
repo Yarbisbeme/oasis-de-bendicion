@@ -1,0 +1,18 @@
+/* Las tarjetas de los ministerios. Las usan la web y el panel, para que se vean iguales. */
+/* abierta: la foto casi entera arriba y el texto en un bloque sólido abajo. --w sale de la altura de la foto para no cortar a nadie */
+.puertas{--h:clamp(560px,84vh,800px);--p:214px;--w:min(calc((var(--h) - var(--p))*.8),54vw);display:flex;gap:10px;height:var(--h)}
+.puerta{position:relative;flex:1 1 0px;min-width:0;overflow:hidden;padding:0;border:0;border-radius:var(--r);background:var(--c);color:var(--ci);font:inherit;text-align:left;cursor:pointer;transition:flex .7s var(--ease)}
+.puerta.on{flex:0 0 var(--w)}
+.puerta img{position:absolute;top:0;left:50%;height:100%;width:max(100%,600px);max-width:none;object-fit:cover;object-position:50% var(--y,30%);transform:translateX(calc(-1*var(--x,50%)));transition:transform .7s var(--ease),width .7s var(--ease),height .7s var(--ease)}
+.puerta.on img{width:max(100%,0px);height:calc(100% - var(--p));transform:translateX(-50%)}
+.puerta::before{content:"";position:absolute;inset:0;z-index:1;background:var(--c);mix-blend-mode:color;transition:opacity .5s}
+.puerta::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,var(--c) 4%,transparent 62%);opacity:.96;transition:opacity .5s}
+.puerta.on::before,.puerta.on::after{opacity:0}
+.puerta .nm{position:absolute;z-index:2;left:50%;bottom:26px;writing-mode:vertical-rl;transform:translateX(-50%) rotate(180deg);font:600 clamp(28px,2.7vw,42px)/1 var(--title);letter-spacing:-.045em;white-space:nowrap;transition:opacity .25s}
+.puerta .ab{position:absolute;z-index:2;left:0;bottom:0;width:var(--w);height:var(--p);padding:22px 24px;background:var(--c);transform:translateY(101%);transition:transform .7s var(--ease)}
+.puerta.on .nm{opacity:0}.puerta.on .ab{transform:none}
+.ab strong{display:block;margin:0 0 10px -.03em;font:700 calc(min(58px,6.2vw)*var(--k,1))/.95 var(--title);white-space:nowrap;letter-spacing:-.06em}
+.ab .t{display:block;max-width:34ch;font-size:17px;line-height:1.35}
+.ab .v{display:block;margin-top:14px;font-weight:600;font-size:17px}
+/* con siete u ocho, las cerradas son más estrechas */
+.puertas.muchas{gap:7px}.muchas .puerta .nm{font-size:clamp(21px,2.3vw,36px)}
