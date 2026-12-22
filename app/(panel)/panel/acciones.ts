@@ -33,13 +33,17 @@ export async function entrar(_: EstadoForm, datos: FormData): Promise<EstadoForm
   const supabase = await clienteSesion();
   const { data, error } = await supabase.auth.signInWithPassword({ email: leido.data.correo, password: leido.data.clave });
   if (error) {
+    console.warn('Acceso rechazado:', error.status, error.code);
+    if (error.code === 'email_not_confirmed') return { error: 'Falta confirmar este correo en Supabase.' };
     if (error.status === 429) return { error: 'Demasiados intentos. Espera unos minutos.' };
     return error.status && error.status < 500 ? mal : { error: 'No hay conexión con el panel. Inténtalo en un momento.' };
   }
-  const { data: perfil } = await supabase.from('perfiles').select('id').eq('id', data.user.id).maybeSingle();
+  // la clave ya es correcta: decir que falta el permiso no le revela nada a un extraño
+  const { data: perfil, error: errorPerfil } = await supabase.from('perfiles').select('id').eq('id', data.user.id).maybeSingle();
   if (!perfil) {
-    await supabase.auth.signOut();
-    return mal;
+    console.warn('Acceso sin perfil activo:', errorPerfil?.code ?? 'no existe');
+    await supabase.auth.signOut({ scope: 'local' });
+    return { error: errorPerfil ? 'No se pudo comprobar tu permiso. Inténtalo en un momento.' : 'Tu clave es correcta, pero esta cuenta no tiene acceso al panel.' };
   }
   redirect('/panel');
 }
