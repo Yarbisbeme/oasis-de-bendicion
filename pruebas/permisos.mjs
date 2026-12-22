@@ -1,0 +1,70 @@
+/* Comprueba en la base local que cada quien solo puede hacer lo suyo. Uso: npm run pruebas */
+import { randomUUID } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+
+const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: publica, SUPABASE_SECRET_KEY: secreta } = process.env;
+if (!url?.startsWith('http://127.0.0.1')) throw new Error('Estas pruebas escriben datos: solo corren contra la base local.');
+const nuevo = (k) => createClient(url, k, { auth: { persistSession: false, autoRefreshToken: false } });
+const raiz = nuevo(secreta), anon = nuevo(publica), creados = [];
+let mal = 0;
+const ok = (nombre, bien) => { if (!bien) mal++; console.log(bien ? 'OK  ' : 'MAL ', nombre); };
+
+async function persona(perfil) {
+  const correo = `${randomUUID()}@prueba.test`, password = randomUUID();
+  const { data, error } = await raiz.auth.admin.createUser({ email: correo, password, email_confirm: true });
+  if (error) throw error;
+  creados.push(data.user.id);
+  if (perfil) { const { error: e } = await raiz.from('perfiles').insert({ id: data.user.id, nombre: 'Prueba', correo, ...perfil }); if (e) throw e; }
+  const c = nuevo(publica);
+  const { error: e } = await c.auth.signInWithPassword({ email: correo, password });
+  if (e) throw e;
+  return { c, id: data.user.id };
+}
+
+const antes = (await raiz.from('borrador').select('*').single()).data;
+const tope = (await raiz.from('versiones').select('id').order('id', { ascending: false }).limit(1)).data[0]?.id ?? 0;
+try {
+  const [admin, editor, extrano, inactivo] = await Promise.all([persona({ rol: 'admin' }), persona({ rol: 'editor' }), persona(null), persona({ rol: 'admin', activo: false })]);
+  const rev = async () => (await raiz.from('borrador').select('revision').single()).data.revision;
+  const guardar = (p, r, x = {}) => p.c.rpc('guardar_borrador', { p_contenido: x, p_revision: r });
+  const subir = (c) => c.storage.from('medios').createSignedUploadUrl(`${randomUUID()}.webp`);
+
+  for (const [quien, c] of [['el público', anon], ['una cuenta sin perfil', extrano.c], ['alguien sin acceso', inactivo.c]]) {
+    const [p, b, v, g, pub, s] = await Promise.all([c.from('perfiles').select('id'), c.from('borrador').select('id'), c.from('versiones').select('id'), guardar({ c }, await rev()), c.rpc('publicar', { p_revision: await rev() }), subir(c)]);
+    ok(`${quien} no lee el equipo, el borrador ni el historial`, [p, b, v].every((r) => r.error || r.data.length === 0));
+    ok(`${quien} no guarda, no publica y no sube`, g.error && pub.error && s.error);
+  }
+  ok('nadie se registra por su cuenta', (await anon.auth.signUp({ email: `${randomUUID()}@prueba.test`, password: randomUUID() })).error);
+
+  let r = await rev();
+  ok('un editor guarda el borrador', !(await guardar(editor, r, { marca: 'borrador' })).error);
+  ok('no se pisa el trabajo de otro', (await guardar(admin, r)).error?.message === 'conflicto');
+  ok('un editor no publica', (await editor.c.rpc('publicar', { p_revision: r + 1 })).error?.message === 'sin_permiso');
+  ok('el público no ve el borrador', (await anon.rpc('contenido_publicado')).data?.marca !== 'borrador');
+  ok('un admin no publica algo que no ha visto', (await admin.c.rpc('publicar', { p_revision: r })).error?.message === 'conflicto');
+  ok('un admin publica', !(await admin.c.rpc('publicar', { p_revision: r + 1 })).error);
+  ok('el público ve lo publicado', (await anon.rpc('contenido_publicado')).data?.marca === 'borrador');
+  ok('nadie escribe directo en las tablas', (await admin.c.from('versiones').insert({ contenido: {}, revision: 1 })).error && (await editor.c.from('borrador').update({ revision: 99 }).eq('id', 1)).error);
+
+  await editor.c.from('perfiles').update({ rol: 'admin' }).eq('id', editor.id);
+  ok('un editor no se hace administrador', (await raiz.from('perfiles').select('rol').eq('id', editor.id).single()).data.rol === 'editor');
+  await admin.c.from('perfiles').update({ activo: false }).eq('id', admin.id);
+  ok('un admin no se quita el acceso a sí mismo', (await raiz.from('perfiles').select('activo').eq('id', admin.id).single()).data.activo);
+
+  const s = await subir(editor.c);
+  ok('un editor sube archivos', !s.error && !(await editor.c.storage.from('medios').uploadToSignedUrl(s.data.path, s.data.token, new Blob(['x'], { type: 'image/webp' }))).error);
+  ok('no se sube otro tipo de archivo', (await editor.c.storage.from('medios').upload(`${randomUUID()}.html`, new Blob(['<b>'], { type: 'text/html' }))).error);
+  await admin.c.storage.from('medios').remove([s.data.path]);
+  ok('nadie borra archivos', (await fetch(raiz.storage.from('medios').getPublicUrl(s.data.path).data.publicUrl)).ok);
+  await raiz.storage.from('medios').remove([s.data.path]);
+
+  await admin.c.from('perfiles').update({ activo: false }).eq('id', editor.id);
+  ok('quitar el acceso surte efecto al momento', (await guardar(editor, await rev())).error?.message === 'sin_permiso');
+} finally {
+  // deja la base como estaba
+  await raiz.from('versiones').delete().gt('id', tope);
+  await raiz.from('borrador').update({ contenido: antes.contenido, revision: antes.revision, actualizado: antes.actualizado, actualizado_por: antes.actualizado_por }).eq('id', 1);
+  await Promise.all(creados.map((id) => raiz.auth.admin.deleteUser(id)));
+}
+console.log(mal ? `${mal} fallaron` : 'Todo bien');
+process.exitCode = mal ? 1 : 0;

@@ -43,6 +43,7 @@ Son 3 mediciones antes y 2 después. El cambio que más pesó fue dejar de prepa
 ## Tecnologías
 
 - [Next.js](https://nextjs.org) 16 y React 19, con TypeScript y páginas estáticas
+- [Supabase](https://supabase.com) para las cuentas, el contenido y los archivos del panel
 - [Three.js](https://threejs.org) r128 para la Biblia
 - [GSAP](https://gsap.com) con ScrollTrigger, y [Lenis](https://github.com/darkroomengineering/lenis) para el scroll suave
 - Geist y EB Garamond
@@ -55,6 +56,8 @@ Son 3 mediciones antes y 2 después. El cambio que más pesó fue dejar de prepa
 | `app/(web)/` | Páginas públicas, inicio y Nuestra fe, con sus estilos |
 | `components/` | Partes de la página: portada, ministerios, menú y pie |
 | `contenido/` | Fotos, videos, horarios y ministerios como datos con tipos |
+| `app/(panel)/`, `servidor/` | Panel de contenido, sesión y permisos |
+| `supabase/`, `pruebas/` | Base de datos, sus reglas de acceso y las pruebas de permisos |
 | `efectos/` | Movimiento: scroll, galería, visor de ministerios y coreografía de la Biblia |
 | `public/biblia/` | Escena 3D, que corre en un Web Worker, y el texto de sus páginas |
 | `public/img/`, `public/video/` | Fotos y videos |
@@ -73,6 +76,30 @@ npm run dev
 ```
 
 Luego abre http://localhost:3000. Para revisar los tipos, usa `npm run tipos`.
+
+## Panel de contenido
+
+En `/panel` el equipo de la iglesia cambia fotos, videos, horarios y textos sin tocar código. Los cambios se guardan en un borrador, se revisan en la propia web y salen cuando un administrador los publica. Cada publicación queda en el historial y se puede recuperar.
+
+- Los permisos se aplican en la base de datos, no solo en la pantalla.
+- Las fotos se preparan en el navegador: varios tamaños, livianas y sin los datos de ubicación del celular.
+- Si la base de datos no responde, la web sigue mostrando lo último publicado.
+
+Sin configurar nada, la web funciona con `contenido/inicial.ts` y el panel queda apagado. Para probarlo en tu computadora necesitas Docker:
+
+```bash
+npm run base
+npx supabase status
+```
+
+Copia `.env.example` como `.env.local`, pon la dirección y las dos claves que muestra el segundo comando, y crea tu cuenta:
+
+```bash
+npm run admin -- correo@ejemplo.com "Nombre Apellido"
+npm run dev
+```
+
+`npm run pruebas` comprueba los permisos contra esa base local.
 
 ## Licencia
 

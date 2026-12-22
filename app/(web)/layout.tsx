@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { BarraVista } from '@/components/BarraVista';
 import './site.css';
 
 /* Antes de React:
@@ -14,6 +15,7 @@ export default function WebLayout({ children }: { children: ReactNode }) {
     <>
       <script dangerouslySetInnerHTML={{ __html: PREVIO }} />
       {children}
+      <BarraVista />
     </>
   );
 }

@@ -1,0 +1,10 @@
+import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
+import './panel.css';
+
+export const metadata: Metadata = { title: 'Panel · Oasis de Bendición II', robots: { index: false, follow: false } };
+export const viewport: Viewport = { themeColor: '#f2f1ed' };
+
+export default function PanelLayout({ children }: { children: ReactNode }) {
+  return <div className="panel-app">{children}</div>;
+}
