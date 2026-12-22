@@ -69,11 +69,10 @@
  ]
 }
 </script>
-<link rel="preload" as="image" href="img/w/portada.webp" fetchpriority="high">
-<link rel="preload" as="image" href="img/w/eva1.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="site.css">
 <style>
 /* 1 · portada: muro de fotos en movimiento y un título que habla a cualquiera.
@@ -148,7 +147,7 @@
 /* azul del logo: de medio (arriba) a marino (abajo), en cada palabra para no romper el efecto que las ilumina */
 .statement em .w{background:linear-gradient(180deg,var(--sea) 15%,var(--blue) 85%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 .statement .rule{display:block;width:72px;height:3px;border-radius:2px;margin-top:28px;background:linear-gradient(90deg,var(--sky),var(--blue))}
-.fx .statement .w{opacity:.16}
+.fx .statement .w{opacity:.6}
 .hz{padding:0;background:var(--night);color:var(--bg)}
 .hz-track{display:flex;flex-direction:column}
 .panel{position:relative;min-height:86svh;display:flex;align-items:center;gap:clamp(24px,5vw,80px);padding:max(4vw,16px)}
@@ -156,7 +155,7 @@
 .panel .box{flex:0 1 520px}
 .panel .box h2{margin-bottom:22px}
 .panel .box p{font-size:clamp(18px,1.6vw,22px);color:#c9c7c1;max-width:30ch}
-.panel .box .ref{display:block;margin-top:22px}
+.panel .box .ref{display:block;margin-top:22px;color:var(--gold)}
 .hz-on{height:100vh;height:100lvh;overflow:hidden}
 .hz-on .hz-track{flex-direction:row;height:100%;width:max-content}
 .hz-on .panel{width:100vw;height:100%;min-height:0;flex:none;justify-content:center}
@@ -296,7 +295,7 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
 <body>
 
 <nav class="over" aria-label="Principal">
-  <a class="logo" href="#inicio"><img src="img/w/logo.webp" alt="Ministerio Oasis de Bendición, inicio"></a>
+  <a class="logo" href="#inicio"><img src="img/w/logo-m.webp" width="190" height="180" alt="Ministerio Oasis de Bendición, inicio"></a>
   <ul>
     <li><a href="#reuniones">Reuniones</a></li>
     <li><a href="#nosotros">Nosotros</a></li>
@@ -310,9 +309,9 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
 <!-- 1 · PORTADA -->
 <section class="hero" id="inicio">
   <div class="wall" aria-hidden="true">
-    <div class="wcol"><img src="img/w/eva1.webp" alt=""><img src="img/w/ado1.webp" alt=""><img src="img/w/dan5.webp" alt=""></div>
-    <div class="wcol"><img src="img/w/eva3.webp" alt=""><video id="heroVid" muted loop playsinline preload="none" poster="img/w/culto.webp"></video><img src="img/w/portada.webp" alt="" fetchpriority="high"></div>
-    <div class="wcol"><img src="img/w/id.webp" alt=""><img src="img/w/oasis.webp" alt=""><img src="img/w/pie.webp" alt=""></div>
+    <div class="wcol"><img src="img/w/eva1.webp" width="600" height="800" srcset="img/w/eva1-m.webp 380w,img/w/eva1.webp 600w" sizes="(max-width:860px) 50vw,(max-aspect-ratio:1/1) 50vw,21vw" alt="" fetchpriority="high"><img src="img/w/ado1.webp" width="600" height="800" srcset="img/w/ado1-m.webp 380w,img/w/ado1.webp 600w" sizes="(max-width:860px) 50vw,(max-aspect-ratio:1/1) 50vw,21vw" alt="" fetchpriority="high"><img src="img/w/dan5.webp" width="600" height="800" srcset="img/w/dan5-m.webp 380w,img/w/dan5.webp 600w" sizes="(max-width:860px) 50vw,(max-aspect-ratio:1/1) 50vw,21vw" alt=""></div>
+    <div class="wcol"><img src="img/w/eva3.webp" width="600" height="800" srcset="img/w/eva3-m.webp 380w,img/w/eva3.webp 600w" sizes="(max-width:860px) 50vw,(max-aspect-ratio:1/1) 50vw,21vw" alt=""><video id="heroVid" muted loop playsinline preload="none" poster="img/w/culto.webp"></video><img src="img/w/portada.webp" width="600" height="800" srcset="img/w/portada-m.webp 380w,img/w/portada.webp 600w" sizes="(max-width:860px) 50vw,(max-aspect-ratio:1/1) 50vw,21vw" alt="" fetchpriority="high"></div>
+    <div class="wcol"><img src="img/w/id.webp" width="600" height="800" alt="" loading="lazy"><img src="img/w/oasis.webp" width="600" height="800" alt="" loading="lazy"><img src="img/w/pie.webp" width="600" height="800" alt="" loading="lazy"></div>
   </div>
   <div class="wrap">
     <h1><span class="l"><span>Nadie está</span></span> <span class="l"><span><em>demasiado</em></span></span> <span class="l"><span><em>lejos</em></span></span></h1>
@@ -335,7 +334,7 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 </script>
 
 <!-- 2 · TEXTO EN MOVIMIENTO -->
-<div class="marq" aria-label="Esperanza, perdón, familia, Palabra, adoración y restauración">
+<div class="marq" role="img" aria-label="Esperanza, perdón, familia, Palabra, adoración y restauración">
   <div aria-hidden="true"><span>Esperanza</span><span>Perdón</span><span>Familia</span><span>Palabra</span><span>Adoración</span><span>Restauración</span><span>Esperanza</span><span>Perdón</span><span>Familia</span><span>Palabra</span><span>Adoración</span><span>Restauración</span></div>
 </div>
 
@@ -348,11 +347,11 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 </section>
 <section class="hz" data-hz>
   <div class="hz-track">
-    <div class="panel"><figure class="shot"><img src="img/portada.jpg" alt="Dos hermanos se abrazan durante el culto" loading="lazy" decoding="async"></figure>
+    <div class="panel"><figure class="shot"><img src="img/w/portada-g.webp" width="800" height="1066" srcset="img/w/portada-g.webp 800w,img/portada.jpg 1050w" sizes="(max-width:760px) 92vw,45vw" alt="Dos hermanos se abrazan durante el culto" loading="lazy" decoding="async"></figure>
       <div class="box"><h2>Llega como estás</h2><p>“Venid a mí todos los que estáis trabajados y cargados, y yo os haré descansar.”</p><span class="ref">Mateo 11:28</span></div></div>
-    <div class="panel"><figure class="shot"><img src="img/oasis.jpg" alt="El pastor ora por un hermano mayor" loading="lazy" decoding="async"></figure>
+    <div class="panel"><figure class="shot"><img src="img/w/oasis-g.webp" width="800" height="1066" srcset="img/w/oasis-g.webp 800w,img/oasis.jpg 1050w" sizes="(max-width:760px) 92vw,45vw" alt="El pastor ora por un hermano mayor" loading="lazy" decoding="async"></figure>
       <div class="box"><h2>No camines solo</h2><p>Oramos contigo, te escuchamos y te acompañamos. La fe se vive en familia.</p><span class="ref">Gálatas 6:2</span></div></div>
-    <div class="panel"><figure class="shot"><img src="img/id.jpg" alt="Una multitud reunida en una campaña al aire libre" loading="lazy" decoding="async"></figure>
+    <div class="panel"><figure class="shot"><img src="img/w/id-g.webp" width="800" height="1066" srcset="img/w/id-g.webp 800w,img/id.jpg 1050w" sizes="(max-width:760px) 92vw,45vw" alt="Una multitud reunida en una campaña al aire libre" loading="lazy" decoding="async"></figure>
       <div class="box"><h2>Lleva esperanza</h2><p>Salimos a las calles a buscar a otros, porque un día alguien nos buscó a nosotros.</p><span class="ref">Lucas 19:10</span></div></div>
   </div>
 </section>
@@ -398,8 +397,8 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
       <p class="firma" data-reveal><small>Pastores</small><b>Domingo Valera y Rosanna Araujo</b></p>
     </div>
     <div class="pics">
-      <figure class="shot big" data-parallax><img src="img/pas1.jpg" alt="La familia de la iglesia ora de pie junto a sus pastores" loading="lazy" decoding="async"></figure>
-      <figure class="shot small"><img src="img/pas2.jpg" alt="Hermanos de la iglesia, vestidos de azul, durante el culto" loading="lazy" decoding="async"></figure>
+      <figure class="shot big" data-parallax><img src="img/pas1.jpg" width="1050" height="1400" alt="La familia de la iglesia ora de pie junto a sus pastores" loading="lazy" decoding="async"></figure>
+      <figure class="shot small"><img src="img/pas2.jpg" width="1050" height="1400" alt="Hermanos de la iglesia, vestidos de azul, durante el culto" loading="lazy" decoding="async"></figure>
     </div>
   </div>
 </section>
@@ -442,13 +441,13 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
       <div><h3>Cuándo</h3><dl><dt>Domingo</dt><dd>Culto, 9:00 a. m.</dd><dt>Martes</dt><dd>Culto, 7:30 p. m.</dd><dt>Jueves</dt><dd>Escuela bíblica, 7:30 p. m.</dd></dl><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener">Cómo llegar ↗</a></div>
       <div><h3>Escríbenos</h3><p>¿Tienes preguntas o necesitas oración?</p><a href="https://www.instagram.com/oasisdebendicionministerio/" target="_blank" rel="noopener">Instagram ↗</a></div>
     </div>
-    <div class="copy"><p class="logos"><img src="img/w/logo.webp" alt="Ministerio Oasis de Bendición"><b aria-hidden="true">+</b><img src="img/iglesia-de-dios.png" alt="Iglesia de Dios"></p><span>© 2026 Iglesia Cristiana Evangélica Oasis de Bendición II</span></div>
+    <div class="copy"><p class="logos"><img src="img/w/logo-m.webp" width="190" height="180" alt="Ministerio Oasis de Bendición"><b aria-hidden="true">+</b><img src="img/iglesia-de-dios.png" width="200" height="200" alt="Iglesia de Dios"></p><span>© 2026 Iglesia Cristiana Evangélica Oasis de Bendición II</span></div>
   </div>
 </footer>
 
 <script>
 /* si una imagen falla por mala conexión, se vuelve a pedir hasta tres veces */
-{const otra=i=>{const n=+(i.dataset.r||0);if(n>2||!i.getAttribute('src'))return;i.dataset.r=n+1;setTimeout(()=>{i.src=i.getAttribute('src').replace(/[?&]r=\d+$/,'')+'?r='+(n+1);},1200*(n+1));};
+{const otra=i=>{const n=+(i.dataset.r||0);if(n>2||!i.getAttribute('src'))return;i.removeAttribute('srcset');i.dataset.r=n+1;setTimeout(()=>{i.src=i.getAttribute('src').replace(/[?&]r=\d+$/,'')+'?r='+(n+1);},1200*(n+1));};
 addEventListener('error',e=>{if(e.target.tagName==='IMG')otra(e.target);},true);
 document.querySelectorAll('img[src]').forEach(i=>{if(i.complete&&!i.naturalWidth)otra(i);});}
 </script>
@@ -463,7 +462,7 @@ const MIN=[
   {n:'Niños',c:'nin',l:'der',s:'Les mostramos el amor de Jesús con la Palabra y con las manos.',lead:'Les mostramos el amor de Jesús con la Palabra y con las manos: también con cortes de pelo y peinados en la comunidad.',v:'Instruye al niño en su camino.',ref:'Proverbios 22:6',x:'55%',y:'80%',img:[['nin2','El ministerio de niños reunido en el patio'],['nin4','Un joven le corta el pelo a un niño en una jornada comunitaria'],['nin3','Una joven peina a una vecina durante la jornada'],['nin1','Niños juegan en el patio de la iglesia'],['nin5','Voluntarias organizan lazos, peines y productos para el pelo']]}
 ];
 const caja=document.getElementById('mins'),dlg=document.getElementById('minDlg'),quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
-caja.innerHTML=MIN.map((m,i)=>`<button type="button" class="puerta c-${m.c}${i?'':' on'}" style="--i:${i};--x:${m.x};--y:${m.y||'30%'}" data-i="${i}" aria-haspopup="dialog" aria-label="${m.n}: ver fotos"><img src="img/${m.img[0][0]}.jpg" alt="" loading="lazy" decoding="async"><span class="nm" aria-hidden="true">${m.n}</span><span class="ab"><strong>${m.n}</strong><span class="t">${m.s||m.lead}</span><span class="v">Ver fotos <span aria-hidden="true">→</span></span></span></button>`).join('');
+caja.innerHTML=MIN.map((m,i)=>`<button type="button" class="puerta c-${m.c}${i?'':' on'}" style="--i:${i};--x:${m.x};--y:${m.y||'30%'}" data-i="${i}" aria-haspopup="dialog"><img src="img/${m.img[0][0]}.jpg" alt="" loading="lazy" decoding="async"><span class="nm" aria-hidden="true">${m.n}</span><span class="ab"><strong>${m.n}</strong><span class="t">${m.s||m.lead}</span><span class="v">Ver fotos <span aria-hidden="true">→</span></span></span></button>`).join('');
 const puertas=[...caja.children],activa=p=>puertas.forEach(x=>x.classList.toggle('on',x===p));
 puertas.forEach(p=>{p.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')activa(p);});p.addEventListener('focus',()=>{if(p.matches(':focus-visible'))activa(p);});p.addEventListener('click',()=>{activa(p);abrir(+p.dataset.i);});});
 
