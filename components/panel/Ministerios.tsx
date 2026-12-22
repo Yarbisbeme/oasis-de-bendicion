@@ -49,13 +49,16 @@ export function Ministerios({ c, cambiar }: Parte) {
           </div>
         </div>
         <div className="encuadre">
-          <h3>La tarjeta cerrada</h3>
           <div className="tarjeta" style={{ ...estiloColor(m.color), '--k': escalaNombre(m.nombre) } as CSSProperties}><img src={m.medios[0].src} alt="" style={{ objectPosition: `50% ${m.encuadre.y}`, transform: `translateX(-${m.encuadre.x})` }} /><span aria-hidden="true">{m.nombre}</span></div>
-          {(['x', 'y'] as const).map((eje) => (
-            <label className="rango" key={eje}>{eje === 'x' ? 'A los lados' : 'Arriba o abajo'}
-              <input type="range" min={eje === 'x' ? 20 : 0} max={eje === 'x' ? 80 : 100} value={parseInt(m.encuadre[eje])} onChange={(e) => editar((x) => { x.encuadre[eje] = `${+e.target.value}%`; })} />
-            </label>
-          ))}
+          <div className="encuadre-control">
+            <h3>La tarjeta cerrada</h3>
+            <p className="nota">Así se ve antes de abrirla. Mueve la foto hasta que se vea la cara.</p>
+            {(['x', 'y'] as const).map((eje) => (
+              <label className="rango" key={eje}>{eje === 'x' ? 'A los lados' : 'Arriba o abajo'}
+                <input type="range" min={eje === 'x' ? 20 : 0} max={eje === 'x' ? 80 : 100} value={parseInt(m.encuadre[eje])} onChange={(e) => editar((x) => { x.encuadre[eje] = `${+e.target.value}%`; })} />
+              </label>
+            ))}
+          </div>
         </div>
       </div>
       <div className="sub">
