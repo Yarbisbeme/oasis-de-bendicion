@@ -27,7 +27,8 @@ if(nav){const b=document.createElement('button');b.type='button';b.className='bu
   b.onclick=()=>set(!nav.classList.contains('open'));nav.querySelectorAll('ul a').forEach(a=>a.addEventListener('click',()=>set(false)));
   addEventListener('keydown',e=>{if(e.key==='Escape')set(false);});
   const top=document.querySelector('.hero,.fhero');
-  if(top)new IntersectionObserver(([e])=>nav.classList.toggle('over',e.isIntersecting),{rootMargin:'-80px 0px 0px'}).observe(top);}
+  if(top)new IntersectionObserver(([e])=>nav.classList.toggle('over',e.isIntersecting),{rootMargin:'-80px 0px 0px'}).observe(top);
+  const sol=()=>nav.classList.toggle('solid',scrollY>16);addEventListener('scroll',sol,{passive:true});sol();}
 
 if(ok){
   document.documentElement.classList.add('fx');

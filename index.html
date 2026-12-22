@@ -22,7 +22,8 @@
    Todo se anima con CSS desde el primer fotograma, sin esperar scripts ni video. */
 .hero{position:relative;min-height:100vh;min-height:100lvh;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;background:var(--night);overflow:hidden;padding:110px max(4vw,16px) calc(28px + var(--bars))}
 .wall{position:absolute;inset:0 0 0 38%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding-right:14px;overflow:hidden;animation:wall 1.4s var(--ease) both}
-.wcol{display:grid;gap:14px;align-self:start;animation:drift 46s linear infinite alternate}
+.hero.off .wcol{animation-play-state:paused!important}
+.wcol{display:grid;gap:14px;align-self:start;will-change:transform;animation:drift 46s linear infinite alternate}
 .wcol:nth-child(2){animation-duration:38s;animation-direction:alternate-reverse}
 .wcol:nth-child(3){animation-duration:54s}
 .wcol img,.wcol video{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--r);background:#24272d}
@@ -115,7 +116,7 @@
 .card .shot{aspect-ratio:3/4}
 .card img{filter:grayscale(1) contrast(1.05);transform:scale(1.02);transition:filter .6s,transform .8s var(--ease)}
 .card:hover img,.card:focus-visible img{filter:none;transform:scale(1.07)}
-.card .tag{position:absolute;left:16px;bottom:16px;display:flex;align-items:center;gap:10px;background:rgba(18,19,22,.72);backdrop-filter:blur(8px);color:#fff;padding:10px 14px;border-radius:8px;font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.card .tag{position:absolute;left:16px;bottom:16px;display:flex;align-items:center;gap:10px;background:rgba(18,19,22,.86);color:#fff;padding:10px 14px;border-radius:8px;font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .card .tag::before{content:"";width:10px;height:10px;background:var(--gold)}
 .card .meta{display:flex;justify-content:space-between;align-items:baseline;padding-top:16px}
 .card .meta h3{font-size:clamp(28px,2.4vw,38px)}
@@ -168,7 +169,7 @@ dialog.min[open]{animation:up .45s var(--ease)}
 <body>
 
 <nav class="over" aria-label="Principal">
-  <a class="logo" href="#inicio"><img src="img/logo.png" alt="Ministerio Oasis de Bendición, inicio"></a>
+  <a class="logo" href="#inicio"><img src="img/w/logo.webp" alt="Ministerio Oasis de Bendición, inicio"></a>
   <ul>
     <li><a href="#reuniones">Reuniones</a></li>
     <li><a href="#nosotros">Nosotros</a></li>
@@ -195,12 +196,14 @@ dialog.min[open]{animation:up .45s var(--ease)}
 </section>
 <script>
 /* próxima reunión según la hora de Santo Domingo (UTC-4 todo el año) */
-{const S=[[0,540,'9:00 a. m.'],[2,1170,'7:30 p. m.'],[4,1170,'7:30 p. m.']],D=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+{const S=[[0,540,'9:00 a. m.'],[2,1170,'7:30 p. m.'],[4,1170,'7:30 p. m. · Escuela bíblica']],D=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const n=new Date(Date.now()-144e5),d=n.getUTCDay(),m=n.getUTCHours()*60+n.getUTCMinutes();
 const b=S.map(([w,t,l])=>{let k=(w-d+7)%7;if(k===0&&m>t+30)k=7;return{k,w,l};}).sort((a,b)=>a.k-b.k)[0];
 document.getElementById('nextSvc').textContent=(b.k===0?'Hoy':b.k===1?'Mañana':D[b.w])+', '+b.l;}
 /* el video es una foto más del muro: carga después y nunca detiene la portada */
-addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData))return;const v=document.getElementById('heroVid');v.src='video/culto.mp4';v.play().catch(()=>{});});
+addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData))return;const v=document.getElementById('heroVid');v.src='video/culto.mp4';
+  /* fuera de la vista, la portada descansa */
+  const h=v.closest('.hero');new IntersectionObserver(([e])=>{h.classList.toggle('off',!e.isIntersecting);e.isIntersecting?v.play().catch(()=>{}):v.pause();}).observe(h);});
 </script>
 
 <!-- 2 · TEXTO EN MOVIMIENTO -->
@@ -217,11 +220,11 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 </section>
 <section class="hz" data-hz>
   <div class="hz-track">
-    <div class="panel"><figure class="shot"><img src="img/portada.jpg" alt="Dos hermanos se abrazan durante el culto" loading="lazy"></figure>
+    <div class="panel"><figure class="shot"><img src="img/portada.jpg" alt="Dos hermanos se abrazan durante el culto" loading="lazy" decoding="async"></figure>
       <div class="box"><span class="n">01 / 03</span><h2>Llega como estás.</h2><p>“Venid a mí todos los que estáis trabajados y cargados, y yo os haré descansar.”</p><span class="ref">Mateo 11:28</span></div></div>
-    <div class="panel"><figure class="shot"><img src="img/oasis.jpg" alt="El pastor ora por un hermano mayor" loading="lazy"></figure>
+    <div class="panel"><figure class="shot"><img src="img/oasis.jpg" alt="El pastor ora por un hermano mayor" loading="lazy" decoding="async"></figure>
       <div class="box"><span class="n">02 / 03</span><h2>No camines solo.</h2><p>Oramos contigo, te escuchamos y te acompañamos. La fe se vive en familia.</p><span class="ref">Gálatas 6:2</span></div></div>
-    <div class="panel"><figure class="shot"><img src="img/id.jpg" alt="Una multitud reunida en una campaña al aire libre" loading="lazy"></figure>
+    <div class="panel"><figure class="shot"><img src="img/id.jpg" alt="Una multitud reunida en una campaña al aire libre" loading="lazy" decoding="async"></figure>
       <div class="box"><span class="n">03 / 03</span><h2>Lleva esperanza.</h2><p>Salimos a las calles a buscar a otros, porque un día alguien nos buscó a nosotros.</p><span class="ref">Lucas 19:10</span></div></div>
   </div>
 </section>
@@ -236,7 +239,7 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
     <ul class="rows">
       <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener" data-img="img/culto.jpg"><span class="n">01</span><span class="d">Domingo</span><span class="t">9:00 a. m. · Culto</span><span class="arrow" aria-hidden="true">↗</span></a></li>
       <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener" data-img="img/agua.jpg"><span class="n">02</span><span class="d">Martes</span><span class="t">7:30 p. m. · Culto</span><span class="arrow" aria-hidden="true">↗</span></a></li>
-      <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener" data-img="img/ado1.jpg"><span class="n">03</span><span class="d">Jueves</span><span class="t">7:30 p. m. · Culto</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+      <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener" data-img="img/ado1.jpg"><span class="n">03</span><span class="d">Jueves</span><span class="t">7:30 p. m. · Escuela bíblica</span><span class="arrow" aria-hidden="true">↗</span></a></li>
     </ul>
     <div class="place" data-reveal>
       <div><p class="label">Dónde estamos</p><address>Calle Principal 3B,<br>Sabana Toro, San Cristóbal</address></div>
@@ -268,8 +271,8 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
       <p class="firma" data-reveal><small>Pastores</small><b>Domingo Valera y Rosanna Araujo</b></p>
     </div>
     <div class="pics">
-      <figure class="shot big" data-parallax><img src="img/pas1.jpg" alt="La familia de la iglesia ora de pie junto a sus pastores" loading="lazy"></figure>
-      <figure class="shot small"><img src="img/pas2.jpg" alt="Hermanos de la iglesia, vestidos de azul, durante el culto" loading="lazy"></figure>
+      <figure class="shot big" data-parallax><img src="img/pas1.jpg" alt="La familia de la iglesia ora de pie junto a sus pastores" loading="lazy" decoding="async"></figure>
+      <figure class="shot small"><img src="img/pas2.jpg" alt="Hermanos de la iglesia, vestidos de azul, durante el culto" loading="lazy" decoding="async"></figure>
     </div>
   </div>
 </section>
@@ -310,10 +313,10 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
     <p class="fverse">“Y cuando aún estaba lejos, lo vio su padre, y fue movido a misericordia.” <span>Lucas 15:20</span></p>
     <div class="cols">
       <div><h3>Dónde</h3><p>Calle Principal 3B<br>Sabana Toro, San Cristóbal</p><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener">Cómo llegar ↗</a></div>
-      <div><h3>Cuándo</h3><dl><dt>Domingo</dt><dd>9:00 a. m.</dd><dt>Martes</dt><dd>7:30 p. m.</dd><dt>Jueves</dt><dd>7:30 p. m.</dd></dl></div>
+      <div><h3>Cuándo</h3><dl><dt>Domingo</dt><dd>9:00 a. m. · Culto</dd><dt>Martes</dt><dd>7:30 p. m. · Culto</dd><dt>Jueves</dt><dd>7:30 p. m. · Escuela bíblica</dd></dl></div>
       <div><h3>Escríbenos</h3><p>¿Tienes preguntas o necesitas oración?</p><a href="https://www.instagram.com/oasisdebendicionministerio/" target="_blank" rel="noopener">Instagram ↗</a></div>
     </div>
-    <div class="copy"><a href="#inicio" aria-label="Ir al inicio"><img src="img/logo.png" alt="Ministerio Oasis de Bendición"></a><span>© 2026 Iglesia Cristiana Evangélica Oasis de Bendición II</span></div>
+    <div class="copy"><p class="logos"><img src="img/w/logo.webp" alt="Ministerio Oasis de Bendición"><b aria-hidden="true">+</b><img src="img/iglesia-de-dios.png" alt="Iglesia de Dios"></p><span>© 2026 Iglesia Cristiana Evangélica Oasis de Bendición II</span></div>
   </div>
 </footer>
 
@@ -328,10 +331,10 @@ const MIN=[
 ];
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const track=document.getElementById('mins'),dlg=document.getElementById('minDlg');
-track.innerHTML=MIN.map((m,i)=>`<button type="button" class="card" data-i="${i}" aria-haspopup="dialog"><figure class="shot"><img src="img/${m.img[0][0]}.jpg" alt="${esc(m.img[0][1])}" loading="lazy"><span class="tag">Ministerio</span></figure><div class="meta"><h3>${esc(m.n)}</h3><span>${String(i+1).padStart(2,'0')} · ${m.img.length} fotos</span></div></button>`).join('');
+track.innerHTML=MIN.map((m,i)=>`<button type="button" class="card" data-i="${i}" aria-haspopup="dialog"><figure class="shot"><img src="img/${m.img[0][0]}.jpg" alt="${esc(m.img[0][1])}" loading="lazy" decoding="async"><span class="tag">Ministerio</span></figure><div class="meta"><h3>${esc(m.n)}</h3><span>${String(i+1).padStart(2,'0')} · ${m.img.length} fotos</span></div></button>`).join('');
 function open(i){const m=MIN[i];
   dlg.innerHTML=`<div class="in"><div class="hd"><div><p class="label"><b>${String(i+1).padStart(2,'0')}</b> Ministerio</p><h2 id="minTitle">${esc(m.n)}.</h2><p class="lead">${esc(m.lead)}</p><p style="margin-top:12px" class="ref">${esc(m.ref)}</p></div><button type="button" class="x" aria-label="Cerrar">✕</button></div>
-  <div class="gal">${m.img.map(([f,a])=>`<figure class="shot"><img src="img/${f}.jpg" alt="${esc(a)}" loading="lazy"></figure>`).join('')}</div></div>`;
+  <div class="gal">${m.img.map(([f,a])=>`<figure class="shot"><img src="img/${f}.jpg" alt="${esc(a)}" loading="lazy" decoding="async"></figure>`).join('')}</div></div>`;
   dlg.querySelector('.x').onclick=()=>dlg.close();dlg.showModal();}
 let moved=false;
 track.addEventListener('click',e=>{const c=e.target.closest('.card');if(c&&!moved)open(+c.dataset.i);});
@@ -344,11 +347,9 @@ addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx;if(Math
 addEventListener('pointerup',()=>{if(!down)return;down=false;track.classList.remove('drag');setTimeout(()=>moved=false,0);});
 }
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="biblia-texto.js"></script>
 <script src="bible.js"></script>
 <script src="fx.js"></script>
 </body>
