@@ -35,7 +35,7 @@ function abrir(i,desde){parar();actual=i;activa(puertas[i]);const sig=(i+1)%MIN.
   dlg.innerHTML=`<div class="m-txt${m.nombre.length>8?' largo':''}"><h2 id="minTitle">${esc(m.nombre)}</h2><div><p class="lead">${esc(m.descripcion)}</p><blockquote>“${esc(m.cita.texto)}”<span>${esc(m.cita.ref)}</span></blockquote></div></div>
   <div class="m-tira" tabindex="0" role="group" aria-label="Fotos de ${esc(m.nombre)}">${m.medios.map((e,j)=>e.video?`<figure><video src="${esc(e.video)}" poster="${esc(e.poster)}" aria-label="${esc(e.alt)}" muted loop playsinline preload="none"></video></figure>`:`<figure><img src="${esc(e.src)}" alt="${esc(e.alt)}" ${j>1?'loading="lazy" ':''}decoding="async" draggable="false"></figure>`).join('')}<div class="m-sig c-${s.color}${todos?' sale':''}"><button type="button" class="m-ir"><span>Siguiente<strong>${esc(s.nombre)}</strong></span></button>${todos?'<button type="button" class="m-fin">Salir<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>':''}</div></div>
   <div class="m-seg" aria-hidden="true">${m.medios.map(()=>'<i></i>').join('')}</div>
-  <button type="button" class="m-x">Cerrar<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>`;
+  <button type="button" class="m-x">Cerrar</button>`;
   const tira=dlg.querySelector('.m-tira'),items=[...tira.children],seg=[...dlg.querySelectorAll('.m-seg i')];
   const fin=()=>tira.scrollLeft>=tira.scrollWidth-tira.clientWidth-3;
   /* deslizamiento propio: más largo y suave que el del navegador */
