@@ -89,6 +89,9 @@
 /* 5 · somos el oasis: frase que se ilumina + galería horizontal */
 .statement p[data-light]{font:600 clamp(32px,4.6vw,76px)/1.04 var(--title);letter-spacing:-.045em;max-width:20ch}
 .statement em{font-style:normal;color:var(--blue)}
+/* azul del logo: de medio (arriba) a marino (abajo), en cada palabra para no romper el efecto que las ilumina */
+.statement em .w{background:linear-gradient(180deg,var(--sea) 15%,var(--blue) 85%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.statement .rule{display:block;width:72px;height:3px;border-radius:2px;margin-top:28px;background:linear-gradient(90deg,var(--sky),var(--blue))}
 .fx .statement .w{opacity:.16}
 .hz{padding:0;background:var(--night);color:var(--bg)}
 .hz-track{display:flex;flex-direction:column}
@@ -218,6 +221,7 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
   <div class="wrap">
     <p class="label"><b>01</b> Para ti</p>
     <p data-light>No tienes que arreglar tu vida para venir. <em>Ven, y deja que Dios la restaure.</em> Todos aquí llegamos con una historia, y Jesús nos encontró en medio de ella.</p>
+    <span class="rule" aria-hidden="true"></span>
   </div>
 </section>
 <section class="hz" data-hz>
