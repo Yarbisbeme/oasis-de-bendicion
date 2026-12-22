@@ -70,6 +70,6 @@ export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
 /** El primer problema, en palabras que entienda quien edita. */
 export function primerError(error: z.ZodError): string {
   const { path, message } = error.issues[0];
-  const zona: Record<string, string> = { muro: 'Portada', frase: 'Frase', frases: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
+  const zona: Record<string, string> = { muro: 'Portada', frase: 'Frase', frases: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Pastores', fe: 'Nuestra fe' };
   return `${zona[String(path[0])] ?? 'Contenido'}: ${message}`;
 }

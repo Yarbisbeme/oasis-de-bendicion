@@ -12,7 +12,7 @@ import { Hueco, HuecoFoto } from './Hueco';
 import { Ministerios } from './Ministerios';
 
 type Zona = 'muro' | 'frase' | 'paneles' | 'reuniones' | 'ministerios' | 'familia' | 'fe';
-const ZONAS: Record<Zona, string> = { muro: 'Portada', frase: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
+const ZONAS: Record<Zona, string> = { muro: 'Portada', frase: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Pastores', fe: 'Nuestra fe' };
 const zonas = Object.keys(ZONAS) as Zona[];
 /** Dónde se ve cada parte, para que nadie tenga que adivinar qué está cambiando. */
 const DONDE: Record<Zona, string> = {
@@ -21,7 +21,7 @@ const DONDE: Record<Zona, string> = {
   paneles: 'Los tres paneles: Llega como estás, No camines solo y Lleva esperanza.',
   reuniones: 'Cambian a la vez en la portada, en Reuniones, en el pie y en Google.',
   ministerios: 'Las tarjetas de «Dios puede usarte» y lo que se ve al abrirlas.',
-  familia: 'Las dos fotos de «Aquí tienes familia».',
+  familia: 'Las dos fotos de los pastores, en la parte «Aquí tienes familia» de la página de inicio.',
   fe: 'La foto que abre la página Nuestra fe. Los textos de la fe no se cambian desde aquí.',
 };
 /** Compara sin importar el orden de los campos: la base de datos los reordena. */
