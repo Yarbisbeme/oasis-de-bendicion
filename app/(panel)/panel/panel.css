@@ -217,16 +217,17 @@ body{margin:0;background:#f2f1ed}
 .cierre.activo .estado>i{background:var(--sky);animation:latido 1s ease-in-out infinite}
 .cierre.mal .estado{color:#ffb4a8;font-weight:500}.cierre.mal .estado>i{background:#ff8a78}
 .estado button{padding:4px 0;border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.cierre .boton{min-height:42px}
+.cierre .boton{min-height:42px;flex:1}
 .cierre .boton.claro{padding:0 14px}
-.cierre .largo{display:none}
-.cierre.mal .estado{flex:1 0 100%}
-.cierre.mal .cierre-in{flex-wrap:wrap}
+.cierre .largo,.estado small{display:none}
+.cierre-in{flex-wrap:wrap}
+.cierre .estado{flex:1 0 100%;padding-top:2px}
 @media(min-width:760px){
-  .cierre-in{padding-block:12px}
-  .cierre .largo{display:inline}.cierre .corto{display:none}
+  .cierre-in{flex-wrap:nowrap;padding-block:12px}
+  .cierre .estado{flex:initial;padding:0}
+  .cierre .boton{flex:none}
+  .cierre .largo,.estado small{display:inline}.cierre .corto{display:none}
   .estado{font-size:15px}
-  .cierre.mal .estado{flex:initial}.cierre.mal .cierre-in{flex-wrap:nowrap}
 }
 
 /* ---------- historial ---------- */
