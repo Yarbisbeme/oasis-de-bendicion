@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Actividades } from '@/components/Actividades';
 import { Efectos } from '@/components/Efectos';
 import { FotoWeb } from '@/components/FotoWeb';
 import { Menu } from '@/components/Menu';
@@ -11,6 +12,7 @@ import { Pie } from '@/components/Pie';
 import { Portada } from '@/components/Portada';
 import { leerContenido } from '@/contenido';
 import { INSTAGRAM, MAPA, NOMBRE, PASTORES, SITIO } from '@/contenido/iglesia';
+import { vigentes } from '@/contenido/actividades';
 import { detalleHorario, resumenHorario } from '@/contenido/horario';
 import type { Reunion } from '@/contenido/tipos';
 import './inicio.css';
@@ -73,6 +75,7 @@ const flecha = <span className="arrow">↗</span>;
 
 export default async function Inicio() {
   const contenido = await leerContenido(), { muro, paneles, reuniones, ministerios, familia } = contenido;
+  const actividades = vigentes(contenido.actividades);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosBuscadores(reuniones)).replace(/</g, '\\u003c') }} />
@@ -82,6 +85,7 @@ export default async function Inicio() {
         enlaces={[
           { texto: 'Reuniones', href: '#reuniones' },
           { texto: 'Nosotros', href: '#nosotros' },
+          ...(actividades.length ? [{ texto: 'Actividades', href: '#actividades' }] : []),
           { texto: 'Ministerios', href: '#ministerios' },
           { texto: 'Nuestra fe', href: '/fe' },
         ]}
@@ -184,6 +188,8 @@ export default async function Inicio() {
             </div>
           </div>
         </section>
+
+        {actividades.length > 0 && <Actividades actividades={actividades} />}
 
         <Ministerios ministerios={ministerios} />
 

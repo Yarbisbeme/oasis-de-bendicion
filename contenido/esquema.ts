@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { dias, esFecha } from './actividades';
 import { seLee, type Color } from './colores';
 import { MAX_FRASES } from './frases';
 import { MAX_SUBTITULO, MAX_TITULO } from './portada';
-import { MAX_MINISTERIOS, MIN_MINISTERIOS, type Contenido } from './tipos';
+import { MAX_ACTIVIDADES, MAX_DIAS_ACTIVIDAD, MAX_MINISTERIOS, MIN_MINISTERIOS, type Contenido } from './tipos';
 
 /* Reglas del contenido. Se comprueban al guardar y también al leer: nada que no las cumpla llega a la web. */
 
@@ -42,6 +43,18 @@ const reunion = z.strictObject({
   foto: archivo,
 });
 
+const dia = z.string().refine(esFecha, 'Una fecha no es válida.');
+const actividad = z.strictObject({
+  nombre: texto(60, 'el nombre de la actividad'),
+  descripcion: texto(280, 'la descripción'),
+  inicio: dia,
+  fin: dia.optional(),
+  minutos: z.number().int().min(0).max(1439).optional(),
+  portada: foto,
+})
+  .refine((a) => !a.fin || a.fin >= a.inicio, 'La fecha de fin es antes del inicio.')
+  .refine((a) => dias(a) <= MAX_DIAS_ACTIVIDAD, `Una actividad dura ${MAX_DIAS_ACTIVIDAD} días como máximo.`);
+
 export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
   portada: z.strictObject({
     titulo: texto(MAX_TITULO, 'el título'), destaca: texto(MAX_TITULO, 'la parte dorada').optional(), subtitulo: texto(MAX_SUBTITULO, 'el subtítulo'),
@@ -68,12 +81,15 @@ export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
   })).min(MIN_MINISTERIOS, `Tienen que quedar al menos ${MIN_MINISTERIOS} ministerios.`).max(MAX_MINISTERIOS, `Caben ${MAX_MINISTERIOS} ministerios como máximo.`)
     .refine((m) => new Set(m.map((x) => x.nombre.toLowerCase())).size === m.length, 'Hay dos ministerios con el mismo nombre.'),
   familia: z.strictObject({ grande: foto, pequena: foto }),
+  actividades: z.array(actividad).max(MAX_ACTIVIDADES, `Caben ${MAX_ACTIVIDADES} actividades como máximo. Quita las terminadas.`)
+    .refine((l) => new Set(l.map((a) => `${a.nombre.trim().toLowerCase()} ${a.inicio}`)).size === l.length, 'Hay dos actividades con el mismo nombre el mismo día.')
+    .optional(),
   fe: z.strictObject({ foto, valores: lista, credo: lista, principios: lista }),
 });
 
 /** El primer problema, en palabras que entienda quien edita. */
 export function primerError(error: z.ZodError): string {
   const { path, message } = error.issues[0];
-  const zona: Record<string, string> = { portada: 'Portada', muro: 'Portada', frase: 'Frase', frases: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Pastores', fe: 'Nuestra fe' };
+  const zona: Record<string, string> = { portada: 'Portada', muro: 'Portada', frase: 'Frase', frases: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Pastores', actividades: 'Actividades', fe: 'Nuestra fe' };
   return `${zona[String(path[0])] ?? 'Contenido'}: ${message}`;
 }

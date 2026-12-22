@@ -5,6 +5,7 @@ import { Menu } from '@/components/Menu';
 import { Titulo } from '@/components/Palabras';
 import { Pie } from '@/components/Pie';
 import { leerContenido } from '@/contenido';
+import { vigentes } from '@/contenido/actividades';
 import { NOMBRE, PASTORES } from '@/contenido/iglesia';
 import './fe.css';
 
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
 const lista = (textos: string[]) => textos.map((t) => <li key={t}>{t}</li>);
 
 export default async function NuestraFe() {
-  const { fe, reuniones } = await leerContenido();
+  const { fe, reuniones, actividades } = await leerContenido();
   return (
     <>
       <Menu
@@ -39,6 +40,7 @@ export default async function NuestraFe() {
         enlaces={[
           { texto: 'Nosotros', href: '/#nosotros' },
           { texto: 'Reuniones', href: '/#reuniones' },
+          ...(vigentes(actividades).length ? [{ texto: 'Actividades', href: '/#actividades' }] : []),
           { texto: 'Ministerios', href: '/#ministerios' },
           { texto: 'Nuestra fe', href: '/fe', actual: true },
         ]}

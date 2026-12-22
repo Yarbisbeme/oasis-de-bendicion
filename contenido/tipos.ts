@@ -51,6 +51,22 @@ export type Ministerio = {
 /** Con menos se ve vacío; con más, las tarjetas cerradas no caben. */
 export const MIN_MINISTERIOS = 3, MAX_MINISTERIOS = 8;
 
+/** Algo puntual de la iglesia: un retiro, una vigilia, una campaña. Se ve en la web desde que se publica hasta que pasa su último día. */
+export type Actividad = {
+  nombre: string;
+  descripcion: string;
+  /** Día de calendario en Santo Domingo, "AAAA-MM-DD". */
+  inicio: string;
+  /** Solo si dura más de un día. */
+  fin?: string;
+  /** Hora de comienzo, en minutos desde la medianoche. Opcional. */
+  minutos?: number;
+  portada: Foto;
+};
+
+/** Con más, el carrusel se vuelve largo y nadie llega a las últimas. */
+export const MAX_ACTIVIDADES = 6, MAX_DIAS_ACTIVIDAD = 31;
+
 export type Panel = { titulo: string; texto: string; ref: string; foto: Foto };
 
 /** El título grande de la web y el texto debajo. "destaca" es la parte dorada. */
@@ -69,5 +85,7 @@ export type Contenido = {
   reuniones: Reunion[];
   ministerios: Ministerio[];
   familia: { grande: Foto; pequena: Foto };
+  /** Sin este campo, o vacío, la sección no aparece. */
+  actividades?: Actividad[];
   fe: { foto: Foto; valores: string[]; credo: string[]; principios: string[] };
 };

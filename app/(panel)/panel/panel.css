@@ -442,3 +442,21 @@ html.sin-scroll{overflow:hidden}
 }
 
 @media(prefers-reduced-motion:reduce){.panel-app *,.panel-app *::before{animation:none!important;transition:none!important}}
+
+/* ---------- actividades: una fila por actividad, y debajo la que se edita ---------- */
+.act-lista{list-style:none;padding:0;border-top:1px solid var(--line)}
+.act-lista button{display:grid;grid-template-columns:48px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:2px 14px;align-items:center;width:100%;min-height:76px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.act-lista img{grid-row:span 2;width:48px;aspect-ratio:3/4;object-fit:cover;border-radius:4px;background:var(--plaster)}
+.act-nombre{align-self:end;font-weight:600;font-size:16px;letter-spacing:-.015em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act-cuando{grid-column:2;align-self:start;color:var(--soft);font-size:14px}
+.act-estado{grid-column:3;grid-row:1/3;font-size:13px;font-weight:500;color:var(--goldink)}
+.act-lista button[aria-pressed=true]{background:linear-gradient(var(--ink),var(--ink)) 0 50%/3px 34px no-repeat;padding-left:14px}
+.act-lista button:hover:not([aria-pressed=true]) .act-nombre{text-decoration:underline;text-underline-offset:3px}
+.act-lista .terminada :is(img,.act-nombre,.act-cuando){opacity:.45}
+.act-lista .terminada .act-estado{color:var(--soft)}
+.act-detalle-panel{scroll-margin-top:120px}
+.act-detalle-panel:empty{display:none}
+.act-form{display:grid;gap:18px;padding-top:24px;border-top:1px solid var(--ink)}
+.act-form>.texto{justify-self:start}
+.marca{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;font-size:15px;cursor:pointer}
+.marca input{width:20px;height:20px;margin:0;accent-color:var(--blue)}

@@ -6,14 +6,15 @@ import { conHorario, DIAS } from '@/contenido/horario';
 import { MAX_SUBTITULO, MAX_TITULO, portadaDe } from '@/contenido/portada';
 import { esVideo, type Contenido, type TextoPortada } from '@/contenido/tipos';
 import type { Version } from '@/servidor/borrador';
+import { Actividades } from './Actividades';
 import { Cabeza } from './Cabeza';
 import { Campo } from './Campo';
 import { FrasesWeb } from './FrasesWeb';
 import { Hueco, HuecoFoto } from './Hueco';
 import { Ministerios } from './Ministerios';
 
-type Zona = 'muro' | 'frase' | 'paneles' | 'reuniones' | 'ministerios' | 'familia' | 'fe';
-const ZONAS: Record<Zona, string> = { muro: 'Portada', frase: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Pastores', fe: 'Nuestra fe' };
+type Zona = 'muro' | 'frase' | 'paneles' | 'reuniones' | 'actividades' | 'ministerios' | 'familia' | 'fe';
+const ZONAS: Record<Zona, string> = { muro: 'Portada', frase: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', actividades: 'Actividades', ministerios: 'Ministerios', familia: 'Pastores', fe: 'Nuestra fe' };
 const zonas = Object.keys(ZONAS) as Zona[];
 /** Dónde se ve cada parte, para que nadie tenga que adivinar qué está cambiando. */
 const DONDE: Record<Zona, string> = {
@@ -21,6 +22,7 @@ const DONDE: Record<Zona, string> = {
   frase: 'El texto grande que se ilumina debajo de la portada. Si hay varias, cada vez que alguien entra sale una distinta.',
   paneles: 'Los tres paneles: Llega como estás, No camines solo y Lleva esperanza.',
   reuniones: 'Cambian a la vez en la portada, en Reuniones, en el pie y en Google.',
+  actividades: 'Retiros, vigilias, campañas: lo que viene. Van entre «Aquí tienes familia» y «Dios puede usarte». Cuando no queda ninguna por delante, la sección no aparece.',
   ministerios: 'Las tarjetas de «Dios puede usarte» y lo que se ve al abrirlas.',
   familia: 'Las dos fotos de los pastores, en la parte «Aquí tienes familia» de la página de inicio.',
   fe: 'La foto que abre la página Nuestra fe. Los textos de la fe no se cambian desde aquí.',
@@ -28,7 +30,7 @@ const DONDE: Record<Zona, string> = {
 /** Compara sin importar el orden de los campos: la base de datos los reordena. */
 const huella = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 
-const parte = (c: Contenido, z: Zona) => (z === 'frase' ? [c.frase, c.frases] : z === 'muro' ? [c.muro, portadaDe(c)] : c[z]);
+const parte = (c: Contenido, z: Zona) => (z === 'frase' ? [c.frase, c.frases] : z === 'muro' ? [c.muro, portadaDe(c)] : z === 'actividades' ? c.actividades ?? [] : c[z]);
 
 type Props = { inicial: Contenido; revision: number; publicado: Contenido; ultima: Version | null; admin: boolean };
 type Estado = 'guardado' | 'pendiente' | 'guardando' | 'error';
@@ -137,6 +139,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
           {zona === 'frase' && <FrasesWeb c={c} cambiar={cambiar} />}
           {zona === 'paneles' && <Invitaciones c={c} cambiar={cambiar} />}
           {zona === 'reuniones' && <Reuniones c={c} cambiar={cambiar} />}
+          {zona === 'actividades' && <Actividades c={c} cambiar={cambiar} />}
           {zona === 'ministerios' && <Ministerios c={c} cambiar={cambiar} />}
           {zona === 'familia' && (
             <div className="rejilla pareja">
