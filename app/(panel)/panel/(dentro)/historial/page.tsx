@@ -1,5 +1,6 @@
 import { Cabeza, Vacio } from '@/components/panel/Cabeza';
 import { Copia } from '@/components/panel/Copia';
+import { BotonEnvio } from '@/components/panel/Espera';
 import { leerVersiones } from '@/servidor/borrador';
 import { exigirEquipo } from '@/servidor/sesion';
 import { recuperar } from '../../acciones';
@@ -29,7 +30,7 @@ export default async function Historial() {
                     <form action={recuperar}>
                       <input type="hidden" name="id" value={v.id} />
                       <p>Reemplaza el borrador actual. La web no cambia hasta que alguien publique.</p>
-                      <button className="boton fuerte">Sí, traerla</button>
+                      <BotonEnvio className="boton fuerte" espera="Trayéndola…">Sí, traerla</BotonEnvio>
                     </form>
                   </details>
                 )}

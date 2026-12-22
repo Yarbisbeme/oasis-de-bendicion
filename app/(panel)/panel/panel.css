@@ -114,11 +114,35 @@ body{margin:0;background:#f2f1ed}
 .vacio p{max-width:52ch}
 .cargando{display:grid;gap:20px}
 .esqueleto{display:block;border-radius:var(--r);background:linear-gradient(90deg,var(--plaster),#ecebe6,var(--plaster)) 0 0/200% 100%;animation:brillo 1.4s linear infinite}
-.esqueleto.t{width:min(300px,60%);height:48px}
-.esqueleto.l{width:100%;height:2px;border-radius:0}
-.esqueleto.c{height:44px;flex:1}
-.esqueleto.g{height:340px}
-.esqueleto-fila{display:flex;gap:10px}
+.esqueleto.frase{width:min(420px,80%);height:20px}
+.esqueleto.renglon{height:18px}
+.esqueleto.foto{aspect-ratio:3/4}
+.esqueleto.fila{height:52px}
+.esqueleto.franja{height:120px}
+.esqueleto.grafica{height:300px}
+.esq-editor{display:grid;gap:24px}
+.esq-indice{display:flex;gap:18px;overflow:hidden}.esq-indice .renglon{flex:none;width:84px}
+.esq-fotos{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.esq-lista{display:grid;gap:12px}
+.esq-cifras{display:grid;gap:14px}
+@media(min-width:900px){
+  .esq-editor{grid-template-columns:220px 1fr;gap:56px}
+  .esq-indice{flex-direction:column;gap:28px}.esq-indice .renglon{width:60%}
+  .esq-fotos{grid-template-columns:repeat(4,1fr)}
+  .esq-cifras{grid-template-columns:repeat(3,1fr)}
+}
+/* algo está en marcha: el botón gira y no se apaga, para que se note que responde */
+.panel-app button[aria-busy=true]{opacity:1;cursor:progress}
+.panel-app button[aria-busy=true]::before{content:"";display:inline-block;flex:none;width:14px;height:14px;margin-right:7px;vertical-align:-2px;border:2px solid;border-right-color:transparent;border-radius:50%;animation:gira .7s linear infinite}
+.panel-app .boton[aria-busy=true]::before{margin-right:0}
+.panel-app a:has(>.llegando){position:relative}
+.llegando{position:absolute;left:0;right:0;bottom:-2px;height:2px;pointer-events:none;opacity:0;background:linear-gradient(90deg,transparent,var(--sky),transparent) 0 0/200% 100%}
+.llegando.si{opacity:1;animation:brillo 1s linear .1s infinite}
+.panel-app a:has(>.llegando.si){opacity:1;color:var(--ink)}
+.yo a:has(>.llegando.si){color:inherit}
+.hoja .bento{transition:opacity .2s}
+.hoja:has(.pestanas .llegando.si) .bento{opacity:.45}
+@keyframes gira{to{transform:rotate(1turn)}}
 @keyframes brillo{to{background-position:-200% 0}}
 @keyframes latido{50%{opacity:.3}}
 
@@ -237,7 +261,7 @@ body{margin:0;background:#f2f1ed}
 .cierre.mal .estado{color:#ffb4a8;font-weight:500}.cierre.mal .estado>i{background:#ff8a78}
 .estado button{padding:4px 0;border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .cierre .boton{min-height:42px;flex:1}
-.cierre .boton.claro{padding:0 14px}
+.cierre .boton.claro{padding:0 14px;min-width:150px}
 .cierre .largo,.estado small{display:none}
 .cierre-in{flex-wrap:wrap}
 .cierre .estado{flex:1 0 100%;padding-top:2px}
@@ -365,4 +389,4 @@ body{margin:0;background:#f2f1ed}
   .medida:nth-last-child(-n+2){grid-column:span 6}
 }
 
-@media(prefers-reduced-motion:reduce){.panel-app *{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.panel-app *,.panel-app *::before{animation:none!important;transition:none!important}}

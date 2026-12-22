@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { Cabeza, Vacio } from '@/components/panel/Cabeza';
+import { Llegando } from '@/components/panel/Espera';
 import { fechaLarga, leerMetricas, RANGOS, type Barra, type Rango } from '@/servidor/metricas';
 import { exigirEquipo } from '@/servidor/sesion';
 
@@ -65,7 +66,7 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
   const m = await leerMetricas(rango);
   const periodos = (
     <nav className="pestanas" aria-label="Período">
-      {Object.entries(RANGOS).map(([k, texto]) => <Link key={k} href={`/panel/metricas?dias=${k}`} scroll={false} aria-current={k === rango ? 'page' : undefined}>{texto}</Link>)}
+      {Object.entries(RANGOS).map(([k, texto]) => <Link key={k} href={`/panel/metricas?dias=${k}`} scroll={false} aria-current={k === rango ? 'page' : undefined}>{texto}<Llegando /></Link>)}
     </nav>
   );
   if (!m) return <><Cabeza titulo="Métricas" /><Vacio titulo="Las métricas no están instaladas" texto="Falta crear la tabla de visitas en la base de datos. Las instrucciones están en el README del proyecto." /></>;
