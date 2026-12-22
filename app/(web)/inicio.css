@@ -30,6 +30,14 @@
 }
 @media(prefers-reduced-motion:reduce){.hero *,.wall{animation:none!important}}
 
+/* una palabra para ti: el versículo o la frase que cambia el equipo, o la reserva */
+.palabra{padding:clamp(44px,5vw,76px) max(4vw,16px);background:var(--plaster)}
+.palabra .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px clamp(24px,4vw,64px);align-items:start}
+.palabra h2{font-size:clamp(24px,2.1vw,32px);font-weight:600;line-height:1.1;letter-spacing:-.035em}
+.palabra figure{margin:0;display:grid;gap:16px}
+.palabra blockquote{margin:0;font-size:clamp(28px,3.3vw,52px);line-height:1.18;text-wrap:balance}
+@media(max-width:760px){.palabra .wrap{grid-template-columns:1fr}}
+
 /* 3 · reuniones en filas */
 .rows-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:24px;margin-bottom:clamp(36px,5vw,64px)}
 .salmo{margin:0;max-width:24ch;font:italic 400 clamp(24px,2.3vw,34px)/1.25 var(--serif);text-wrap:balance}

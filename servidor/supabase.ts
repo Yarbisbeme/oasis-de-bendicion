@@ -21,7 +21,7 @@ export async function clienteSesion() {
   });
 }
 
-/** Salta los permisos. Solo sirve para contar visitas y, después de comprobar que lo pide un administrador, para crear cuentas, cambiar claves y listar los archivos de la copia. */
+/** Salta los permisos. Solo sirve para contar visitas, hacer el cambio automático de la semana y, después de comprobar que lo pide un administrador, para crear cuentas, cambiar claves y listar los archivos de la copia. */
 export function clienteServidor() {
   const clave = process.env.SUPABASE_SECRET_KEY;
   if (!clave) return null;

@@ -15,6 +15,9 @@ export const esVideo = (m: Medio): m is Video => 'video' in m;
 
 export type Cita = { texto: string; ref: string };
 
+/** Un versículo, o una frase sin cita. */
+export type Frase = { texto: string; ref?: string };
+
 export type Reunion = {
   dia: string;
   /** 0 = domingo. */
@@ -46,6 +49,8 @@ export type Panel = { titulo: string; texto: string; ref: string; foto: Foto };
 export type Contenido = {
   /** Tres columnas; en celular se ven las dos primeras. */
   muro: Medio[][];
+  /** Una palabra para ti, debajo de la portada. Sin ella, ese espacio no aparece. */
+  frase?: Frase;
   paneles: Panel[];
   reuniones: Reunion[];
   ministerios: Ministerio[];

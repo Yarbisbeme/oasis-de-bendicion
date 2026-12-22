@@ -9,12 +9,13 @@ import { Hueco, HuecoFoto } from './Hueco';
 import { Cabeza } from './Cabeza';
 import { Icono } from './Iconos';
 
-type Zona = 'muro' | 'paneles' | 'reuniones' | 'ministerios' | 'familia' | 'fe';
-const ZONAS: Record<Zona, string> = { muro: 'Portada', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
+type Zona = 'muro' | 'frase' | 'paneles' | 'reuniones' | 'ministerios' | 'familia' | 'fe';
+const ZONAS: Record<Zona, string> = { muro: 'Portada', frase: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
 const zonas = Object.keys(ZONAS) as Zona[];
 /** Dónde se ve cada parte, para que nadie tenga que adivinar qué está cambiando. */
 const DONDE: Record<Zona, string> = {
   muro: 'Las fotos que se mueven detrás de «Nadie está demasiado lejos».',
+  frase: 'Un versículo o una frase corta debajo de la portada, con el título «Una palabra para ti».',
   paneles: 'Los tres paneles: Llega como estás, No camines solo y Lleva esperanza.',
   reuniones: 'Los días y las horas de los cultos.',
   ministerios: 'Las tarjetas de «Dios puede usarte» y lo que se ve al abrirlas.',
@@ -99,7 +100,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
 
   return (
     <>
-      <Cabeza titulo="Contenido" meta={fecha ? <>Última publicación: {fecha}, por {ultima!.autor}</> : 'Todavía no se ha publicado desde el panel'} />
+      <Cabeza titulo="Contenido" meta={fecha ? <>Última publicación: {fecha}, {ultima!.automatica ? 'automática, con la reserva' : `por ${ultima!.autor}`}</> : 'Todavía no se ha publicado desde el panel'} />
       <div className="editor">
         <div className="indice" role="tablist" aria-label="Partes de la web" aria-orientation="vertical">
           {zonas.map((z, i) => (
@@ -116,6 +117,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
             <p>{DONDE[zona]}</p>
           </header>
           {zona === 'muro' && <Muro c={c} cambiar={cambiar} />}
+          {zona === 'frase' && <FraseWeb c={c} cambiar={cambiar} />}
           {zona === 'paneles' && <Invitaciones c={c} cambiar={cambiar} />}
           {zona === 'reuniones' && <Reuniones c={c} cambiar={cambiar} />}
           {zona === 'ministerios' && <Ministerios c={c} cambiar={cambiar} />}
@@ -181,6 +183,23 @@ function Muro({ c, cambiar }: Parte) {
         ))}
       </div>
     </>
+  );
+}
+
+function FraseWeb({ c, cambiar }: Parte) {
+  const f = c.frase;
+  if (!f) return (
+    <div className="sub-vacio">
+      <p className="nota">Ahora ese espacio no aparece en la web.</p>
+      <button type="button" className="boton" onClick={() => cambiar((x) => { x.frase = { texto: 'Jehová es mi pastor; nada me faltará.', ref: 'Salmo 23:1' }; })}>Agregar una frase</button>
+    </div>
+  );
+  return (
+    <div className="frase-campos">
+      <Campo texto="Frase o versículo" valor={f.texto} max={180} largo cambiar={(v) => cambiar((x) => { x.frase = { ...f, texto: v }; })} />
+      <Campo texto="Cita bíblica" ayuda="Opcional, si no es un versículo." valor={f.ref ?? ''} max={40} cambiar={(v) => cambiar((x) => { x.frase = v ? { texto: f.texto, ref: v } : { texto: f.texto }; })} />
+      <button type="button" className="texto peligro" onClick={() => cambiar((x) => { delete x.frase; })}>Quitar de la web</button>
+    </div>
   );
 }
 

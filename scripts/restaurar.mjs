@@ -34,6 +34,8 @@ for (const { nombre, peso } of copia.archivos) {
 }
 for (let i = 0; i < copia.visitas.length; i += 500) bien(await db.from('visitas').upsert(copia.visitas.slice(i, i + 500)));
 bien(await db.from('borrador').update({ contenido: copia.borrador }).eq('id', 1));
+// si un intento anterior quedó a medias, no se repite
+if (copia.reserva?.length && !bien(await db.from('reserva').select('id').limit(1)).length) bien(await db.from('reserva').insert(copia.reserva));
 // al final: así, si algo falla antes, se puede volver a intentar
 if (copia.versiones.length) bien(await db.from('versiones').insert(copia.versiones));
 console.log(`Listo: ${copia.versiones.length} publicaciones, ${n} archivos y ${copia.visitas.length} sumas de visitas. La web puede tardar hasta una hora en mostrarlo.`);

@@ -6,9 +6,9 @@ import { refresh, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { ETIQUETA } from '@/contenido';
-import { esquemaContenido, primerError } from '@/contenido/esquema';
+import { esquemaContenido, esquemaFoto, esquemaFrase, primerError } from '@/contenido/esquema';
 import { conHorario } from '@/contenido/horario';
-import type { Contenido } from '@/contenido/tipos';
+import type { Contenido, Foto, Frase } from '@/contenido/tipos';
 import { conPermiso, quienEs } from '@/servidor/sesion';
 import { clienteServidor, clienteSesion, configurado } from '@/servidor/supabase';
 
@@ -125,6 +125,46 @@ export async function prepararSubida(extensiones: (keyof typeof TIPOS)[]): Promi
     return error ? null : { destino: data.signedUrl, publica: almacen.getPublicUrl(nombre).data.publicUrl };
   }));
   return archivos.every((a) => a !== null) ? { ok: true, archivos } : fallo('El almacén no respondió. Inténtalo otra vez.');
+}
+
+/* ---------- reserva ---------- */
+
+/** Lo que agrega un administrador queda aprobado; lo de un editor espera su visto bueno. */
+export async function agregarPieza(pieza: { tipo: 'foto'; datos: Foto } | { tipo: 'frase'; datos: Frase }): Promise<Hecho> {
+  const yo = await conPermiso('editor');
+  if (!yo) return fallo(SIN_SESION);
+  const leido = z.discriminatedUnion('tipo', [
+    z.strictObject({ tipo: z.literal('foto'), datos: esquemaFoto }), z.strictObject({ tipo: z.literal('frase'), datos: esquemaFrase }),
+  ]).safeParse(pieza);
+  if (!leido.success) return fallo(leido.error.issues[0].message);
+  const { error } = await (await clienteSesion()).from('reserva').insert({ ...leido.data, aprobado: yo.rol === 'admin' });
+  if (error) return fallo('No se pudo agregar a la reserva.');
+  refresh();
+  return { ok: true };
+}
+
+export async function aprobarPieza(id: number): Promise<Hecho> {
+  if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede aprobar.');
+  const { data, error } = await (await clienteSesion()).from('reserva').update({ aprobado: true }).eq('id', z.number().int().parse(id)).select('id');
+  if (error || !data.length) return fallo('No se pudo aprobar.');
+  refresh();
+  return { ok: true };
+}
+
+export async function quitarPieza(id: number): Promise<Hecho> {
+  if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
+  const { data, error } = await (await clienteSesion()).from('reserva').delete().eq('id', z.number().int().parse(id)).select('id');
+  if (error || !data.length) return fallo('No se pudo quitar. Lo aprobado solo lo quita un administrador.');
+  refresh();
+  return { ok: true };
+}
+
+export async function encenderAutomatico(activo: boolean): Promise<Hecho> {
+  if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede cambiar esto.');
+  const { data, error } = await (await clienteSesion()).from('automatico').update({ activo: z.boolean().parse(activo) }).eq('id', 1).select('id');
+  if (error || !data.length) return fallo('No se pudo guardar el cambio.');
+  refresh();
+  return { ok: true };
 }
 
 /* ---------- equipo ---------- */

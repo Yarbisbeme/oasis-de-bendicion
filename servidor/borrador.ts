@@ -20,12 +20,15 @@ export async function leerBorrador(): Promise<Borrador | null> {
   };
 }
 
-export type Version = { id: number; revision: number; publicado: string; autor: string };
+export type Version = { id: number; revision: number; publicado: string; autor: string; automatica: boolean };
 
 export async function leerVersiones(): Promise<Version[]> {
   if (!(await conPermiso('editor'))) return [];
   const supabase = await clienteSesion();
-  const { data, error } = await supabase.from('versiones').select('id, revision, publicado, perfiles(nombre)').order('id', { ascending: false }).limit(20);
-  if (error) throw new Error('No se pudo leer el historial.');
-  return data.map((v) => ({ id: v.id, revision: v.revision, publicado: v.publicado, autor: (v.perfiles as unknown as { nombre: string } | null)?.nombre ?? 'Alguien del equipo' }));
+  const pedir = (campos: string) => supabase.from('versiones').select(campos).order('id', { ascending: false }).limit(20).overrideTypes<{ id: number; revision: number; publicado: string; automatica?: boolean; perfiles: { nombre: string } | null }[], { merge: false }>();
+  let { data, error } = await pedir('id, revision, publicado, automatica, perfiles(nombre)');
+  // la base todavía no tiene la reserva instalada
+  if (error?.code === '42703') ({ data, error } = await pedir('id, revision, publicado, perfiles(nombre)'));
+  if (error || !data) throw new Error('No se pudo leer el historial.');
+  return data.map((v) => ({ id: v.id, revision: v.revision, publicado: v.publicado, automatica: !!v.automatica, autor: v.automatica ? 'Automático' : v.perfiles?.nombre ?? 'Alguien del equipo' }));
 }

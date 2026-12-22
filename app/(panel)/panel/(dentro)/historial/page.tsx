@@ -22,7 +22,7 @@ export default async function Historial() {
             return (
               <li key={v.id} className={i === 0 ? 'actual' : undefined}>
                 <time dateTime={v.publicado}>{dia.format(f)}</time>
-                <span className="quien">{hora.format(f)} · {v.autor}</span>
+                <span className="quien">{hora.format(f)} · {v.automatica ? 'Automático, con la reserva' : v.autor}</span>
                 {i === 0 ? <span className="en-web">En la web</span> : (
                   <details className="confirma">
                     <summary>Traer al borrador</summary>
