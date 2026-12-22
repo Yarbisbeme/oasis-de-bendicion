@@ -2,7 +2,6 @@
 
 import { useId, useRef, useState } from 'react';
 import { esVideo, type Foto, type Medio } from '@/contenido/tipos';
-import { Icono } from './Iconos';
 import { Recortador } from './Recortador';
 import { abrirFoto, subirFoto, subirVideo, type Corte } from './subir';
 
@@ -51,7 +50,7 @@ export function Hueco({ medio, cambiar, video, etiqueta, sinAlt }: Props) {
         {medio && (esVideo(medio)
           ? <video key={medio.video} src={medio.video} poster={medio.poster} muted loop playsInline preload="none" onPointerEnter={(e) => { e.currentTarget.play().catch(() => {}); }} onPointerLeave={(e) => e.currentTarget.pause()} />
           : <img src={medio.src} srcSet={medio.srcSet} sizes="200px" alt="" loading="lazy" />)}
-        <span className="orden">{subiendo ? `Subiendo ${Math.round(avance * 100)} %` : medio ? <><Icono nombre="foto" />Cambiar</> : <><Icono nombre="mas" />Agregar</>}</span>
+        {(subiendo || !medio) && <span className="orden">{subiendo ? `Subiendo ${Math.round(avance * 100)} %` : '+ Agregar'}</span>}
         {medio && esVideo(medio) && <span className="es-video">Video</span>}
         {subiendo && <span className="progreso" style={{ width: `${avance * 100}%` }} />}
       </button>

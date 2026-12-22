@@ -4,9 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useActionState, useState, useTransition } from 'react';
 import { agregarPersona, cambiarPersona, nuevaClave } from '@/app/(panel)/panel/acciones';
 import { Cabeza } from './Cabeza';
-import { Icono } from './Iconos';
 
-const iniciales = (nombre: string) => nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
 
 type Fila = { id: string; nombre: string; correo: string; rol: string; activo: boolean };
 
@@ -16,7 +14,7 @@ function ClaveUnaVez({ clave, para }: { clave: string; para: string }) {
     <div className="clave-nueva" role="status">
       <p><b>Clave temporal de {para}.</b> Envíasela en privado: no se vuelve a mostrar, y tendrá que cambiarla al entrar.</p>
       <code>{clave}</code>
-      <button type="button" className="boton" onClick={() => navigator.clipboard.writeText(clave).then(() => setCopiada(true), () => {})}>{copiada ? <><Icono nombre="bien" />Copiada</> : 'Copiar'}</button>
+      <button type="button" className="boton" onClick={() => navigator.clipboard.writeText(clave).then(() => setCopiada(true), () => {})}>{copiada ? 'Copiada' : 'Copiar'}</button>
     </div>
   );
 }
@@ -34,19 +32,18 @@ export function Equipo({ personas, yo }: { personas: Fila[]; yo: string }) {
   });
   return (
     <>
-      <Cabeza titulo="Equipo" meta="Un editor prepara los cambios. Un administrador también los publica y maneja las cuentas." />
+      <Cabeza titulo="Equipo" meta="Los editores preparan cambios. Los administradores también publican y manejan las cuentas." />
       <p className="error" role="alert">{error}</p>
       {clave && <ClaveUnaVez {...clave} />}
       <ul className="personas">
         {personas.map((p) => (
           <li key={p.id} className={p.activo ? 'persona' : 'persona apagada'}>
-            <span className="avatar" aria-hidden="true">{iniciales(p.nombre)}</span>
             <div className="persona-dato">
               <b>{p.nombre}</b>
               <span>{p.correo}</span>
               {!p.activo && <span className="sin">Sin acceso</span>}
             </div>
-            {p.id === yo ? <span className="persona-rol">Administrador, tú</span> : (
+            {p.id === yo ? <span className="persona-rol">Administrador (tú)</span> : (
               <div className="persona-acciones">
                 <select aria-label={`Permiso de ${p.nombre}`} value={p.rol} disabled={ocupado} onChange={(e) => cambiar(p.id, { rol: e.target.value as 'admin' | 'editor' })}>
                   <option value="editor">Editor</option><option value="admin">Administrador</option>

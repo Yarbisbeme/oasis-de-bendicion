@@ -12,7 +12,7 @@ export default async function Historial() {
   const versiones = await leerVersiones();
   return (
     <>
-      <Cabeza titulo="Historial" meta="Cada publicación queda guardada. Trae una anterior al borrador, revísala y publícala." />
+      <Cabeza titulo="Historial" meta="Las últimas 20 publicaciones. Puedes traer una anterior al borrador." />
       {versiones.length === 0 ? (
         <Vacio titulo="Todavía no hay publicaciones" texto="Cuando alguien publique desde Contenido, cada versión aparecerá aquí con su fecha y quién la publicó." />
       ) : (

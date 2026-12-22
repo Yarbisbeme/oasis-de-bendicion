@@ -7,17 +7,16 @@ import { esVideo, type Contenido, type Foto, type Ministerio } from '@/contenido
 import type { Version } from '@/servidor/borrador';
 import { Hueco, HuecoFoto } from './Hueco';
 import { Cabeza } from './Cabeza';
-import { Icono } from './Iconos';
 
 type Zona = 'muro' | 'frase' | 'paneles' | 'reuniones' | 'ministerios' | 'familia' | 'fe';
 const ZONAS: Record<Zona, string> = { muro: 'Portada', frase: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
 const zonas = Object.keys(ZONAS) as Zona[];
 /** Dónde se ve cada parte, para que nadie tenga que adivinar qué está cambiando. */
 const DONDE: Record<Zona, string> = {
-  muro: 'Las fotos que se mueven detrás de «Nadie está demasiado lejos».',
+  muro: 'Las fotos detrás del título. Toca una para cambiarla. En el celular se ven las dos primeras columnas, y cabe un video.',
   frase: 'Un versículo o una frase corta debajo de la portada, con el título «Una palabra para ti».',
   paneles: 'Los tres paneles: Llega como estás, No camines solo y Lleva esperanza.',
-  reuniones: 'Los días y las horas de los cultos.',
+  reuniones: 'Cambian a la vez en la portada, en Reuniones, en el pie y en Google.',
   ministerios: 'Las tarjetas de «Dios puede usarte» y lo que se ve al abrirlas.',
   familia: 'Las dos fotos de «Aquí tienes familia».',
   fe: 'La foto que abre la página Nuestra fe. Los textos de la fe no se cambian desde aquí.',
@@ -80,7 +79,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
   }, [guardarYa]);
 
   const cambiadas = zonas.filter((z) => huella(c[z]) !== huella(enWeb[z]));
-  const textoEstado = { guardado: cambiadas.length ? 'Borrador guardado' : 'Igual que la web', pendiente: 'Guardando…', guardando: 'Guardando…', error: 'Sin guardar' }[estado];
+  const textoEstado = { guardado: cambiadas.length ? 'Borrador guardado, sin publicar' : 'Igual que la web', pendiente: 'Guardando…', guardando: 'Guardando…', error: 'Sin guardar' }[estado];
 
   async function alPublicar() {
     setPublicando(true);
@@ -96,16 +95,15 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
   }
 
   const tono = error || estado === 'error' ? 'mal' : aviso ? 'bien' : estado === 'guardado' ? (cambiadas.length ? 'listo' : 'igual') : 'activo';
-  const fecha = ultima && new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date(ultima.publicado));
+  const fecha = ultima && new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'short', timeZone: 'America/Santo_Domingo' }).format(new Date(ultima.publicado));
 
   return (
     <>
-      <Cabeza titulo="Contenido" meta={fecha ? <>Última publicación: {fecha}, {ultima!.automatica ? 'automática, con la reserva' : `por ${ultima!.autor}`}</> : 'Todavía no se ha publicado desde el panel'} />
+      <Cabeza titulo="Contenido" />
       <div className="editor">
         <div className="indice" role="tablist" aria-label="Partes de la web" aria-orientation="vertical">
-          {zonas.map((z, i) => (
+          {zonas.map((z) => (
             <button key={z} type="button" role="tab" id={`z-${z}`} aria-selected={zona === z} aria-controls="zona" onClick={() => setZona(z)}>
-              <span className="num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <span className="nombre">{ZONAS[z]}</span>
               {cambiadas.includes(z) && <span className="cambio"><span className="oculto">, con cambios sin publicar</span></span>}
             </button>
@@ -113,7 +111,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
         </div>
         <section id="zona" className="zona" role="tabpanel" aria-labelledby={`z-${zona}`} key={zona}>
           <header className="zona-cabeza">
-            <h2>{ZONAS[zona]}</h2>
+            <h2 className="oculto">{ZONAS[zona]}</h2>
             <p>{DONDE[zona]}</p>
           </header>
           {zona === 'muro' && <Muro c={c} cambiar={cambiar} />}
@@ -133,12 +131,12 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
 
       <div className={`cierre ${tono}`}>
         <div className="cierre-in">
-          <p className="estado" role="status"><i aria-hidden="true" /><span>{error || aviso || textoEstado}</span>
+          <p className="estado" role="status"><i aria-hidden="true" /><span>{error || aviso || textoEstado}{!error && !aviso && estado === 'guardado' && !cambiadas.length && fecha && <small> · publicada el {fecha}{ultima!.automatica ? ', sola' : `, por ${ultima!.autor.split(' ')[0]}`}</small>}</span>
             {cerrado.current && <button type="button" onClick={() => { sucio.current = false; location.reload(); }}>Cargar lo último</button>}
             {estado === 'error' && !cerrado.current && <button type="button" onClick={() => guardarYa()}>Reintentar</button>}
           </p>
           <form ref={vista} method="post" action="/panel/vista">
-            <button type="button" className="boton claro" aria-label="Ver cómo queda en la web" onClick={async () => { if (await guardarYa()) vista.current?.submit(); }}><Icono nombre="ojo" /><span className="largo">Ver cómo queda</span><span className="corto">Ver</span></button>
+            <button type="button" className="boton claro" aria-label="Ver cómo queda en la web" onClick={async () => { if (await guardarYa()) vista.current?.submit(); }}><span className="largo">Ver cómo queda</span><span className="corto">Vista previa</span></button>
           </form>
           {admin && <button type="button" className="boton fuerte" disabled={!cambiadas.length || estado === 'error'} onClick={() => confirmar.current?.showModal()}>Publicar</button>}
         </div>
@@ -171,7 +169,6 @@ function Muro({ c, cambiar }: Parte) {
   const conVideo = c.muro.flat().filter(esVideo).length;
   return (
     <>
-      <p className="nota">En el celular solo se ven las dos primeras columnas. Cabe un video.</p>
       <div className="muro">
         {c.muro.map((columna, i) => (
           <div key={i}>
@@ -220,7 +217,6 @@ function Reuniones({ c, cambiar }: Parte) {
   const usados = c.reuniones.map((r) => r.diaSemana), libre = DIAS.findIndex((_, d) => !usados.includes(d));
   return (
     <>
-      <p className="nota">Cambia a la vez en la portada, en Reuniones, en el pie de página y en lo que lee Google.</p>
       {c.reuniones.map((r, i) => (
         <section className="bloque con-foto" key={i}>
           <Hueco etiqueta={`foto del ${r.dia.toLowerCase()}`} sinAlt medio={{ src: r.foto, alt: '', ancho: 3, alto: 4 }} cambiar={(m) => { if (!esVideo(m)) cambiar((x) => { x.reuniones[i].foto = m.src; }); }} />
@@ -281,7 +277,7 @@ function Ministerios({ c, cambiar }: Parte) {
       </div>
       <div className="sub">
         <h3>Fotos y videos</h3>
-        <p className="nota">Hasta cinco. La primera es la portada de la tarjeta y tiene que ser una foto.</p>
+        <p className="nota">Hasta cinco. La primera es la portada y tiene que ser una foto.</p>
       </div>
       <div className="rejilla">
         {m.medios.map((medio, j) => (

@@ -10,9 +10,9 @@ export default async function Clave() {
   const primera = yo.debeCambiarClave;
   return (
     <Puerta
-      titulo={primera ? `Hola, ${yo.nombre.split(' ')[0]}` : 'Mi clave'}
+      titulo={primera ? `Hola, ${yo.nombre.split(' ')[0]}` : 'Cambiar mi clave'}
       intro={primera ? 'Antes de empezar, cambia la clave que te dieron por una que solo tú conozcas.' : 'Al cambiarla se cierra tu sesión en los demás aparatos.'}
-      pie={primera ? <form action={salir}><button className="volver">Salir</button></form> : <a className="volver" href="/panel">← Volver al panel</a>}
+      salida={primera ? <form action={salir}><button className="volver">Salir</button></form> : <a className="volver" href="/panel">Volver al panel</a>}
     >
       <FormClave />
     </Puerta>
