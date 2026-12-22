@@ -79,6 +79,9 @@ export async function guardar(contenido: Contenido, revision: number): Promise<H
   const leido = esquemaContenido.safeParse(contenido);
   if (!leido.success) return fallo(primerError(leido.error, contenido));
   const limpio = { ...leido.data, reuniones: leido.data.reuniones.map(conHorario).sort((a, b) => a.diaSemana - b.diaSemana) };
+  // un solo día no lleva fecha de fin; sin ninguna, el campo no se guarda
+  if (limpio.actividades?.length) limpio.actividades = limpio.actividades.map(({ fin, ...a }) => (fin && fin !== a.inicio ? { ...a, fin } : a));
+  else delete limpio.actividades;
   return guardarBorrador(limpio, z.number().int().parse(revision));
 }
 

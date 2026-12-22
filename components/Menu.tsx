@@ -1,10 +1,12 @@
 import type { Textos } from '@/contenido/textos';
 
-export function Menu({ t, enInicio = false }: { t: Textos; enInicio?: boolean }) {
+/** «Actividades» sale solo cuando hay alguna por delante. */
+export function Menu({ t, enInicio = false, actividades = false }: { t: Textos; enInicio?: boolean; actividades?: boolean }) {
   const raiz = enInicio ? '' : '/';
   const enlaces = [
     { texto: t.menuReuniones, href: `${raiz}#reuniones` },
     { texto: t.menuNosotros, href: `${raiz}#nosotros` },
+    ...(actividades ? [{ texto: t.menuActividades, href: `${raiz}#actividades` }] : []),
     { texto: t.menuMinisterios, href: `${raiz}#ministerios` },
     { texto: t.menuFe, href: '/fe', actual: !enInicio },
   ];

@@ -7,6 +7,7 @@ import { MAX_SUBTITULO, MAX_TITULO, portadaDe } from '@/contenido/portada';
 import { claves, nombreZona, TEXTOS, textosDe, zonas, type Zona } from '@/contenido/textos';
 import { esVideo, type Contenido, type TextoPortada } from '@/contenido/tipos';
 import type { Version } from '@/servidor/borrador';
+import { Actividades } from './Actividades';
 import { Cabeza } from './Cabeza';
 import { Campo } from './Campo';
 import { FrasesWeb } from './FrasesWeb';
@@ -24,6 +25,7 @@ function donde(c: Contenido, z: Zona) {
     reuniones: 'Los horarios cambian a la vez en la portada, en Reuniones, en el pie y en Google.',
     versiculo: 'El versículo que acompaña a la Biblia en 3D.',
     familia: `Las dos fotos de los pastores y lo que dice al lado, en la parte «${t.familiaTitulo}».`,
+    actividades: `Retiros, vigilias, campañas: lo que viene. Van entre «${t.familiaTitulo}» y «${t.ministeriosTitulo}». Cuando no queda ninguna por delante, la sección no aparece.`,
     ministerios: `Las tarjetas de «${t.ministeriosTitulo}» y lo que se ve al abrirlas.`,
     pasos: 'Los cuatro cuadros del final de la página de inicio.',
     fe: `La página «${t.feTitulo}»: la foto, los textos y las listas.`,
@@ -147,6 +149,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
           {zona === 'paneles' && <Invitaciones c={c} cambiar={cambiar} />}
           {(zona === 'reuniones' || zona === 'familia' || zona === 'ministerios') && <Textos c={c} cambiar={cambiar} zona={zona} />}
           {zona === 'reuniones' && <Reuniones c={c} cambiar={cambiar} />}
+          {zona === 'actividades' && <><Actividades c={c} cambiar={cambiar} /><Textos c={c} cambiar={cambiar} zona={zona} /></>}
           {zona === 'ministerios' && <Ministerios c={c} cambiar={cambiar} />}
           {zona === 'familia' && (
             <div className="rejilla pareja">

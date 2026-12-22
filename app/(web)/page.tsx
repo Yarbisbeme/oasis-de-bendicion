@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Actividades } from '@/components/Actividades';
 import { Efectos } from '@/components/Efectos';
 import { FotoWeb } from '@/components/FotoWeb';
 import { Menu } from '@/components/Menu';
@@ -12,6 +13,7 @@ import { Portada } from '@/components/Portada';
 import { leerContenido } from '@/contenido';
 import { NOMBRE, SITIO } from '@/contenido/iglesia';
 import { entreComillas, mapaDe, personas, renglonesDe, textosDe, type Textos } from '@/contenido/textos';
+import { vigentes } from '@/contenido/actividades';
 import { detalleHorario, resumenHorario } from '@/contenido/horario';
 import type { Reunion } from '@/contenido/tipos';
 import './inicio.css';
@@ -83,10 +85,11 @@ const flecha = <span className="arrow">↗</span>;
 export default async function Inicio() {
   const contenido = await leerContenido(), { muro, paneles, reuniones, ministerios, familia } = contenido;
   const t = textosDe(contenido), mapa = mapaDe(t), palabras = renglonesDe(t.marquesina);
+  const actividades = vigentes(contenido.actividades);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosBuscadores(reuniones, t)).replace(/</g, '\\u003c') }} />
-      <Menu t={t} enInicio />
+      <Menu t={t} enInicio actividades={actividades.length > 0} />
       <main>
         <Portada texto={portadaDe(contenido)} proxima={t.proxima} muro={muro} reuniones={reuniones} />
 
@@ -185,6 +188,8 @@ export default async function Inicio() {
             </div>
           </div>
         </section>
+
+        {actividades.length > 0 && <Actividades actividades={actividades} rotulo={t.actividadesRotulo} verso={t.actividadesVerso && entreComillas(t.actividadesVerso)} cita={t.actividadesRef} />}
 
         <Ministerios t={t} ministerios={ministerios} />
 

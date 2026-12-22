@@ -5,7 +5,7 @@ import type { Contenido } from './tipos';
 /** Las partes del panel, en el orden en que aparecen en la web, con su nombre de siempre. */
 export const ZONAS = {
   muro: 'Portada', frase: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', versiculo: 'Versículo', familia: 'Pastores',
-  ministerios: 'Ministerios', pasos: 'Primer paso', fe: 'Nuestra fe', menu: 'Menú y pie', google: 'Google',
+  actividades: 'Actividades', ministerios: 'Ministerios', pasos: 'Primer paso', fe: 'Nuestra fe', menu: 'Menú y pie', google: 'Google',
 } as const;
 export type Zona = keyof typeof ZONAS;
 export const zonas = Object.keys(ZONAS) as Zona[];
@@ -49,6 +49,10 @@ const DATOS = {
   familiaRef: { zona: 'familia', grupo: 'Textos', nombre: 'Cita bíblica', de: 'Salmo 133:1', max: 40, opcional: true },
   pastoresRotulo: { zona: 'familia', grupo: 'Textos', nombre: 'Encima de los nombres', de: 'Pastores', max: 30 },
 
+  actividadesRotulo: { zona: 'actividades', grupo: 'Textos de la sección', nombre: 'Encima del mes', de: 'Actividades', max: 30 },
+  actividadesVerso: { zona: 'actividades', grupo: 'Textos de la sección', nombre: 'Versículo', de: 'Todo tiene su tiempo, y todo lo que se quiere debajo del cielo tiene su hora.', max: 180, largo: true, opcional: true, ayuda: 'Se ve en computadora, junto al mes.' },
+  actividadesRef: { zona: 'actividades', grupo: 'Textos de la sección', nombre: 'Cita bíblica', de: 'Eclesiastés 3:1', max: 40, opcional: true },
+
   ministeriosTitulo: { zona: 'ministerios', grupo: 'Textos de la sección', nombre: 'Título', de: 'Dios puede usarte', max: 50 },
   verFotos: { zona: 'ministerios', grupo: 'Textos de la sección', nombre: 'En cada tarjeta', de: 'Ver fotos', max: 20 },
   ministeriosTexto: { zona: 'ministerios', grupo: 'Textos de la sección', nombre: 'Texto', de: '{cantidad} ministerios donde servir. Entra y conoce a los que ya lo hacen.', max: 180, largo: true, opcional: true, ayuda: 'Donde dice {cantidad} sale solo el número de ministerios.' },
@@ -85,6 +89,7 @@ const DATOS = {
 
   menuReuniones: { zona: 'menu', grupo: 'Menú', nombre: 'Lleva a Reuniones', de: 'Reuniones', max: 16 },
   menuNosotros: { zona: 'menu', grupo: 'Menú', nombre: 'Lleva a la frase', de: 'Nosotros', max: 16 },
+  menuActividades: { zona: 'menu', grupo: 'Menú', nombre: 'Lleva a Actividades', de: 'Actividades', max: 16, ayuda: 'Sale solo cuando hay actividades.' },
   menuMinisterios: { zona: 'menu', grupo: 'Menú', nombre: 'Lleva a Ministerios', de: 'Ministerios', max: 16 },
   menuFe: { zona: 'menu', grupo: 'Menú', nombre: 'Lleva a la página de la fe', de: 'Nuestra fe', max: 16 },
   menuVisita: { zona: 'menu', grupo: 'Menú', nombre: 'Botón', de: 'Visítanos', max: 14 },

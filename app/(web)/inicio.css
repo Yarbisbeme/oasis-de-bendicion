@@ -219,3 +219,67 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
 .step:nth-child(2):hover{color:var(--ink)}
 @media(max-width:1000px){.steps{grid-template-columns:1fr 1fr}.step:nth-child(2){border-right:0}.step:nth-child(-n+2){border-bottom:1px solid var(--line)}}
 @media(max-width:560px){.steps{grid-template-columns:1fr}.step{border-right:0;border-bottom:1px solid var(--line);min-height:240px}}
+
+/* actividades: un calendario que se recorre con un carrusel. El mes y la tira cambian con la actividad; las fechas solo están ahí */
+.actividades{background:var(--paper);color:var(--ink)}
+.actividades .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.act-cabeza{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:40px}
+.act-titulo{container-type:inline-size}
+.act-rotulo{margin:0 0 22px;font:500 15px/1 var(--title);color:var(--goldink)}
+/* una sola línea en un espacio de altura fija: si el mes es largo, la letra se achica */
+.act-titulo h2{--max:clamp(96px,13.6vw,196px);display:flex;align-items:flex-end;height:calc(var(--max)*.87);white-space:nowrap;font-size:min(var(--max),calc(100cqw/(var(--n)*.56)));line-height:.86;letter-spacing:-.06em;color:var(--blue)}
+.act-verso{max-width:24ch;font:italic 400 clamp(22px,2vw,28px)/1.25 var(--serif);text-wrap:balance}
+.act-verso span{display:block;margin-top:10px;font:500 15px var(--title);color:var(--goldink)}
+.act-dias{margin:clamp(28px,3.4vw,48px) 0 clamp(32px,3.9vw,56px);overflow:hidden;border-block:1px solid var(--line)}
+.act-dias ul{display:flex;gap:3px;margin:0;padding:0;list-style:none;transition:transform .7s var(--ease)}
+.act-dias li{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:60px;margin:6px 0;border-radius:8px;color:var(--soft);font-size:11px;font-weight:500;line-height:1}
+.act-dias b{font-size:15px;font-weight:500}
+.act-dias .actual{background:var(--blue);color:#fff}
+.act-dias .otra{background:var(--gold);color:var(--ink)}
+.act-dias :is(.actual,.otra) b{font-weight:700}
+.act-dias .mes{border-left:2px solid var(--blue)}
+.act-pista{position:relative;display:flex;gap:40px;margin:0;padding:0;list-style:none;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;user-select:none}
+.act-pista::-webkit-scrollbar{display:none}
+.act-pista>li{flex:none;width:100%;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:clamp(32px,6vw,80px);align-items:end;scroll-snap-align:start}
+.act-pista figure{margin:0;aspect-ratio:3/4;overflow:hidden;border-radius:var(--r);background:var(--plaster)}
+.act-pista img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}
+.act-txt{padding-bottom:8px}
+.act-detalle{margin:0 0 14px;font:500 18px/1.3 var(--title);color:var(--goldink)}
+.act-txt h3{font-size:clamp(44px,5.8vw,84px);font-weight:700;line-height:.9;letter-spacing:-.055em;text-wrap:balance}
+.act-desc{margin-top:24px;max-width:42ch;font-size:clamp(17px,1.5vw,21px);line-height:1.45;color:var(--soft)}
+.act-control{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-top:40px;padding-top:22px;border-top:1px solid var(--line)}
+.act-barras{display:flex;gap:6px}
+.act-barras button{width:56px;height:24px;padding:10px 0;border:0;background:none;cursor:pointer}
+.act-barras i{display:block;height:4px;border-radius:2px;background:rgba(20,21,24,.18);transition:background .5s}
+.act-barras [aria-current] i{background:var(--blue)}
+.act-flechas{display:flex;gap:10px}
+.act-flechas button{display:grid;place-items:center;width:64px;height:44px;padding:0;border:1px solid rgba(20,21,24,.25);border-radius:4px;background:none;color:var(--blue);cursor:pointer;transition:border-color .2s,background .2s}
+.act-flechas button:hover:not(:disabled){border-color:var(--blue)}
+.act-flechas button:disabled{opacity:.35;cursor:default}
+/* celular: la siguiente asoma a la derecha; barritas centradas y flechas debajo */
+@media(max-width:759px){
+  .act-cabeza{display:block}
+  .act-rotulo{margin-bottom:18px;font-size:14px}
+  .act-verso{display:none}
+  .act-dias,.act-pista{margin-inline:calc(-1*max(4vw,16px))}
+  .act-dias{margin-top:22px;margin-bottom:28px}
+  .act-dias ul{padding-inline:max(4vw,16px)}
+  .act-dias li{flex:none;width:40px;height:52px}
+}
+@media(min-width:760px) and (max-width:1099px){.act-dias li{flex:none;width:40px}}
+@media(max-width:759px){
+  .act-pista{gap:12px;padding:0 74px 0 max(4vw,16px);scroll-padding-left:max(4vw,16px)}
+  .act-pista>li{width:min(calc(100vw - 90px),420px);display:block;transition:opacity .5s}
+  .act-pista>li:not(.on){opacity:.35}
+  .sola .act-pista{padding-right:max(4vw,16px)}
+  .sola .act-pista>li{width:100%}
+  .act-txt{padding:18px 0 0}
+  .act-detalle{margin-bottom:6px;font-size:15px}
+  .act-txt h3{font-size:28px;font-weight:600;line-height:1.05;letter-spacing:-.035em}
+  .act-desc{margin-top:8px;font-size:16px}
+  .act-control{flex-direction:column;gap:16px;margin-top:24px;padding-top:0;border:0}
+  .act-barras{width:200px;gap:5px}
+  .act-barras button{flex:1;width:auto}
+  .act-flechas button{width:56px}
+}
+@media(prefers-reduced-motion:reduce){.act-dias ul,.act-pista>li,.act-barras i{transition:none}}
