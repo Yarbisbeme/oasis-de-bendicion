@@ -68,7 +68,7 @@ export function Copia() {
     <section className="copia">
       <h2>Copia de seguridad</h2>
       <p className="nota">Los textos, los horarios, las visitas y todo lo subido desde el panel, en un solo archivo. Conviene hacerla una vez al mes.</p>
-      <button className="boton" onClick={descargar} disabled={parte !== null}>
+      <button className="boton" onClick={descargar} disabled={parte !== null} aria-busy={parte !== null}>
         {parte === null ? 'Descargar copia' : `Preparando, ${Math.round(parte * 100)} %`}
       </button>
       {parte !== null && <span className="barrita" aria-hidden="true"><i style={{ width: `${parte * 100}%` }} /></span>}

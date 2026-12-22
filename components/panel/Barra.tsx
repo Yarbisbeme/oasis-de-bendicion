@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { BotonEnvio, Llegando } from './Espera';
 
 /**
  * La misma barra de la web. En computadora: logo, secciones en texto, "Ver la web" y el menú de la persona.
@@ -28,6 +29,8 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
   }, [abierto]);
 
   const cerrar = () => setAbierto(false);
+  // al tocar otra sección el menú sigue abierto, con su aviso de carga, y se cierra cuando la página responde
+  const alTocar = (href: string) => () => { if (href === ruta) cerrar(); };
   return (
     <header className={abierto ? 'barra abierta' : 'barra'}>
       <Link href="/panel" className="barra-logo" onClick={cerrar}><img src="/img/w/logo-m.webp" width={190} height={180} alt="Oasis de Bendición, panel" /></Link>
@@ -35,13 +38,13 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
       <button type="button" className="barra-menu" aria-label="Menú" aria-expanded={abierto} aria-controls="barra-hoja" onClick={() => setAbierto(!abierto)} />
       <div className="barra-hoja" id="barra-hoja">
         <nav aria-label="Panel">
-          {secciones.map(([href, texto]) => <Link key={href} href={href} aria-current={ruta === href ? 'page' : undefined} onClick={cerrar}>{texto}</Link>)}
+          {secciones.map(([href, texto]) => <Link key={href} href={href} aria-current={ruta === href ? 'page' : undefined} onClick={alTocar(href)}>{texto}<Llegando /></Link>)}
         </nav>
         <div className="hoja-cuenta">
           <p><b>{nombre}</b> · {admin ? 'Administrador' : 'Editor'}</p>
           <a href="/" target="_blank" rel="noopener">Ver la web <span aria-hidden="true">↗</span></a>
-          <Link href="/panel/clave" onClick={cerrar}>Mi clave</Link>
-          <form action={salir}><button>Salir</button></form>
+          <Link href="/panel/clave" onClick={alTocar('/panel/clave')}>Mi clave<Llegando /></Link>
+          <form action={salir}><BotonEnvio espera="Saliendo…">Salir</BotonEnvio></form>
         </div>
       </div>
       <a className="barra-web" href="/" target="_blank" rel="noopener">Ver la web <span aria-hidden="true">↗</span></a>
@@ -49,8 +52,8 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
         <summary>{nombre.split(' ')[0]}</summary>
         <div>
           <p><b>{nombre}</b><span>{admin ? 'Administrador' : 'Editor'}</span></p>
-          <Link href="/panel/clave">Mi clave</Link>
-          <form action={salir}><button>Salir</button></form>
+          <Link href="/panel/clave">Mi clave<Llegando /></Link>
+          <form action={salir}><BotonEnvio espera="Saliendo…">Salir</BotonEnvio></form>
         </div>
       </details>
     </header>

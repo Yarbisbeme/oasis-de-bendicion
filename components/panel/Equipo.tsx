@@ -24,8 +24,14 @@ export function Equipo({ personas, yo }: { personas: Fila[]; yo: string }) {
   const [clave, setClave] = useState<{ clave: string; para: string } | null>(null);
   const [error, setError] = useState('');
   const [ocupado, empezar] = useTransition();
+  const [cual, setCual] = useState('');
+  const esperando = (id: string) => ocupado && cual === id;
   const router = useRouter();
-  const cambiar = (id: string, cambio: Parameters<typeof cambiarPersona>[1]) => empezar(async () => {
+  const hacer = (id: string, accion: () => Promise<void>) => {
+    setCual(id);
+    empezar(async () => { try { await accion(); } catch { setError('No hay conexión. Inténtalo otra vez.'); } });
+  };
+  const cambiar = (id: string, cambio: Parameters<typeof cambiarPersona>[1]) => hacer(id + Object.keys(cambio)[0], async () => {
     const r = await cambiarPersona(id, cambio);
     setError(r.ok ? '' : r.error);
     router.refresh();
@@ -45,15 +51,16 @@ export function Equipo({ personas, yo }: { personas: Fila[]; yo: string }) {
             </div>
             {p.id === yo ? <span className="persona-rol">Administrador (tú)</span> : (
               <div className="persona-acciones">
-                <select aria-label={`Permiso de ${p.nombre}`} value={p.rol} disabled={ocupado} onChange={(e) => cambiar(p.id, { rol: e.target.value as 'admin' | 'editor' })}>
+                <select aria-label={`Permiso de ${p.nombre}`} value={p.rol} disabled={ocupado} aria-busy={esperando(p.id + 'rol')} onChange={(e) => cambiar(p.id, { rol: e.target.value as 'admin' | 'editor' })}>
                   <option value="editor">Editor</option><option value="admin">Administrador</option>
                 </select>
-                <button type="button" className="texto" disabled={ocupado} onClick={() => empezar(async () => {
+                {esperando(p.id + 'rol') && <span className="nota" role="status">Cambiando…</span>}
+                <button type="button" className="texto" disabled={ocupado} aria-busy={esperando(p.id + 'clave')} onClick={() => hacer(p.id + 'clave', async () => {
                   const r = await nuevaClave(p.id);
                   setError(r.ok ? '' : r.error);
                   setClave(r.ok ? { clave: r.clave, para: p.nombre } : null);
-                })}>Clave nueva</button>
-                <button type="button" className={p.activo ? 'texto peligro' : 'texto'} disabled={ocupado} onClick={() => cambiar(p.id, { activo: !p.activo })}>{p.activo ? 'Quitar acceso' : 'Devolver acceso'}</button>
+                })}>{esperando(p.id + 'clave') ? 'Creando clave…' : 'Clave nueva'}</button>
+                <button type="button" className={p.activo ? 'texto peligro' : 'texto'} disabled={ocupado} aria-busy={esperando(p.id + 'activo')} onClick={() => cambiar(p.id, { activo: !p.activo })}>{esperando(p.id + 'activo') ? (p.activo ? 'Quitando…' : 'Devolviendo…') : p.activo ? 'Quitar acceso' : 'Devolver acceso'}</button>
               </div>
             )}
           </li>
@@ -67,7 +74,7 @@ export function Equipo({ personas, yo }: { personas: Fila[]; yo: string }) {
           <div className="campo"><label htmlFor="nombre">Nombre</label><input id="nombre" name="nombre" required minLength={2} maxLength={80} autoComplete="off" /></div>
           <div className="campo"><label htmlFor="correo">Correo</label><input id="correo" name="correo" type="email" required autoComplete="off" /></div>
           <div className="campo"><label htmlFor="rol">Permiso</label><select id="rol" name="rol" defaultValue="editor"><option value="editor">Editor</option><option value="admin">Administrador</option></select></div>
-          <button className="boton fuerte" disabled={espera}>{espera ? 'Creando…' : 'Crear cuenta'}</button>
+          <button className="boton fuerte" disabled={espera} aria-busy={espera}>{espera ? 'Creando…' : 'Crear cuenta'}</button>
         </form>
         <p className="error" role="alert">{estado?.error}</p>
       </section>

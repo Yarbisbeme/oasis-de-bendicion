@@ -41,6 +41,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
   const [enWeb, setEnWeb] = useState(publicado);
   const [aviso, setAviso] = useState('');
   const [publicando, setPublicando] = useState(false);
+  const [abriendo, setAbriendo] = useState(false);
   const actual = useRef(inicial), rev = useRef(revision), sucio = useRef(false), cerrado = useRef(false);
   const cola = useRef<Promise<boolean>>(Promise.resolve(true)), reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
   const confirmar = useRef<HTMLDialogElement>(null), vista = useRef<HTMLFormElement>(null);
@@ -83,6 +84,18 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
     return () => { removeEventListener('beforeunload', alSalir); if (sucio.current) guardarYa(); };
   }, [guardarYa]);
 
+  // el aviso dura hasta que llega la vista previa; se suelta si se vuelve atrás o la carga se detiene
+  useEffect(() => {
+    if (!abriendo) return;
+    const soltar = () => setAbriendo(false), reloj = setTimeout(soltar, 20000);
+    addEventListener('pageshow', soltar);
+    return () => { clearTimeout(reloj); removeEventListener('pageshow', soltar); };
+  }, [abriendo]);
+  async function verVista() {
+    setAbriendo(true);
+    if (await guardarYa()) vista.current?.submit(); else setAbriendo(false);
+  }
+
   const cambiadas = zonas.filter((z) => huella(parte(c, z)) !== huella(parte(enWeb, z)));
   const textoEstado = { guardado: cambiadas.length ? 'Borrador guardado, sin publicar' : 'Igual que la web', pendiente: 'Guardando…', guardando: 'Guardando…', error: 'Sin guardar' }[estado];
 
@@ -99,7 +112,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
     confirmar.current?.close();
   }
 
-  const tono = error || estado === 'error' ? 'mal' : aviso ? 'bien' : estado === 'guardado' ? (cambiadas.length ? 'listo' : 'igual') : 'activo';
+  const tono = error || estado === 'error' ? 'mal' : abriendo ? 'activo' : aviso ? 'bien' : estado === 'guardado' ? (cambiadas.length ? 'listo' : 'igual') : 'activo';
   const fecha = ultima && new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'short', timeZone: 'America/Santo_Domingo' }).format(new Date(ultima.publicado));
 
   return (
@@ -136,12 +149,12 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
 
       <div className={`cierre ${tono}`}>
         <div className="cierre-in">
-          <p className="estado" role="status"><i aria-hidden="true" /><span>{error || aviso || textoEstado}{!error && !aviso && estado === 'guardado' && !cambiadas.length && fecha && <small> · publicada el {fecha}{ultima!.automatica ? ', sola' : `, por ${ultima!.autor.split(' ')[0]}`}</small>}</span>
+          <p className="estado" role="status"><i aria-hidden="true" /><span>{error || (abriendo ? 'Abriendo la vista previa…' : aviso || textoEstado)}{!error && !abriendo && !aviso && estado === 'guardado' && !cambiadas.length && fecha && <small> · publicada el {fecha}{ultima!.automatica ? ', sola' : `, por ${ultima!.autor.split(' ')[0]}`}</small>}</span>
             {cerrado.current && <button type="button" onClick={() => { sucio.current = false; location.reload(); }}>Cargar lo último</button>}
             {estado === 'error' && !cerrado.current && <button type="button" onClick={() => guardarYa()}>Reintentar</button>}
           </p>
           <form ref={vista} method="post" action="/panel/vista">
-            <button type="button" className="boton claro" aria-label="Ver cómo queda en la web" onClick={async () => { if (await guardarYa()) vista.current?.submit(); }}><span className="largo">Ver cómo queda</span><span className="corto">Vista previa</span></button>
+            <button type="button" className="boton claro" disabled={abriendo} aria-busy={abriendo} aria-label={abriendo ? undefined : 'Ver cómo queda en la web'} onClick={verVista}>{abriendo ? 'Abriendo…' : <><span className="largo">Ver cómo queda</span><span className="corto">Vista previa</span></>}</button>
           </form>
           {admin && <button type="button" className="boton fuerte" disabled={!cambiadas.length || estado === 'error'} onClick={() => confirmar.current?.showModal()}>Publicar</button>}
         </div>
@@ -151,7 +164,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
         <p>Cambia: <b>{cambiadas.map((z) => ZONAS[z]).join(', ')}</b>. Todos lo verán enseguida, y puedes volver atrás desde Historial.</p>
         <div className="acciones">
           <button type="button" className="boton" disabled={publicando} onClick={() => confirmar.current?.close()}>Todavía no</button>
-          <button type="button" className="boton fuerte" disabled={publicando} onClick={alPublicar}>{publicando ? 'Publicando…' : 'Sí, publicar'}</button>
+          <button type="button" className="boton fuerte" disabled={publicando} aria-busy={publicando} onClick={alPublicar}>{publicando ? 'Publicando…' : 'Sí, publicar'}</button>
         </div>
       </dialog>
     </>
