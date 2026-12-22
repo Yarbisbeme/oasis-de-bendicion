@@ -1,13 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { cuando, dias, esFecha, estado, hoy, sumarDias, type Estado } from '@/contenido/actividades';
-import { esVideo, MAX_ACTIVIDADES, MAX_DIAS_ACTIVIDAD, type Actividad, type Contenido, type Foto } from '@/contenido/tipos';
-import { Campo } from './Campo';
-import type { Cambia } from './Editor';
+import { cuando, dias, esFecha, estado, hoy, mesDe, sumarDias, vigentes, type Estado } from '@/contenido/actividades';
+import { esVideo, MAX_ACTIVIDADES, MAX_DIAS_ACTIVIDAD, type Actividad, type Foto } from '@/contenido/tipos';
 import { Hueco } from './Hueco';
+import { T, Vivo, type Parte } from './Vivo';
 
-type Parte = { c: Contenido; cambiar: Cambia };
 type Borrador = Omit<Actividad, 'portada'> & { portada: Foto | null };
 /** Las próximas no llevan marca: son casi todas. */
 const ESTADO: Record<Estado, string> = { proxima: '', 'en-curso': 'En curso', terminada: 'Terminada' };
@@ -46,8 +44,16 @@ export function Actividades({ c, cambiar }: Parte) {
     if (!x.actividades.length) delete x.actividades;
   });
 
+  const primera = vigentes(lista, dia)[0];
   return (
     <>
+      <div className="escena papel cabecera">
+        <div>
+          <T c={c} cambiar={cambiar} k="actividadesRotulo" como="ref" />
+          <p className="mes" title="El mes sale solo, según la actividad">{mesDe(primera ?? { nombre: '', descripcion: '', inicio: dia, portada: { src: '', alt: '', ancho: 3, alto: 4 } })}</p>
+        </div>
+        <div><T c={c} cambiar={cambiar} k="actividadesVerso" como="verso" /><T c={c} cambiar={cambiar} k="actividadesRef" como="ref" /></div>
+      </div>
       {lista.length > 0 && (
         <ul className="act-lista" aria-label="Actividades">
           {orden.map(({ a, i, e }) => (
@@ -98,11 +104,11 @@ function Campos({ a, cambiar, error }: { a: Borrador; cambiar: (f: (a: Borrador)
     x.inicio = v;
   });
   return (
-    <section className="bloque con-foto">
+    <section className="escena papel foto-y-texto">
       <Hueco etiqueta="foto de la actividad" medio={a.portada} cambiar={(m) => { if (!esVideo(m)) cambiar((x) => { x.portada = m; }); }} />
       <div>
-        <Campo texto="Nombre" valor={a.nombre} max={60} ejemplo="Vigilia de jóvenes" cambiar={(v) => cambiar((x) => { x.nombre = v; })} />
-        <Campo texto="Descripción" valor={a.descripcion} max={280} largo ejemplo="Qué es, para quién y qué traer." cambiar={(v) => cambiar((x) => { x.descripcion = v; })} />
+        <Vivo como="titulo" nombre="Nombre" valor={a.nombre} max={60} ejemplo="Nombre de la actividad" cambiar={(v) => cambiar((x) => { x.nombre = v; })} />
+        <Vivo como="lead" nombre="Descripción" valor={a.descripcion} max={280} ejemplo="Qué es, para quién y qué traer" cambiar={(v) => cambiar((x) => { x.descripcion = v; })} />
         <div className="fila">
           <div className="campo"><label htmlFor="act-inicio">{varios ? 'Empieza' : 'Fecha'}</label>
             <input id="act-inicio" type="date" required value={a.inicio} onChange={(e) => moverInicio(e.target.value)} />

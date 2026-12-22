@@ -1,20 +1,17 @@
 import type { CSSProperties } from 'react';
 import { escalaNombre, esLargo, estiloColor } from '@/contenido/colores';
-import type { Textos } from '@/contenido/textos';
+import { conCantidad, type Textos } from '@/contenido/textos';
 import type { Ministerio } from '@/contenido/tipos';
 import { Titulo } from './Palabras';
 
-const CUANTOS = ['', 'Un', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', 'Siete', 'Ocho'];
-
 export function Ministerios({ t, ministerios }: { t: Textos; ministerios: Ministerio[] }) {
-  const cuantos = CUANTOS[ministerios.length] ?? String(ministerios.length);
   return (
     <>
       <section className="band" id="ministerios">
         <div className="wrap">
           <div className="mins-head">
             <div><Titulo texto={t.ministeriosTitulo} /></div>
-            {t.ministeriosTexto && <p className="lead">{t.ministeriosTexto.split(/\{cantidad\}/i).reduce((a, b) => a + (/(^|[.!?…]\s*)$/.test(a) ? cuantos : cuantos.toLowerCase()) + b)}</p>}
+            {t.ministeriosTexto && <p className="lead">{conCantidad(t.ministeriosTexto, ministerios.length)}</p>}
           </div>
           <div className={`puertas${ministerios.length > 6 ? ' muchas' : ''}`} id="mins">
             {ministerios.map((m, i) => (

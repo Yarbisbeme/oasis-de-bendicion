@@ -2,20 +2,19 @@
 
 import { useState, type CSSProperties } from 'react';
 import { colorLibre, escalaNombre, estiloColor, type Color } from '@/contenido/colores';
+import { conCantidad, sinCantidad, TEXTOS, textosDe } from '@/contenido/textos';
 import { esVideo, MAX_MINISTERIOS, MIN_MINISTERIOS, type Contenido, type Foto, type Ministerio } from '@/contenido/tipos';
-import { Campo } from './Campo';
-import type { Cambia } from './Editor';
 import { ElegirColor } from './ElegirColor';
 import { Hueco } from './Hueco';
+import { ponTexto, T, Vivo, type Parte } from './Vivo';
 
-type Parte = { c: Contenido; cambiar: Cambia };
 const LADOS = { izq: 'A la izquierda', der: 'A la derecha', aba: 'Abajo', arr: 'Arriba' } as const;
 const CENTRO = { x: '50%', y: '30%' };
 
 export function Ministerios({ c, cambiar }: Parte) {
   const [cual, setCual] = useState(0);
   const [nuevo, setNuevo] = useState(false), [quitando, setQuitando] = useState(false);
-  const m = c.ministerios[cual] ?? c.ministerios[0], total = c.ministerios.length;
+  const m = c.ministerios[cual] ?? c.ministerios[0], total = c.ministerios.length, sig = c.ministerios[(cual + 1) % total], de = TEXTOS.ministeriosTexto;
   const elegir = (i: number) => { setCual(i); setNuevo(false); setQuitando(false); };
   const correr = (a: number) => { cambiar((x) => { const [uno] = x.ministerios.splice(cual, 1); x.ministerios.splice(a, 0, uno); }); elegir(a); };
   const editar = (f: (m: Ministerio) => void) => cambiar((x) => f(x.ministerios[cual]));
@@ -28,6 +27,10 @@ export function Ministerios({ c, cambiar }: Parte) {
   const puede = (j: number, a: number) => a >= 0 && a < m.medios.length && !(a === 0 && esVideo(m.medios[j])) && !(j === 0 && esVideo(m.medios[1]));
   return (
     <>
+      <div className="escena yeso cabecera">
+        <T c={c} cambiar={cambiar} k="ministeriosTitulo" como="titulo" />
+        <Vivo como="lead" nombre={de.nombre} ayuda={de.ayuda} max={de.max} valor={conCantidad(textosDe(c).ministeriosTexto, total)} cambiar={(v) => cambiar((x) => ponTexto(x, 'ministeriosTexto', sinCantidad(v, total)))} />
+      </div>
       <div className="pestanas" role="group" aria-label="Ministerio">
         {c.ministerios.map((x, i) => <button key={i} type="button" aria-pressed={!nuevo && i === cual} onClick={() => elegir(i)}><i style={estiloColor(x.color) as CSSProperties} aria-hidden="true" />{x.nombre || 'Sin nombre'}</button>)}
         {total < MAX_MINISTERIOS && <button type="button" className="mas" aria-pressed={nuevo} onClick={() => setNuevo(true)}>+ Agregar ministerio</button>}
@@ -35,12 +38,13 @@ export function Ministerios({ c, cambiar }: Parte) {
       {nuevo ? <Nuevo c={c} cancelar={() => setNuevo(false)} agregar={(n) => { cambiar((x) => { x.ministerios.push(n); }); elegir(total); }} /> : <>
       <div className="dos" key={cual}>
         <div>
-          <Campo texto="Nombre" valor={m.nombre} max={20} cambiar={(v) => editar((x) => { x.nombre = v; })} />
+          <div className="escena tinta" style={estiloColor(m.color) as CSSProperties}>
+            <Vivo como="titulo" nombre="Nombre" max={20} valor={m.nombre} cambiar={(v) => editar((x) => { x.nombre = v; })} />
+            <Vivo como="lead" nombre="Descripción" ayuda="Se ve al abrir el ministerio." max={160} valor={m.descripcion} cambiar={(v) => editar((x) => { x.descripcion = v; })} />
+            <Vivo como="verso" nombre="Versículo" comillas max={120} valor={m.cita.texto} cambiar={(v) => editar((x) => { x.cita.texto = v; })} />
+            <Vivo como="ref" nombre="Cita bíblica" max={40} valor={m.cita.ref} cambiar={(v) => editar((x) => { x.cita.ref = v; })} />
+          </div>
           <ElegirColor valor={m.color} usados={c.ministerios.filter((x) => x !== m)} cambiar={(color) => editar((x) => { x.color = color; })} />
-          <Campo texto="Descripción" valor={m.descripcion} max={160} largo cambiar={(v) => editar((x) => { x.descripcion = v; })} />
-          <Campo texto="Versión corta, para la tarjeta" ayuda="Opcional. Si la dejas vacía se usa la descripción." valor={m.resumen ?? ''} max={110} largo cambiar={(v) => editar((x) => { if (v.trim()) x.resumen = v; else delete x.resumen; })} />
-          <Campo texto="Versículo" valor={m.cita.texto} max={120} largo cambiar={(v) => editar((x) => { x.cita.texto = v; })} />
-          <Campo texto="Cita bíblica" valor={m.cita.ref} max={40} cambiar={(v) => editar((x) => { x.cita.ref = v; })} />
           <div className="campo"><label htmlFor="lado">Dónde va el texto al abrirlo</label>
             <select id="lado" value={m.lado} onChange={(e) => editar((x) => { x.lado = e.target.value as Ministerio['lado']; })}>
               {Object.entries(LADOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -58,6 +62,24 @@ export function Ministerios({ c, cambiar }: Parte) {
                 <input type="range" min={eje === 'x' ? 20 : 0} max={eje === 'x' ? 80 : 100} value={parseInt(m.encuadre[eje])} onChange={(e) => editar((x) => { x.encuadre[eje] = `${+e.target.value}%`; })} />
               </label>
             ))}
+          </div>
+        </div>
+      </div>
+      <div className="tarjetas">
+        <div>
+          <h3>La tarjeta abierta</h3>
+          <div className="escena tinta abierta" style={estiloColor(m.color) as CSSProperties}>
+            <b>{m.nombre}</b>
+            <Vivo como="texto" nombre="Versión corta" ayuda="Si la dejas vacía sale la descripción." ejemplo={m.descripcion} max={110} valor={m.resumen ?? ''} cambiar={(v) => editar((x) => { if (v.trim()) x.resumen = v; else delete x.resumen; })} />
+            <span className="ir"><T c={c} cambiar={cambiar} k="verFotos" como="enlace" corto /><i aria-hidden="true">→</i></span>
+          </div>
+        </div>
+        <div>
+          <h3>Al final de sus fotos</h3>
+          <div className="escena tinta abierta" style={estiloColor(sig.color) as CSSProperties}>
+            <T c={c} cambiar={cambiar} k="siguiente" como="rotulo" />
+            <b>{sig.nombre}</b>
+            <span className="ir"><T c={c} cambiar={cambiar} k="salir" como="enlace" corto /><i aria-hidden="true">✕</i></span>
           </div>
         </div>
       </div>
@@ -112,12 +134,14 @@ function Nuevo({ c, agregar, cancelar }: { c: Contenido; agregar: (m: Ministerio
   return (
     <div className="dos">
       <div>
-        <Campo texto="Nombre" valor={nombre} max={20} ejemplo="Damas" ayuda={repetido ? 'Ya hay un ministerio con ese nombre.' : undefined} cambiar={setNombre} />
+        <div className="escena tinta" style={estiloColor(color) as CSSProperties}>
+          <Vivo como="titulo" nombre="Nombre" max={20} ejemplo="Nombre" valor={nombre} cambiar={setNombre} />
+          <Vivo como="lead" nombre="Descripción" ayuda="Qué hacen y a quién sirven, en una frase." ejemplo="Qué hacen y a quién sirven" max={110} valor={descripcion} cambiar={setDescripcion} />
+          <Vivo como="verso" nombre="Versículo" comillas max={120} valor={verso} cambiar={setVerso} />
+          <Vivo como="ref" nombre="Cita bíblica" max={40} valor={ref} cambiar={setRef} />
+        </div>
         <ElegirColor valor={color} usados={c.ministerios} cambiar={setColor} />
-        <Campo texto="Descripción" valor={descripcion} max={110} largo ejemplo="Qué hacen y a quién sirven, en una frase." cambiar={setDescripcion} />
-        <Campo texto="Versículo" valor={verso} max={120} largo cambiar={setVerso} />
-        <Campo texto="Cita bíblica" valor={ref} max={40} ejemplo="Proverbios 31:30" cambiar={setRef} />
-        <p className="nota" role="status">{falta.length ? `Falta ${falta.join(', ')}.` : 'Después puedes agregar más fotos y elegir cómo se ve.'}</p>
+        <p className="nota" role="status">{repetido ? 'Ya hay un ministerio con ese nombre.' : falta.length ? `Falta ${falta.join(', ')}.` : 'Después puedes agregar más fotos y elegir cómo se ve.'}</p>
         <div className="acciones">
           <button type="button" className="boton fuerte" disabled={!!falta.length || repetido} onClick={() => agregar({
             nombre: nombre.trim(), color, lado: (['izq', 'der', 'aba', 'arr'] as const)[c.ministerios.length % 4], descripcion: descripcion.trim(),

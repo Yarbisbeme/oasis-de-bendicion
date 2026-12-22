@@ -13,15 +13,14 @@ function Cargando({ children }: { children: ReactNode }) {
 export const CargandoContenido = () => (
   <Cargando>
     <div className="editor">
-      <div className="esq-indice">{varios(11, 'renglon')}</div>
+      <div className="esq-indice">{varios(12, 'renglon')}</div>
       <div className="zona">
         <Texto pc={24} cel={48} />
-        <div className="textos"><div className="fila apilar">{varios(2, 'casilla')}</div><i className="esqueleto casilla alta" /></div>
+        <i className="esqueleto portada-esq" /><i className="esqueleto cinta-esq" />
         <div className="sub"><Texto pc={43} cel={68} /></div>
         <div className="muro">{[0, 1, 2].map((c) => <div key={c}><i className="esqueleto rotulo" />{varios(3, 'foto')}</div>)}</div>
       </div>
     </div>
-    <div className="cierre" aria-hidden="true"><div className="cierre-in vacia" /></div>
   </Cargando>
 );
 

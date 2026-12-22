@@ -5,7 +5,7 @@ import { FotoWeb } from '@/components/FotoWeb';
 import { Menu } from '@/components/Menu';
 import { Titulo } from '@/components/Palabras';
 import { Pie } from '@/components/Pie';
-import { leerContenido } from '@/contenido';
+import { leerPublicado } from '@/contenido';
 import { vigentes } from '@/contenido/actividades';
 import { NOMBRE } from '@/contenido/iglesia';
 import { escalaPara } from '@/contenido/portada';
@@ -13,7 +13,7 @@ import { TEXTOS, textosDe } from '@/contenido/textos';
 import './fe.css';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = textosDe(await leerContenido()), title = t.googleFeTitulo, description = t.googleFeTexto;
+  const t = textosDe(await leerPublicado()), title = t.googleFeTitulo, description = t.googleFeTexto;
   return {
     title,
     description,
@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const lista = (textos: string[]) => textos.map((x, i) => <li key={i}>{x}</li>);
 
 export default async function NuestraFe() {
-  const contenido = await leerContenido(), { fe, reuniones } = contenido, t = textosDe(contenido);
+  const contenido = await leerPublicado(), { fe, reuniones } = contenido, t = textosDe(contenido);
   return (
     <>
       <Menu t={t} actividades={vigentes(contenido.actividades).length > 0} />

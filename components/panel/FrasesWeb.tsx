@@ -2,14 +2,14 @@
 
 import { useState, type FormEvent } from 'react';
 import { frasesPropias, MAX_FRASES } from '@/contenido/frases';
-import type { Contenido, FraseWeb } from '@/contenido/tipos';
-import { Campo } from './Campo';
-import type { Cambia } from './Editor';
+import type { FraseWeb } from '@/contenido/tipos';
+import { Vivo, type Parte } from './Vivo';
 
-export function FrasesWeb({ c, cambiar }: { c: Contenido; cambiar: Cambia }) {
+const AYUDA_CITA = 'Solo si es un versículo. Con cita, la frase sale entre comillas y en un solo color.';
+
+export function FrasesWeb({ c, cambiar }: Parte) {
   const frases = frasesPropias(c), [texto, setTexto] = useState(''), [cita, setCita] = useState('');
   const con = (f: (l: FraseWeb[]) => void) => cambiar((x) => { const l = structuredClone(frasesPropias(x)); f(l); x.frases = l; });
-  const pon = (i: number, clave: 'destaca' | 'ref', v: string) => con((l) => { if (v) l[i][clave] = v; else delete l[i][clave]; });
   const agregar = (e: FormEvent) => {
     e.preventDefault();
     con((l) => { l.push({ texto: texto.trim(), ...(cita.trim() && { ref: cita.trim() }) }); });
@@ -18,30 +18,24 @@ export function FrasesWeb({ c, cambiar }: { c: Contenido; cambiar: Cambia }) {
   return (
     <>
       {frases.map((f, i) => (
-        <section className="bloque" key={i} aria-label={`Frase ${i + 1}`}>
-          <Campo texto={`Frase ${i + 1}`} valor={f.texto} max={180} largo cambiar={(v) => con((l) => { l[i].texto = v; })} />
-          <div className="fila apilar">
-            {f.ref ? <p className="nota">Los versículos salen entre comillas y en un solo color.</p> : (
-              <Campo texto="Parte en azul" valor={f.destaca ?? ''} max={180} cambiar={(v) => pon(i, 'destaca', v)}
-                ayuda={f.destaca && !f.texto.includes(f.destaca) ? 'No coincide con la frase, así que no se resalta. Cópiala tal cual.' : 'Opcional. Copia aquí las palabras que quieras resaltar.'} />
-            )}
-            <Campo texto="Cita bíblica" ayuda="Solo si es un versículo." valor={f.ref ?? ''} max={40} cambiar={(v) => pon(i, 'ref', v)} />
-          </div>
+        <section className="escena claro" key={i} aria-label={`Frase ${i + 1}`}>
+          <Vivo como="luz" nombre={`Frase ${i + 1}`} valor={f.texto} max={180} comillas={!!f.ref} cambiar={(v) => con((l) => { l[i].texto = v; })}
+            resalta={f.ref ? undefined : { texto: f.destaca, color: 'azul', cambiar: (parte, todo) => con((l) => { l[i].texto = todo; if (parte) l[i].destaca = parte; else delete l[i].destaca; }) }} />
+          <Vivo como="ref" nombre="Cita bíblica" ayuda={AYUDA_CITA} valor={f.ref ?? ''} max={40} cambiar={(v) => con((l) => { if (v) l[i].ref = v; else delete l[i].ref; })} />
           {frases.length > 1 && <button type="button" className="texto peligro quitar" onClick={() => con((l) => { l.splice(i, 1); })}>Quitar esta frase</button>}
         </section>
       ))}
       {c.frase && (
-        <section className="bloque">
+        <section className="escena claro">
           <h3>La puso la Reserva</h3>
           <p>{c.frase.texto} {c.frase.ref && <small>{c.frase.ref}</small>}</p>
           <button type="button" className="texto peligro quitar" onClick={() => cambiar((x) => { delete x.frase; })}>Quitar de la web</button>
         </section>
       )}
       {frases.length < MAX_FRASES && (
-        <form className="bloque" onSubmit={agregar}>
-          <h3>Agregar otra</h3>
-          <Campo texto="Frase o versículo" valor={texto} max={180} largo cambiar={setTexto} />
-          <Campo texto="Cita bíblica, si es un versículo" valor={cita} max={40} ejemplo="Salmo 23:1" cambiar={setCita} />
+        <form className="escena claro nueva" onSubmit={agregar}>
+          <Vivo como="luz" nombre="Frase o versículo" ejemplo="Escribe otra frase" valor={texto} max={180} comillas={!!cita} cambiar={setTexto} />
+          <Vivo como="ref" nombre="Cita bíblica" ayuda={AYUDA_CITA} valor={cita} max={40} cambiar={setCita} />
           <button className="boton quitar" disabled={!texto.trim()}>Agregar frase</button>
         </form>
       )}
