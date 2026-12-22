@@ -4,7 +4,7 @@ import { useId, useRef, useState } from 'react';
 import { esVideo, type Foto, type Medio } from '@/contenido/tipos';
 import { Recortador } from './Recortador';
 import { RecortadorVideo } from './RecortadorVideo';
-import { abrirFoto, abrirVideo, subirFoto, subirTramo, subirVideo, type Corte, type VideoAbierto } from './subir';
+import { abrirFoto, abrirVideo, subirFoto, traerFoto, subirTramo, subirVideo, type Corte, type VideoAbierto } from './subir';
 import type { Tramo } from './video';
 
 type Props = {
@@ -20,7 +20,8 @@ type Props = {
 /** Un lugar de la web donde va una foto o un video. */
 export function Hueco({ medio, cambiar, video, etiqueta, sinAlt }: Props) {
   const entrada = useRef<HTMLInputElement>(null), id = useId();
-  const [foto, setFoto] = useState<ImageBitmap | null>(null);
+  // la foto que se está acomodando: una nueva o la que ya está puesta
+  const [mesa, setMesa] = useState<{ foto: ImageBitmap | null; puesta: boolean; error?: string } | null>(null), pedido = useRef(0);
   const [clip, setClip] = useState<VideoAbierto | null>(null);
   const [preparando, setPreparando] = useState(false);
   const [avance, setAvance] = useState<number | null>(null);
@@ -44,13 +45,29 @@ export function Hueco({ medio, cambiar, video, etiqueta, sinAlt }: Props) {
       } catch (e) { setError((e as Error).message); }
       return setPreparando(false);
     }
-    try { setFoto(await abrirFoto(archivo)); } catch (e) { setError((e as Error).message); }
+    const n = ++pedido.current;
+    try {
+      const foto = await abrirFoto(archivo);
+      if (n === pedido.current) setMesa((m) => { m?.foto?.close(); return { foto, puesta: false }; }); else foto.close();
+    } catch (e) {
+      if (mesa) cerrarMesa();
+      setError((e as Error).message);
+    }
   }
+  async function acomodar(f: Foto) {
+    const n = ++pedido.current;
+    setError(''); setMesa({ foto: null, puesta: true });
+    try {
+      const foto = await traerFoto(f);
+      if (n === pedido.current) setMesa({ foto, puesta: true }); else foto.close();
+    } catch { if (n === pedido.current) setMesa({ foto: null, puesta: true, error: 'No se pudo abrir esta foto. Revisa tu conexión o cámbiala por otra.' }); }
+  }
+  const cerrarMesa = () => { pedido.current++; mesa?.foto?.close(); setMesa(null); };
   const usar = (corte: Corte) => {
-    const f = foto!;
-    setFoto(null);
-    // la descripción era de la foto anterior: se pide una nueva
-    trabajar(async () => { try { return await subirFoto(f, corte, '', setAvance); } finally { f.close(); } });
+    const { foto, puesta } = mesa!, f = foto!, alt = puesta && medio ? medio.alt : '';
+    setMesa(null);
+    // si es otra foto, la descripción de la anterior ya no sirve: se pide una nueva
+    trabajar(async () => { try { return await subirFoto(f, corte, alt, setAvance); } finally { f.close(); } });
   };
   const cerrarClip = () => { URL.revokeObjectURL(clip!.url); setClip(null); };
   const usarClip = (tramo: Tramo) => {
@@ -61,7 +78,7 @@ export function Hueco({ medio, cambiar, video, etiqueta, sinAlt }: Props) {
 
   return (
     <div className="hueco">
-      <button type="button" className={medio ? 'marco' : 'marco nuevo'} disabled={subiendo || preparando} aria-label={`${medio ? 'Cambiar' : 'Agregar'}: ${etiqueta}`} onClick={() => entrada.current?.click()}>
+      <button type="button" className={medio ? esVideo(medio) ? 'marco' : 'marco foto' : 'marco nuevo'} disabled={subiendo || preparando} aria-label={`${medio ? esVideo(medio) ? 'Cambiar' : 'Acomodar o cambiar' : 'Agregar'}: ${etiqueta}`} onClick={() => (medio && !esVideo(medio) ? acomodar(medio) : entrada.current?.click())}>
         {medio && (esVideo(medio)
           ? <video key={medio.video} src={medio.video} poster={medio.poster} muted loop playsInline preload="none" onPointerEnter={(e) => { e.currentTarget.play().catch(() => {}); }} onPointerLeave={(e) => e.currentTarget.pause()} />
           : <img src={medio.src} srcSet={medio.srcSet} sizes="(min-width:900px) 360px, 45vw" alt="" loading="lazy" />)}
@@ -76,7 +93,7 @@ export function Hueco({ medio, cambiar, video, etiqueta, sinAlt }: Props) {
           <input id={id} value={medio.alt} maxLength={160} placeholder="Una joven canta en el culto" onChange={(e) => cambiar({ ...medio, alt: e.target.value })} />
         </div>
       )}
-      {foto && <Recortador foto={foto} usar={usar} cancelar={() => { foto.close(); setFoto(null); }} />}
+      {mesa && <Recortador foto={mesa.foto} puesta={mesa.puesta} error={mesa.error} usar={usar} cancelar={cerrarMesa} otra={() => entrada.current?.click()} />}
       {clip && <RecortadorVideo video={clip} usar={usarClip} cancelar={cerrarClip} />}
     </div>
   );

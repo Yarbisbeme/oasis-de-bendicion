@@ -90,7 +90,7 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
         <Grafico barras={m.barras} unidad={unidad} />
         <Lista titulo="Desde dónde llegan" filas={m.por.origen} vacio="Todavía no hay visitas." nota="Directo es quien escribe la dirección o abre un enlace que no dice de dónde viene, como casi siempre pasa en WhatsApp." />
         <Lista titulo="Ministerios que abren" filas={m.por.ministerio} vacio="Nadie ha abierto un ministerio en este período." />
-        <Lista titulo="Qué tocan" filas={m.por.accion} vacio="Nadie ha tocado Cómo llegar ni Instagram en este período." />
+        <Lista titulo="Qué tocan" filas={m.por.accion} vacio="Nadie ha tocado Cómo llegar ni las redes en este período." />
         <Lista titulo="Páginas" filas={m.por.pagina.map((x) => ({ ...x, valor: PAGINAS[x.valor] ?? x.valor }))} vacio="Todavía no hay visitas." />
         <Lista titulo="Con qué entran" filas={m.por.visita} vacio="Todavía no hay visitas." />
       </div>

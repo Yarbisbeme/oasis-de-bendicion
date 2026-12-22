@@ -3,10 +3,13 @@
 import type { CSSProperties } from 'react';
 import { conHorario, DIAS } from '@/contenido/horario';
 import { escalaPara, MAX_SUBTITULO, MAX_TITULO, portadaDe, renglones } from '@/contenido/portada';
+import { logoDe } from '@/contenido/logo';
+import { nombreRed } from '@/contenido/redes';
 import { nombreZona, renglonesDe, TEXTOS, textosDe, ZONAS, type Zona } from '@/contenido/textos';
 import { esVideo, type TextoPortada } from '@/contenido/tipos';
 import { Campo } from './Campo';
 import { Hueco, HuecoFoto } from './Hueco';
+import { Logo, Redes } from './LogoRedes';
 import { Items, ponTexto, T, Vivo, type Parte } from './Vivo';
 
 /* Cada parte de la web, con su fondo, su letra y su color. Se escribe encima. */
@@ -174,11 +177,11 @@ export function Fe(p: Parte) {
 }
 
 export function MenuPie(p: Parte) {
-  const { c, cambiar } = p, t = textosDe(c), { nombre, max, ayuda } = TEXTOS.instagram;
+  const { c, cambiar } = p, t = textosDe(c), logo = logoDe(c);
   return (
     <>
       <div className="escena noche menu-web" role="group" aria-label="Menú">
-        <img src="/img/w/logo-m.webp" width={190} height={180} alt="" />
+        <img src={logo.src} width={logo.ancho} height={logo.alto} alt="" />
         <T {...p} k="menuReuniones" como="enlace" corto /><T {...p} k="menuNosotros" como="enlace" corto /><T {...p} k="menuActividades" como="enlace" corto /><T {...p} k="menuMinisterios" como="enlace" corto /><T {...p} k="menuFe" como="enlace" corto />
         <span className="pildora fuerte"><T {...p} k="menuVisita" como="enlace" corto />{flecha}</span>
       </div>
@@ -190,11 +193,12 @@ export function MenuPie(p: Parte) {
         <div className="pie-tres">
           <div><T {...p} k="pieDonde" como="rotulo" /><p>{t.calle}<br />{t.sector}</p><small>Se cambia en {nombreZona(c, 'reuniones')}.</small></div>
           <div><T {...p} k="pieCuando" como="rotulo" />{c.reuniones.map((r) => <p key={r.dia}>{r.dia} {r.nombre}, {r.hora}</p>)}</div>
-          <div><T {...p} k="escribenos" como="rotulo" /><T {...p} k="piePregunta" como="texto" /><span className="ir"><T {...p} k="pieInstagram" como="enlace" corto />{flecha}</span></div>
+          <div><T {...p} k="escribenos" como="rotulo" /><T {...p} k="piePregunta" como="texto" /><div className="pie-redes"><span className="ir"><T {...p} k="pieInstagram" como="enlace" corto />{flecha}</span>{c.redes?.map((u) => <span className="ir" key={u}>{nombreRed(u)}{flecha}</span>)}</div></div>
         </div>
-        <div className="papel derechos"><T {...p} k="pieDerechos" como="ref" /></div>
+        <div className="papel derechos"><img src={logo.src} width={logo.ancho} height={logo.alto} alt="" /><T {...p} k="pieDerechos" como="ref" /></div>
       </div>
-      <div className="grupo"><Campo texto={nombre} ayuda={ayuda} max={max} valor={t.instagram} cambiar={(v) => cambiar((x) => ponTexto(x, 'instagram', v))} /></div>
+      <Logo {...p} />
+      <Redes {...p} />
     </>
   );
 }

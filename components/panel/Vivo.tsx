@@ -8,7 +8,9 @@ import type { Cambia } from './Editor';
 /* Un texto de la web que se cambia escribiendo encima. Se ve con su letra y su color, que no se pueden tocar.
    Lo que se lee es una copia ("espejo") con los colores; el cuadro para escribir va encima, transparente. */
 
-export type Estilo = 'portada' | 'titulo' | 'subtitulo' | 'luz' | 'lead' | 'verso' | 'ref' | 'rotulo' | 'nombre' | 'direccion' | 'gigante' | 'cinta' | 'enlace' | 'texto' | 'g-titulo' | 'g-texto';
+export type Estilo = 'portada' | 'titulo' | 'subtitulo' | 'luz' | 'lead' | 'verso' | 'ref' | 'rotulo' | 'nombre' | 'direccion' | 'gigante' | 'cinta' | 'enlace' | 'texto' | 'g-titulo' | 'g-texto'
+  /** Toma la letra de donde está puesto: para las partes que usan los mismos estilos de la web. */
+  | 'igual';
 type Resalta = { texto?: string; color: 'oro' | 'azul'; cambiar: (parte: string | undefined, todo: string) => void };
 type Props = {
   como: Estilo; nombre: string; valor: string; max: number; ayuda?: string; ejemplo?: string;

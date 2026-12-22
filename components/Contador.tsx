@@ -1,5 +1,6 @@
 'use client';
 
+import { nombreRed } from '@/contenido/redes';
 import { useEffect } from 'react';
 
 let iniciado = false;
@@ -27,7 +28,8 @@ export function Contador() {
     addEventListener('click', (e) => {
       const href = (e.target as Element).closest?.('a')?.href ?? '';
       if (href.startsWith('https://www.google.com/maps/')) unaVez('accion', 'Cómo llegar');
-      if (/^https:\/\/(www\.)?instagram\.com\//.test(href)) unaVez('accion', 'Instagram');
+      const red = nombreRed(href);
+      if (red) unaVez('accion', red);
     }, true);
   }, []);
   return null;

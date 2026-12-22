@@ -54,23 +54,23 @@ body{margin:0;background:#f2f1ed}
 .con-boton button:hover{color:var(--ink)}
 
 /* ---------- entrar, mi clave y errores ---------- */
-.puerta{min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;background:var(--bg)}
-.puerta-barra{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px var(--pad);border-bottom:1px solid var(--line)}
-.puerta-logo img{display:block;height:44px;width:auto}
-.puerta-cuerpo{width:100%;padding:36px var(--pad) 40px;display:grid;gap:22px;align-content:start}
-.puerta-intro{color:var(--soft);font-size:15px;max-width:40ch;margin-top:-10px!important}
-.puerta-verso{padding:20px var(--pad) calc(24px + env(safe-area-inset-bottom));border-top:1px solid var(--line);font:italic 400 17px/1.4 var(--serif);color:var(--soft)}
-.puerta-verso span{font:500 14px var(--title);font-style:normal;color:var(--goldink);white-space:nowrap}
+.umbral{min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;background:var(--bg)}
+.umbral-barra{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px var(--pad);border-bottom:1px solid var(--line)}
+.umbral-logo img{display:block;height:44px;width:auto}
+.umbral-cuerpo{width:100%;padding:36px var(--pad) 40px;display:grid;gap:22px;align-content:start}
+.umbral-intro{color:var(--soft);font-size:15px;max-width:40ch;margin-top:-10px!important}
+.umbral-verso{padding:20px var(--pad) calc(24px + env(safe-area-inset-bottom));border-top:1px solid var(--line);font:italic 400 17px/1.4 var(--serif);color:var(--soft)}
+.umbral-verso span{font:500 14px var(--title);font-style:normal;color:var(--goldink);white-space:nowrap}
 .acceso{display:grid;gap:16px;justify-items:start}
 .acceso>*{width:100%}
 .acceso .boton.fuerte{width:auto;margin-top:4px}
 .volver{display:inline-flex;align-items:center;min-height:44px;border:0;background:none;padding:0;color:var(--soft)!important;text-decoration:none;font-size:15px;font-weight:500}
 .volver:hover{color:var(--ink)!important}
 @media(min-width:900px){
-  .puerta-barra{min-height:72px}
-  .puerta-logo img{height:54px}
-  .puerta-cuerpo{max-width:calc(420px + 2*var(--pad));padding-top:12vh}
-  .puerta-verso{font-size:19px}
+  .umbral-barra{min-height:72px}
+  .umbral-logo img{height:54px}
+  .umbral-cuerpo{max-width:calc(420px + 2*var(--pad));padding-top:12vh}
+  .umbral-verso{font-size:19px}
 }
 
 /* ---------- marco: la barra de la web ---------- */
@@ -190,24 +190,26 @@ html.sin-scroll{overflow:hidden}
 
 /* ---------- contenido ---------- */
 .editor{display:grid;gap:24px}
-.indice{display:flex;overflow-x:auto;scrollbar-width:none;margin:-8px calc(-1*var(--pad)) 0;mask-image:linear-gradient(90deg,#000 85%,transparent);padding-inline:var(--pad);border-bottom:1px solid var(--line)}
+.indice{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;margin:-8px calc(-1*var(--pad)) 0;mask-image:linear-gradient(90deg,#000 85%,transparent);padding-inline:var(--pad);border-bottom:1px solid var(--line)}
 .indice::-webkit-scrollbar{display:none}
 @media(max-width:899px){.indice{position:sticky;top:61px;z-index:20;background:var(--bg)}}
-.indice button{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 20px 0 0;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;text-align:left;color:var(--soft);transition:color .2s}
+.indice button{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:46px;padding:0;border:0;margin-bottom:-1px;background:none;text-align:left;color:var(--soft);transition:color .2s}
 .indice button:hover{color:var(--ink)}
-.indice button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
-.indice .nombre{font-weight:500;font-size:15px;letter-spacing:-.01em}
+.indice button[aria-selected=true]{color:var(--ink)}
+.indice .nombre{position:relative;align-self:stretch;display:flex;align-items:center;font-weight:500;font-size:15px;letter-spacing:-.01em}
 .indice button[aria-selected=true] .nombre{font-weight:600}
+/* la raya mide lo mismo que la palabra, sin contar el punto de los cambios */
+.indice button[aria-selected=true] .nombre::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--ink)}
 .cambio{align-self:center;width:7px;height:7px;border-radius:50%;background:var(--gold)}
 .zona{display:grid;gap:24px;align-content:start}
 .zona-cabeza{display:grid;gap:8px}
 .zona-cabeza p{color:var(--soft);max-width:54ch}
 @media(min-width:900px){
   .editor{grid-template-columns:220px minmax(0,1fr);gap:56px;align-items:start}
-  .indice{position:sticky;top:96px;mask-image:none;flex-direction:column;overflow:visible;margin:0;padding:0;border:0;border-top:1px solid var(--line)}
+  .indice{position:sticky;top:96px;mask-image:none;flex-direction:column;gap:0;overflow:visible;margin:0;padding:0;border:0;border-top:1px solid var(--line)}
   .indice button{min-height:46px;padding:0;border-bottom:1px solid var(--line);margin:0}
   .indice button[aria-selected=true]{background:linear-gradient(var(--ink),var(--ink)) 0 50%/3px 18px no-repeat;padding-left:14px}
-  .indice button[aria-selected=true]{border-color:var(--line)}
+  .indice button[aria-selected=true] .nombre::after{display:none}
   .indice .cambio{margin-left:auto}
 }
 
@@ -247,7 +249,10 @@ html.sin-scroll{overflow:hidden}
 .marco :is(img,video){display:block;width:100%;height:100%;object-fit:cover}
 .marco::after{content:"";position:absolute;inset:0;background:rgba(18,19,22,0);transition:background .2s}
 .marco:hover:not(:disabled):not(.nuevo)::after{background:rgba(18,19,22,.18)}
-.marco:not(.nuevo)::before{content:"Cambiar";position:absolute;z-index:2;left:0;bottom:0;padding:6px 10px;background:var(--night);color:var(--bg);font-size:13px;font-weight:500;border-radius:0 4px 0 0;opacity:0;transition:opacity .15s}
+.marco:not(.nuevo)::before{content:"Cambiar";pointer-events:none;position:absolute;z-index:2;left:0;bottom:0;padding:6px 10px;background:var(--night);color:var(--bg);font-size:13px;font-weight:500;border-radius:0 4px 0 0;opacity:0;transition:opacity .15s}
+.marco.foto::before{content:"Acomodar"}
+/* sin ratón no hay forma de descubrirlo: ahí se ve siempre */
+@media(hover:none){.marco:not(.nuevo):not(:disabled)::before{opacity:1}}
 @media(hover:hover){.marco:is(:hover,:focus-visible):not(:disabled):not(.nuevo)::before{opacity:1}}
 .orden{position:absolute;z-index:2;left:0;bottom:0;display:inline-flex;align-items:center;gap:6px;padding:7px 10px;background:var(--night);color:var(--bg);font-size:13px;font-weight:500;line-height:1.2;border-radius:0 4px 0 0}
 .marco.nuevo .orden{inset:0;flex-direction:column;justify-content:center;gap:6px;padding:0;border-radius:0;background:none;color:var(--soft);font-size:15px}
@@ -266,7 +271,7 @@ html.sin-scroll{overflow:hidden}
 .rango input{width:100%;height:30px;accent-color:var(--ink)}
 
 /* ventanas */
-.dialogo{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:24px;border:0;border-radius:8px;background:var(--bg);color:var(--ink)}
+.dialogo{--r:6px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:24px;border:0;border-radius:8px;background:var(--bg);color:var(--ink)}
 .dialogo::backdrop{background:rgba(18,19,22,.72)}
 .dialogo[open]{display:grid;gap:14px}
 .dialogo h2{font-size:30px}
@@ -276,6 +281,7 @@ html.sin-scroll{overflow:hidden}
 .dialogo .acciones .boton{width:100%}
 .recorte canvas{display:block;width:auto;max-width:100%;height:min(48dvh,440px);margin-inline:auto;border-radius:4px;touch-action:none;cursor:grab;background:var(--plaster)}
 .recorte video{display:block;width:auto;max-width:100%;height:min(40dvh,400px);aspect-ratio:3/4;object-fit:cover;margin-inline:auto;border-radius:4px;background:var(--plaster)}
+.recorte .marca{font-size:15px}.recorte .otra-foto{justify-self:start}
 .recorte canvas:active{cursor:grabbing}
 .aviso .acciones{margin-top:8px}
 .aviso{padding:10px 12px;border-left:3px solid var(--gold);background:var(--paper);color:var(--ink)!important;font-size:15px}
@@ -429,20 +435,17 @@ html.sin-scroll{overflow:hidden}
 
 @media(prefers-reduced-motion:reduce){.panel-app *,.panel-app *::before{animation:none!important;transition:none!important}}
 
-/* ---------- actividades: una fila por actividad, y debajo la que se edita ---------- */
-.act-lista{list-style:none;padding:0;border-top:1px solid var(--line)}
-.act-lista button{display:grid;grid-template-columns:48px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:2px 14px;align-items:center;width:100%;min-height:76px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
-.act-lista img{grid-row:span 2;width:48px;aspect-ratio:3/4;object-fit:cover;border-radius:4px;background:var(--plaster)}
-.act-nombre{align-self:end;font-weight:600;font-size:16px;letter-spacing:-.015em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.act-cuando{grid-column:2;align-self:start;color:var(--soft);font-size:14px}
-.act-estado{grid-column:3;grid-row:1/3;font-size:13px;font-weight:500;color:var(--goldink)}
-.act-lista button[aria-pressed=true]{background:linear-gradient(var(--ink),var(--ink)) 0 50%/3px 34px no-repeat;padding-left:14px}
-.act-lista button:hover:not([aria-pressed=true]) .act-nombre{text-decoration:underline;text-underline-offset:3px}
-.act-lista .terminada :is(img,.act-nombre,.act-cuando){opacity:.45}
-.act-lista .terminada .act-estado{color:var(--soft)}
-.act-detalle-panel{scroll-margin-top:120px}
-.act-detalle-panel:empty{display:none}
-.act-form{display:grid;gap:18px;padding-top:24px;border-top:1px solid var(--ink)}
-.act-form>.texto{justify-self:start}
+/* ---------- actividades: debajo de la vista, las fechas ---------- */
+.act-form{display:grid;gap:14px}
+.act-fechas{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:14px;max-width:620px}
+
+/* ---------- logo y redes ---------- */
+.redes-lista{list-style:none;padding:0;border-top:1px solid var(--line)}
+.redes-lista li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 16px;padding:8px 0;border-bottom:1px solid var(--line)}
+.redes-lista b{font-weight:600}
+.redes-lista span{grid-column:1;color:var(--soft);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.redes-lista button{grid-column:2;grid-row:1/3}
+.red-nueva{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:end}
+.red-nueva :is(small,.error){grid-column:1/-1}
 .marca{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;font-size:15px;cursor:pointer}
 .marca input{width:20px;height:20px;margin:0;accent-color:var(--blue)}

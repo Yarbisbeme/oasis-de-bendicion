@@ -76,6 +76,10 @@ export type TextoPortada = { titulo: string; destaca?: string; subtitulo: string
 export type Contenido = {
   /** Los textos sueltos que cambió el equipo. Los demás son los de siempre (textos.ts). */
   textos?: Partial<Record<ClaveTexto, string>>;
+  /** Sin este campo se usa el logo de siempre (logo.ts). */
+  logo?: Foto;
+  /** Direcciones de otras redes, además de Instagram. El nombre sale de la dirección (redes.ts). */
+  redes?: string[];
   /** Cómo llama el equipo a cada parte dentro del panel. No sale en la web. */
   nombres?: Partial<Record<Zona, string>>;
   /** Sin este campo se usa el texto de siempre (portada.ts). */

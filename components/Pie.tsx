@@ -1,10 +1,11 @@
 import { escalaPara } from '@/contenido/portada';
 import { entreComillas, mapaDe, TEXTOS, type Textos } from '@/contenido/textos';
-import type { Reunion } from '@/contenido/tipos';
+import { nombreRed } from '@/contenido/redes';
+import type { Foto, Reunion } from '@/contenido/tipos';
 import { Fragment, type CSSProperties } from 'react';
 
 /** Pie de página. En el inicio la dirección ya aparece en Reuniones, así que solo la muestran las demás páginas. */
-export function Pie({ t, reuniones, conDireccion = false }: { t: Textos; reuniones: Reunion[]; conDireccion?: boolean }) {
+export function Pie({ t, logo, redes = [], reuniones, conDireccion = false }: { t: Textos; logo: Foto; redes?: string[]; reuniones: Reunion[]; conDireccion?: boolean }) {
   const llegar = <a href={mapaDe(t)} target="_blank" rel="noopener">{t.llegar} ↗</a>;
   const oro = t.pieDorado.trim(), corte = oro ? t.pieGrande.indexOf(oro) : -1;
   return (
@@ -27,12 +28,15 @@ export function Pie({ t, reuniones, conDireccion = false }: { t: Textos; reunion
           </div>
           <div>
             <h3>{t.escribenos}</h3>{t.piePregunta && <p>{t.piePregunta}</p>}
-            <a href={t.instagram} target="_blank" rel="noopener">{t.pieInstagram} ↗</a>
+            <div className="redes">
+              <a href={t.instagram} target="_blank" rel="noopener">{t.pieInstagram} ↗</a>
+              {redes.map((u) => <a key={u} href={u} target="_blank" rel="noopener">{nombreRed(u)} ↗</a>)}
+            </div>
           </div>
         </div>
         <div className="copy">
           <p className="logos">
-            <img loading="lazy" src="/img/w/logo-m.webp" width={190} height={180} alt="Ministerio Oasis de Bendición" />
+            <img loading="lazy" src={logo.src} width={logo.ancho} height={logo.alto} alt="Ministerio Oasis de Bendición" />
             <b aria-hidden="true">+</b>
             <img loading="lazy" src="/img/iglesia-de-dios.png" width={200} height={200} alt="Iglesia de Dios" />
           </p>

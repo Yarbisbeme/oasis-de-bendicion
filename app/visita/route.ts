@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { leerPublicado } from '@/contenido';
+import { NOMBRES_REDES } from '@/contenido/redes';
 import { clienteServidor } from '@/servidor/supabase';
 
 const esquema = z.object({
@@ -7,7 +8,7 @@ const esquema = z.object({
   llega: z.boolean().optional(),
   desde: z.string().max(300).optional(),
   ministerio: z.string().max(40).optional(),
-  accion: z.enum(['Cómo llegar', 'Instagram']).optional(),
+  accion: z.enum(['Cómo llegar', ...NOMBRES_REDES]).optional(),
 });
 
 const ROBOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|lighthouse|headless|monitor|curl|wget|python/i;

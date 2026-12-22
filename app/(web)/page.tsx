@@ -11,6 +11,7 @@ import { Palabras, Titulo } from '@/components/Palabras';
 import { Pie } from '@/components/Pie';
 import { Portada } from '@/components/Portada';
 import { leerPublicado } from '@/contenido';
+import { logoDe } from '@/contenido/logo';
 import { NOMBRE, SITIO } from '@/contenido/iglesia';
 import { entreComillas, mapaDe, personas, renglonesDe, textosDe, type Textos } from '@/contenido/textos';
 import { vigentes } from '@/contenido/actividades';
@@ -40,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** "Sabana Toro, San Cristóbal" → sector y ciudad por separado. */
 const partes = (sector: string) => { const p = sector.split(','), ciudad = p.pop()!.trim(); return { sector: p.join(',').trim(), ciudad }; };
 
-const datosBuscadores = (reuniones: Reunion[], t: Textos) => ({
+const datosBuscadores = (reuniones: Reunion[], t: Textos, redes: string[] = []) => ({
   '@context': 'https://schema.org',
   '@graph': [
     {
@@ -61,7 +62,7 @@ const datosBuscadores = (reuniones: Reunion[], t: Textos) => ({
       },
       hasMap: mapaDe(t),
       founder: personas(t.pastores).map((name) => ({ '@type': 'Person', name })),
-      sameAs: [t.instagram],
+      sameAs: [t.instagram, ...redes],
     },
     {
       '@type': 'WebSite',
@@ -88,8 +89,8 @@ export default async function Inicio() {
   const actividades = vigentes(contenido.actividades);
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosBuscadores(reuniones, t)).replace(/</g, '\\u003c') }} />
-      <Menu t={t} enInicio actividades={actividades.length > 0} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosBuscadores(reuniones, t, contenido.redes)).replace(/</g, '\\u003c') }} />
+      <Menu t={t} logo={logoDe(contenido)} enInicio actividades={actividades.length > 0} />
       <main>
         <Portada texto={portadaDe(contenido)} proxima={t.proxima} muro={muro} reuniones={reuniones} />
 
@@ -208,7 +209,7 @@ export default async function Inicio() {
           </div>
         </section>
       </main>
-      <Pie t={t} reuniones={reuniones} />
+      <Pie t={t} logo={logoDe(contenido)} redes={contenido.redes} reuniones={reuniones} />
       <Efectos ministerios={ministerios} visor={{ siguiente: t.siguiente, salir: t.salir }} />
     </>
   );

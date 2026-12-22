@@ -15,15 +15,77 @@ export const SEGUNDOS = 12;
 const MAX_FOTO = 50 * 1024 * 1024, MAX_ORIGINAL = 1024 ** 3, MAX_SIN_COMPRIMIR = 6 * 1024 * 1024;
 export type Avance = (parte: number) => void;
 /** Qué parte de la foto original se usa, en píxeles. */
-export type Corte = { x: number; y: number; ancho: number; alto: number };
+export type Zona = { x: number; y: number; ancho: number; alto: number };
+/** "area" es la foto sin sus bordes vacíos. El corte puede ser más grande que ella: lo que sobra se rellena. */
+export type Corte = Zona & { area?: Zona };
+
+/** Dibuja el corte. Donde la foto no llega va ella misma, desenfocada: nunca queda negro. */
+export function pintar(g: CanvasRenderingContext2D, origen: CanvasImageSource, c: Corte, ancho: number, alto: number) {
+  g.imageSmoothingQuality = 'high';
+  const a = c.area ?? c, k = ancho / c.ancho;
+  const x = Math.max(c.x, a.x), y = Math.max(c.y, a.y), w = Math.min(c.x + c.ancho, a.x + a.ancho) - x, h = Math.min(c.y + c.alto, a.y + a.alto) - y;
+  if (w < c.ancho - 1 || h < c.alto - 1) {
+    // achicar y volver a agrandar por pasos: Safari no sabe desenfocar un lienzo
+    let previo: CanvasImageSource = origen, de: Zona = a;
+    const lleno = Math.min(a.alto, (a.ancho * alto) / ancho), corte = { ancho: (lleno * ancho) / alto, alto: lleno };
+    de = { x: a.x + (a.ancho - corte.ancho) / 2, y: a.y + (a.alto - corte.alto) / 2, ...corte };
+    for (const n of [160, 40, 12, 36, 110, 330]) {
+      const l = document.createElement('canvas');
+      l.width = n; l.height = Math.round((n * alto) / ancho);
+      const p = l.getContext('2d')!;
+      p.imageSmoothingQuality = 'high';
+      p.drawImage(previo, de.x, de.y, de.ancho, de.alto, 0, 0, l.width, l.height);
+      previo = l; de = { x: 0, y: 0, ancho: l.width, alto: l.height };
+    }
+    g.drawImage(previo, 0, 0, ancho, alto);
+    g.fillStyle = 'rgba(18,19,22,.22)';
+    g.fillRect(0, 0, ancho, alto);
+  }
+  g.drawImage(origen, x, y, w, h, (x - c.x) * k, (y - c.y) * k, w * k, h * k);
+}
+
+/** Busca franjas negras o blancas en los bordes, como las de una captura de pantalla. Devuelve la foto sin ellas, o null si no tiene. */
+export function sinBordes(foto: ImageBitmap): Zona | null {
+  const k = Math.min(1, 240 / Math.max(foto.width, foto.height)), W = Math.round(foto.width * k), H = Math.round(foto.height * k);
+  const l = document.createElement('canvas');
+  l.width = W; l.height = H;
+  const g = l.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(foto, 0, 0, W, H);
+  const d = g.getImageData(0, 0, W, H).data;
+  const vacia = (n: number, punto: (i: number) => number) => {
+    let negros = 0, blancos = 0;
+    for (let i = 0; i < n; i++) { const p = punto(i) * 4, max = Math.max(d[p], d[p + 1], d[p + 2]), min = Math.min(d[p], d[p + 1], d[p + 2]); if (max < 22) negros++; else if (min > 247) blancos++; }
+    return Math.max(negros, blancos) >= n * 0.985;
+  };
+  const fila = (y: number) => vacia(W, (i) => y * W + i), columna = (x: number) => vacia(H, (i) => i * W + x);
+  let ar = 0, ab = H, iz = 0, de = W;
+  while (ar < H * 0.6 && fila(ar)) ar++;
+  while (ab > ar + 1 && fila(ab - 1)) ab--;
+  while (iz < W * 0.6 && columna(iz)) iz++;
+  while (de > iz + 1 && columna(de - 1)) de--;
+  // menos de un 2 % no se nota, y si casi todo está vacío no es una franja
+  const franja = ar + (H - ab) > H * 0.02 || iz + (W - de) > W * 0.02;
+  if (!franja || ab - ar < H * 0.2 || de - iz < W * 0.2) return null;
+  // un punto más adentro, para no dejar una línea del borde
+  if (ar) ar++; if (ab < H) ab--; if (iz) iz++; if (de < W) de--;
+  return { x: iz / k, y: ar / k, ancho: Math.min(foto.width, de / k) - iz / k, alto: Math.min(foto.height, ab / k) - ar / k };
+}
+
+/** Trae una foto que ya está en la web, para acomodarla. */
+export async function traerFoto({ src, srcSet }: Pick<Foto, 'src' | 'srcSet'>) {
+  // de los tamaños que hay, el más grande
+  const mayor = srcSet?.split(', ').map((x) => x.split(' ')).sort((a, b) => parseInt(b[1]) - parseInt(a[1]))[0][0] ?? src;
+  const r = await fetch(mayor, { cache: 'no-store' });
+  if (!r.ok) throw new Error('No se pudo abrir la foto.');
+  return createImageBitmap(await r.blob());
+}
 
 async function lienzo(origen: CanvasImageSource, c: Corte, ancho: number) {
   const l = document.createElement('canvas');
   l.width = ancho;
   l.height = Math.round((ancho * c.alto) / c.ancho);
   const g = l.getContext('2d')!;
-  g.imageSmoothingQuality = 'high';
-  g.drawImage(origen, c.x, c.y, c.ancho, c.alto, 0, 0, l.width, l.height);
+  pintar(g, origen, c, l.width, l.height);
   const pedir = (tipo: string, calidad: number) => new Promise<Blob | null>((r) => l.toBlob(r, tipo, calidad));
   let blob: Blob | null = null, tipo = 'image/webp';
   for (const calidad of [0.82, 0.74, 0.64, 0.52]) {
@@ -85,6 +147,60 @@ export async function subirFoto(foto: ImageBitmap, corte: Corte, alt: string, av
     src: rutas.at(-1)!, alt, ancho: mayor.ancho, alto: mayor.alto,
     ...(copias.length > 1 && { srcSet: copias.map((c, i) => `${rutas[i]} ${c.ancho}w`).join(', ') }),
   };
+}
+
+const LOGO_ALTO = 240, LOGO_ANCHO = 900;
+
+/** Prepara el logo: le quita el fondo liso y los márgenes. En el menú sale en blanco, y con fondo sería un cuadro. */
+export async function subirLogo(archivo: File, avance: Avance): Promise<Foto> {
+  if (archivo.size > MAX_FOTO) throw new Error('El logo pasa de 50 MB.');
+  const url = URL.createObjectURL(archivo), img = new Image();
+  let l: HTMLCanvasElement;
+  try {
+    img.src = url;
+    await img.decode().catch(() => { throw new Error('Ese archivo no se puede abrir aquí. Guarda el logo como PNG e inténtalo otra vez.'); });
+    const W0 = img.naturalWidth || 600, H0 = img.naturalHeight || 600, svg = archivo.type === 'image/svg+xml', k = Math.min(svg ? 9 : 1, 1200 / Math.max(W0, H0));
+    l = document.createElement('canvas');
+    l.width = Math.max(1, Math.round(W0 * k)); l.height = Math.max(1, Math.round(H0 * k));
+    l.getContext('2d', { willReadFrequently: true })!.drawImage(img, 0, 0, l.width, l.height);
+  } finally { URL.revokeObjectURL(url); }
+
+  const W = l.width, H = l.height, g = l.getContext('2d', { willReadFrequently: true })!, datos = g.getImageData(0, 0, W, H), d = datos.data;
+  let claros = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 128) claros++;
+  if (claros < W * H * 0.02) {
+    const esquinas = [0, W - 1, (H - 1) * W, H * W - 1].map((p) => [d[p * 4], d[p * 4 + 1], d[p * 4 + 2]]);
+    const fondo = esquinas[0], lejos = (p: number) => Math.hypot(d[p * 4] - fondo[0], d[p * 4 + 1] - fondo[1], d[p * 4 + 2] - fondo[2]);
+    if (esquinas.some((e) => Math.hypot(e[0] - fondo[0], e[1] - fondo[1], e[2] - fondo[2]) > 30)) throw new Error('Ese logo tiene una foto o varios colores detrás. Súbelo con el fondo transparente, en PNG.');
+    // desde los bordes hacia dentro, hasta tocar el dibujo. El filo queda suave
+    const visto = new Uint8Array(W * H), cola: number[] = [];
+    const entra = (p: number) => { if (!visto[p] && lejos(p) < 70) { visto[p] = 1; cola.push(p); } };
+    // si el fondo es claro se vacían también los huecos, como el de una O: en el menú se verían rellenos
+    if (Math.min(...fondo) > 200) for (let p = 0; p < W * H; p++) entra(p);
+    for (let x = 0; x < W; x++) { entra(x); entra((H - 1) * W + x); }
+    for (let y = 0; y < H; y++) { entra(y * W); entra(y * W + W - 1); }
+    while (cola.length) {
+      const p = cola.pop()!, x = p % W;
+      if (x) entra(p - 1); if (x < W - 1) entra(p + 1); if (p >= W) entra(p - W); if (p < (H - 1) * W) entra(p + W);
+    }
+    for (let p = 0; p < W * H; p++) if (visto[p]) d[p * 4 + 3] = Math.max(0, Math.min(255, ((lejos(p) - 20) / 50) * 255));
+    g.putImageData(datos, 0, 0);
+  }
+  let x0 = W, x1 = -1, y0 = H, y1 = -1;
+  for (let p = 0; p < W * H; p++) if (d[p * 4 + 3] > 24) { const x = p % W, y = (p - x) / W; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) throw new Error('Ese archivo se ve vacío. Prueba con otro.');
+  const ancho = x1 - x0 + 1, alto = y1 - y0 + 1;
+  if (Math.max(ancho, alto) < 100) throw new Error('El logo es muy pequeño y se vería borroso. Busca uno más grande.');
+  const k = Math.min(1, LOGO_ALTO / alto, LOGO_ANCHO / ancho), sale = document.createElement('canvas');
+  sale.width = Math.max(1, Math.round(ancho * k)); sale.height = Math.max(1, Math.round(alto * k));
+  const s = sale.getContext('2d')!;
+  s.imageSmoothingQuality = 'high';
+  s.drawImage(l, x0, y0, ancho, alto, 0, 0, sale.width, sale.height);
+  const blob = await new Promise<Blob | null>((r) => sale.toBlob(r, 'image/webp', 0.92));
+  // el único formato con transparencia que acepta el almacén, y Safari no sabe crearlo
+  if (blob?.type !== 'image/webp') throw new Error('Este navegador no puede guardar un logo con fondo transparente. Cámbialo desde Chrome o Edge en una computadora.');
+  const [src] = await subirTodos([blob], avance);
+  return { src, alt: '', ancho: sale.width, alto: sale.height };
 }
 
 /** Borra las coordenadas que el celular guarda dentro del video, sin cambiar su tamaño. Avisa si el formato solo se ve en Apple. */
