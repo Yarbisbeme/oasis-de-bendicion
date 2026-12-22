@@ -8,7 +8,7 @@
   --blue:#1b2f86;--blue2:#142467;--sky:#069bd2;--sea:#0587b7;
   --gold:#d9a936;--goldink:#6f540f;
   --ink:#141518;--soft:#5d5b57;--line:rgba(20,21,24,.14);--lineD:rgba(242,241,237,.16);
-  --title:"Geist",Arial,system-ui,sans-serif;--serif:"EB Garamond",Georgia,serif;
+  --title:var(--letra-titulo),Arial,system-ui,sans-serif;--serif:var(--letra-versiculo),Georgia,serif;
   --bars:0px;--r:14px;--ease:cubic-bezier(.2,.7,.1,1);
 }
 /* alto de las barras del navegador móvil: el fondo llega hasta abajo y el contenido queda siempre a la vista */
