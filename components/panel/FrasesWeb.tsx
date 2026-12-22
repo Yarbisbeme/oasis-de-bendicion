@@ -20,7 +20,7 @@ export function FrasesWeb({ c, cambiar }: { c: Contenido; cambiar: Cambia }) {
       {frases.map((f, i) => (
         <section className="bloque" key={i} aria-label={`Frase ${i + 1}`}>
           <Campo texto={`Frase ${i + 1}`} valor={f.texto} max={180} largo cambiar={(v) => con((l) => { l[i].texto = v; })} />
-          <div className="fila">
+          <div className="fila apilar">
             {f.ref ? <p className="nota">Los versículos salen entre comillas y en un solo color.</p> : (
               <Campo texto="Parte en azul" valor={f.destaca ?? ''} max={180} cambiar={(v) => pon(i, 'destaca', v)}
                 ayuda={f.destaca && !f.texto.includes(f.destaca) ? 'No coincide con la frase, así que no se resalta. Cópiala tal cual.' : 'Opcional. Copia aquí las palabras que quieras resaltar.'} />
