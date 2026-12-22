@@ -139,12 +139,12 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
           {zona === 'reuniones' && <Reuniones c={c} cambiar={cambiar} />}
           {zona === 'ministerios' && <Ministerios c={c} cambiar={cambiar} />}
           {zona === 'familia' && (
-            <div className="rejilla">
+            <div className="rejilla pareja">
               <HuecoFoto etiqueta="foto grande" foto={c.familia.grande} cambiar={(f) => cambiar((x) => { x.familia.grande = f; })} />
               <HuecoFoto etiqueta="foto pequeña" foto={c.familia.pequena} cambiar={(f) => cambiar((x) => { x.familia.pequena = f; })} />
             </div>
           )}
-          {zona === 'fe' && <div className="rejilla"><HuecoFoto etiqueta="foto de Nuestra fe" foto={c.fe.foto} cambiar={(f) => cambiar((x) => { x.fe.foto = f; })} /></div>}
+          {zona === 'fe' && <div className="foto-sola"><HuecoFoto etiqueta="foto de Nuestra fe" foto={c.fe.foto} cambiar={(f) => cambiar((x) => { x.fe.foto = f; })} /></div>}
         </section>
       </div>
 

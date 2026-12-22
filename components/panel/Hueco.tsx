@@ -64,7 +64,7 @@ export function Hueco({ medio, cambiar, video, etiqueta, sinAlt }: Props) {
       <button type="button" className={medio ? 'marco' : 'marco nuevo'} disabled={subiendo || preparando} aria-label={`${medio ? 'Cambiar' : 'Agregar'}: ${etiqueta}`} onClick={() => entrada.current?.click()}>
         {medio && (esVideo(medio)
           ? <video key={medio.video} src={medio.video} poster={medio.poster} muted loop playsInline preload="none" onPointerEnter={(e) => { e.currentTarget.play().catch(() => {}); }} onPointerLeave={(e) => e.currentTarget.pause()} />
-          : <img src={medio.src} srcSet={medio.srcSet} sizes="200px" alt="" loading="lazy" />)}
+          : <img src={medio.src} srcSet={medio.srcSet} sizes="(min-width:900px) 360px, 45vw" alt="" loading="lazy" />)}
         {(subiendo || preparando || !medio) && <span className="orden">{subiendo ? `${avance < 1 ? 'Subiendo' : 'Terminando'} ${Math.round(avance * 100)} %` : preparando ? 'Abriendo…' : '+ Agregar'}</span>}
         {medio && esVideo(medio) && <span className="es-video">Video</span>}
         {subiendo && <span className="progreso" style={{ width: `${avance * 100}%` }} />}
