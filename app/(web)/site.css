@@ -20,7 +20,7 @@ html.lenis,html.lenis body{height:auto}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--title);overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--title);margin:0}
 h1{font-size:clamp(60px,11.5vw,196px);font-weight:700;line-height:.86;letter-spacing:-.06em}
-h2{font-size:clamp(44px,7.4vw,124px);font-weight:700;line-height:.9;letter-spacing:-.055em}
+h2{font-size:clamp(44px,7.4vw,124px);font-weight:700;line-height:.9;letter-spacing:-.055em;overflow-wrap:anywhere}
 h3{font-size:clamp(26px,2.4vw,36px);font-weight:600;line-height:1.05;letter-spacing:-.035em}
 p{margin:0}
 a{color:inherit}
@@ -93,7 +93,7 @@ nav .btn{min-height:44px;padding:0 20px}
 /* pie: columnas y "Vuelve a casa." de borde a borde */
 footer{background:var(--night);color:#fff;overflow:hidden;padding-bottom:calc(26px + env(safe-area-inset-bottom))!important}
 footer .wrap{container-type:inline-size}
-.giant{font:700 16vw/.86 var(--title);font-size:16.4cqw;letter-spacing:-.07em;white-space:nowrap;margin:0 0 0 -.01em}
+.giant{font:700 calc(16vw*var(--k,1))/.86 var(--title);font-size:calc(16.4cqw*var(--k,1));letter-spacing:-.07em;white-space:nowrap;margin:0 0 0 -.01em}
 .giant em{font-style:normal;color:var(--gold)}
 .fverse{margin:clamp(22px,3vw,40px) 0 0;max-width:44ch;font-size:clamp(18px,1.6vw,23px);line-height:1.45;color:#dedcd6}
 .fverse span{display:block;margin-top:10px;font:500 15px/1.5 var(--title);color:var(--gold)}
@@ -114,6 +114,8 @@ footer .wrap{container-type:inline-size}
 /* revelados: solo cuando fx.js activa la clase .fx (hay JS y se permite movimiento) */
 .fx [data-reveal]{opacity:0;transform:translateY(40px)}
 .split-w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
+/* una palabra que no cabe en el celular se parte con guion */
+.split-w,.split-w>span{max-width:100%;hyphens:auto}
 .split-w>span{display:inline-block}
 .fx .split-w>span{transform:translateY(105%)}
 @media(prefers-reduced-motion:reduce){.marq div{animation:none}}

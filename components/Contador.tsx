@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import { INSTAGRAM, MAPA } from '@/contenido/iglesia';
 
 let iniciado = false;
 
@@ -26,9 +25,9 @@ export function Contador() {
 
     addEventListener('ministerio', (e) => unaVez('ministerio', (e as CustomEvent<string>).detail));
     addEventListener('click', (e) => {
-      const href = (e.target as Element).closest?.('a')?.href;
-      if (href === MAPA) unaVez('accion', 'Cómo llegar');
-      if (href === INSTAGRAM) unaVez('accion', 'Instagram');
+      const href = (e.target as Element).closest?.('a')?.href ?? '';
+      if (href.startsWith('https://www.google.com/maps/')) unaVez('accion', 'Cómo llegar');
+      if (/^https:\/\/(www\.)?instagram\.com\//.test(href)) unaVez('accion', 'Instagram');
     }, true);
   }, []);
   return null;

@@ -15,6 +15,9 @@ const ancho = (t: string) => [...t].reduce((s, l) => s + (/[ijl.,:;'!¡|]/.test(
 /** Lo que cabe en un renglón con la letra a su tamaño completo. */
 const CABE = ancho('Nadie está');
 
+/** Cuánto achicar la letra de un título de un solo renglón para que ocupe lo mismo que el de siempre. */
+export const escalaPara = (texto: string, original: string) => +Math.min(1, ancho(original) / ancho(texto.trim())).toFixed(3);
+
 /** Reparte el título en tres renglones como máximo y dice cuánto achicar la letra para que quepa. "oro" es la parte destacada. */
 export function renglones({ titulo, destaca }: TextoPortada) {
   const texto = titulo.trim().replace(/\s+/g, ' '), palabras = texto.split(' ');
