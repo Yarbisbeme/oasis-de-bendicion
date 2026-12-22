@@ -38,18 +38,15 @@
 .hero h1 em{font-style:normal;color:var(--gold)}
 @keyframes rise{from{transform:translateY(105%)}to{transform:none}}
 .hero .say{font-size:clamp(18px,1.55vw,23px);line-height:1.42;letter-spacing:-.01em;max-width:35ch;color:#dedcd6}
-.hero .go{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
-.hero .btn.line{border-color:rgba(255,255,255,.4)}.hero .btn.line:hover{background:#fff;color:var(--ink);border-color:#fff}
-.hero .say,.hero .go,.hero .next{animation:fadeup .9s .3s var(--ease) both}
+.hero .say,.hero .next{animation:fadeup .9s .3s var(--ease) both}
 @keyframes fadeup{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 .next{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:clamp(26px,3vw,44px);padding-top:18px;border-top:1px solid rgba(255,255,255,.2);font:500 15px/1.5 var(--title)}
 .next b{font-weight:500;color:var(--gold)}
 @media(max-width:860px),(max-aspect-ratio:1/1){
-  .wall{--wh:72svh;inset:0 0 auto 0;height:var(--wh);grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 10px}
+  .wall{--wh:78svh;inset:0 0 auto 0;height:var(--wh);grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 10px}
   .wcol{gap:10px;animation-duration:24s}.wcol:nth-child(2){animation-duration:20s}.wcol:nth-child(3){display:none}
-  .hero::after{background:linear-gradient(0deg,var(--night) 38%,rgba(18,19,22,.86) 50%,rgba(18,19,22,.05) 72%,rgba(18,19,22,.05) 84%,rgba(18,19,22,.8))}
+  .hero::after{background:linear-gradient(0deg,var(--night) 28%,rgba(18,19,22,.8) 42%,rgba(18,19,22,.05) 62%,rgba(18,19,22,.05) 84%,rgba(18,19,22,.8))}
   .hero h1{font-size:clamp(50px,15.4vw,120px)}
-  .hero .btn{flex:1 1 auto;justify-content:center;padding:0 18px}
 }
 @media(prefers-reduced-motion:reduce){.hero *,.wall{animation:none!important}}
 
@@ -262,7 +259,6 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
   <div class="wrap">
     <h1><span class="l"><span>Nadie está</span></span> <span class="l"><span><em>demasiado</em></span></span> <span class="l"><span><em>lejos</em></span></span></h1>
     <p class="say">¿Te sientes perdido, cansado o lejos de Dios? Ven como estás. En Oasis de Bendición II hay una familia que te espera.</p>
-    <div class="go"><a class="btn light" href="#reuniones">Quiero visitarlos <span class="ar" aria-hidden="true">↗</span></a><a class="btn line" href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener">Cómo llegar</a></div>
     <p class="next"><span>Próxima reunión: <b id="nextSvc">Domingo, 9:00 a. m.</b></span></p>
   </div>
 </section>
