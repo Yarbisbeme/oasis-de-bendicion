@@ -22,8 +22,8 @@
    Todo se anima con CSS desde el primer fotograma, sin esperar scripts ni video. */
 .hero{position:relative;min-height:100vh;min-height:100lvh;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;background:var(--night);overflow:hidden;padding:110px max(4vw,16px) calc(28px + var(--bars))}
 .wall{position:absolute;inset:0 0 0 38%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding-right:14px;overflow:hidden;animation:wall 1.4s var(--ease) both}
-.hero.off .wcol{animation-play-state:paused!important}
-.wcol{display:grid;gap:14px;align-self:start;will-change:transform;animation:drift 46s linear infinite alternate}
+.hero.off .wcol,.hero.quieta .wcol{animation-play-state:paused!important}
+.wcol{display:grid;gap:14px;align-self:start;animation:drift 46s linear infinite alternate}
 .wcol:nth-child(2){animation-duration:38s;animation-direction:alternate-reverse}
 .wcol:nth-child(3){animation-duration:54s}
 .wcol img,.wcol video{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--r);background:#24272d}
@@ -84,7 +84,7 @@
 .verse .v-ref.on cite{background:var(--night)}
 /* con la Biblia 3D el pasaje se lee en la hoja; el texto queda para lectores de pantalla */
 .verse.live blockquote{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#bible{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#bible{object-fit:cover;position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 
 /* 5 · somos el oasis: frase que se ilumina + galería horizontal */
 .statement p[data-light]{font:600 clamp(32px,4.6vw,76px)/1.04 var(--title);letter-spacing:-.045em;max-width:20ch}
@@ -203,7 +203,9 @@ document.getElementById('nextSvc').textContent=(b.k===0?'Hoy':b.k===1?'Mañana':
 /* el video es una foto más del muro: carga después y nunca detiene la portada */
 addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData))return;const v=document.getElementById('heroVid');v.src='video/culto.mp4';
   /* fuera de la vista, la portada descansa */
-  const h=v.closest('.hero');new IntersectionObserver(([e])=>{h.classList.toggle('off',!e.isIntersecting);e.isIntersecting?v.play().catch(()=>{}):v.pause();}).observe(h);});
+  const h=v.closest('.hero');new IntersectionObserver(([e])=>{h.classList.toggle('off',!e.isIntersecting);e.isIntersecting?v.play().catch(()=>{}):v.pause();}).observe(h);
+  /* mientras se baja, el muro se queda quieto y viaja en una pieza con la página: dos movimientos a la vez se ven como temblor */
+  let q;addEventListener('scroll',()=>{h.classList.add('quieta');clearTimeout(q);q=setTimeout(()=>h.classList.remove('quieta'),180);},{passive:true});});
 </script>
 
 <!-- 2 · TEXTO EN MOVIMIENTO -->

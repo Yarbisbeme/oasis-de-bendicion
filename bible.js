@@ -15,10 +15,11 @@ if(window.gsap&&window.ScrollTrigger){
   ScrollTrigger.config({ignoreMobileResize:true}); /* las barras del navegador móvil no recalculan nada */
   document.querySelectorAll('[data-b="verse"],[data-hz]').forEach(s=>{
     if(s===sec){if(window.WebGLRenderingContext)pin=ScrollTrigger.create({trigger:s,start:'top top',end:'+=260%',pin:true});}
-    else if(innerWidth>=760&&!reduce){
+    else if(!reduce)gsap.matchMedia().add('(min-width:760px)',()=>{ /* entra y sale sola si cambia el ancho */
       const tr=s.querySelector('.hz-track');s.classList.add('hz-on');
-      gsap.to(tr,{x:()=>-(tr.scrollWidth-innerWidth),ease:'none',scrollTrigger:{trigger:s,start:'top top',pin:true,scrub:.6,end:()=>'+='+(tr.scrollWidth-innerWidth),invalidateOnRefresh:true}});
-    }
+      gsap.to(tr,{x:()=>-(tr.scrollWidth-innerWidth),ease:'none',scrollTrigger:{trigger:s,start:'top top',pin:true,scrub:true,refreshPriority:1,end:()=>'+='+(tr.scrollWidth-innerWidth),invalidateOnRefresh:true}});
+      return()=>s.classList.remove('hz-on');
+    });
   });
 }
 
@@ -39,7 +40,7 @@ if(pin){
     }else{await script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');await Promise.all([script('biblia-texto.js'),script('biblia3d.js'),
         ...['400 40px "EB Garamond"','italic 400 40px "EB Garamond"','600 40px "EB Garamond"'].map(f=>document.fonts.load(f).catch(()=>{}))]);
       const b=await crearBiblia(canvas,medir(),reduce);enviar=d=>{if(d.medidas)b.resize(d.medidas);if('pos'in d)b.mover(d.pos);};}
-    antes='';mover();}
+    enviar({medidas:medir()});antes='';mover();}
 
   let antes='';
   function mover(){if(!pin)return;const r=sec.getBoundingClientRect(),fuera=r.bottom<0||r.top>innerHeight,p=pin.progress;
@@ -47,7 +48,8 @@ if(pin){
     const k=JSON.stringify(pos);if(k===antes)return;antes=k;if(enviar)enviar({pos});
     if(pos){const op=1-cl(pos.z*2.5);titleEl.style.opacity=op;titleEl.style.visibility=op?'':'hidden';refEl.classList.toggle('on',pos.z>.5);}}
   gsap.ticker.add(mover);
-  let lw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==lw||!matchMedia('(pointer:coarse)').matches){lw=innerWidth;if(enviar)enviar({medidas:medir()});}});
+  /* sigue el tamaño real de la sección: ScrollTrigger la reajusta después del evento resize */
+  new ResizeObserver(()=>{if(enviar)enviar({medidas:medir()});}).observe(sec);
   const listo=()=>setTimeout(()=>document.fonts.ready.then(preparar).catch(fallo),500);
   if(document.readyState==='complete')listo();else addEventListener('load',listo);
 }

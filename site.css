@@ -107,7 +107,7 @@ footer .wrap{container-type:inline-size}
 .logos b{font:400 30px/1 var(--title);color:#8b8983}
 .logos img{display:block;height:72px;width:auto}
 .copy span{text-align:right}
-@media(max-width:760px){.cols{grid-template-columns:1fr;gap:0;padding-top:0}.cols>div{padding:26px 0;border-bottom:1px solid rgba(255,255,255,.18)}.cols>div:last-child{border:0}.copy{margin-top:14px;flex-direction:column;align-items:flex-start;gap:14px}.copy span{text-align:left}}
+@media(max-width:760px){.cols{grid-template-columns:1fr;gap:0;padding-top:0}.cols>div{padding:26px 0;border-bottom:1px solid rgba(255,255,255,.18)}.cols>div:last-child{border:0}.copy{margin-top:14px;flex-direction:column;gap:20px;padding:28px 22px 22px}.copy span{width:100%;padding-top:16px;border-top:1px solid rgba(18,19,22,.12);text-align:center;text-wrap:balance}.logos{justify-content:center;gap:26px}.logos img{height:88px}}
 
 /* revelados: solo cuando fx.js activa la clase .fx (hay JS y se permite movimiento) */
 .fx [data-reveal]{opacity:0;transform:translateY(40px)}
