@@ -7,7 +7,6 @@ import { Campo } from './Campo';
 import type { Cambia } from './Editor';
 import { ElegirColor } from './ElegirColor';
 import { Hueco } from './Hueco';
-import { Icono } from './Iconos';
 
 type Parte = { c: Contenido; cambiar: Cambia };
 const LADOS = { izq: 'A la izquierda', der: 'A la derecha', aba: 'Abajo', arr: 'Arriba' } as const;
@@ -31,7 +30,7 @@ export function Ministerios({ c, cambiar }: Parte) {
     <>
       <div className="pestanas" role="group" aria-label="Ministerio">
         {c.ministerios.map((x, i) => <button key={i} type="button" aria-pressed={!nuevo && i === cual} onClick={() => elegir(i)}><i style={estiloColor(x.color) as CSSProperties} aria-hidden="true" />{x.nombre || 'Sin nombre'}</button>)}
-        {total < MAX_MINISTERIOS && <button type="button" className="mas" aria-pressed={nuevo} onClick={() => setNuevo(true)}><Icono nombre="mas" />Agregar ministerio</button>}
+        {total < MAX_MINISTERIOS && <button type="button" className="mas" aria-pressed={nuevo} onClick={() => setNuevo(true)}>+ Agregar ministerio</button>}
       </div>
       {nuevo ? <Nuevo c={c} cancelar={() => setNuevo(false)} agregar={(n) => { cambiar((x) => { x.ministerios.push(n); }); elegir(total); }} /> : <>
       <div className="dos" key={cual}>
@@ -61,7 +60,7 @@ export function Ministerios({ c, cambiar }: Parte) {
       </div>
       <div className="sub">
         <h3>Fotos y videos</h3>
-        <p className="nota">Hasta cinco. La primera es la portada de la tarjeta y tiene que ser una foto.</p>
+        <p className="nota">Hasta cinco. La primera es la portada y tiene que ser una foto.</p>
       </div>
       <div className="rejilla">
         {m.medios.map((medio, j) => (
