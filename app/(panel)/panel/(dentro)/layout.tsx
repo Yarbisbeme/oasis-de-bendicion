@@ -1,0 +1,14 @@
+import type { ReactNode } from 'react';
+import { Barra } from '@/components/panel/Barra';
+import { exigirEquipo } from '@/servidor/sesion';
+import { salir } from '../acciones';
+
+export default async function DentroLayout({ children }: { children: ReactNode }) {
+  const yo = await exigirEquipo();
+  return (
+    <>
+      <Barra admin={yo.rol === 'admin'} nombre={yo.nombre} salir={salir} />
+      <main className="hoja">{children}</main>
+    </>
+  );
+}

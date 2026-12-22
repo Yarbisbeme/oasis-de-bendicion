@@ -8,12 +8,16 @@ import { Pie } from '@/components/Pie';
 import { Portada } from '@/components/Portada';
 import { leerContenido } from '@/contenido';
 import { INSTAGRAM, MAPA, NOMBRE, PASTORES, SITIO } from '@/contenido/iglesia';
+import { detalleHorario, resumenHorario } from '@/contenido/horario';
+import type { Reunion } from '@/contenido/tipos';
 import './inicio.css';
 
-export const metadata: Metadata = {
+export async function generateMetadata(): Promise<Metadata> {
+  const { reuniones } = await leerContenido();
+  return {
   title: 'Oasis de Bendición II · Iglesia en Sabana Toro, San Cristóbal',
   description:
-    'Nadie está demasiado lejos. Somos una iglesia cristiana en Sabana Toro, San Cristóbal. Reuniones: domingo 9:00 a. m., martes y jueves 7:30 p. m. Calle Principal 3B.',
+    `Nadie está demasiado lejos. Somos una iglesia cristiana en Sabana Toro, San Cristóbal. Reuniones: ${resumenHorario(reuniones)} Calle Principal 3B.`,
   alternates: { canonical: '/' },
   openGraph: {
     url: '/',
@@ -24,9 +28,10 @@ export const metadata: Metadata = {
     description: 'Iglesia Oasis de Bendición II · Calle Principal 3B, Sabana Toro, San Cristóbal.',
     images: [{ url: '/img/compartir.jpg', width: 1200, height: 630 }],
   },
-};
+  };
+}
 
-const DATOS_BUSCADORES = {
+const datosBuscadores = (reuniones: Reunion[]) => ({
   '@context': 'https://schema.org',
   '@graph': [
     {
@@ -38,7 +43,7 @@ const DATOS_BUSCADORES = {
       logo: `${SITIO}/img/icono-512.png`,
       image: `${SITIO}/img/compartir.jpg`,
       description:
-        'Iglesia cristiana evangélica en Sabana Toro, San Cristóbal. Culto: domingo 9:00 a. m. y martes 7:30 p. m. Escuela bíblica: jueves 7:30 p. m.',
+        `Iglesia cristiana evangélica en Sabana Toro, San Cristóbal. ${detalleHorario(reuniones)}`,
       address: {
         '@type': 'PostalAddress',
         streetAddress: 'Calle Principal 3B, Sabana Toro',
@@ -58,7 +63,7 @@ const DATOS_BUSCADORES = {
       publisher: { '@id': `${SITIO}/#iglesia` },
     },
   ],
-};
+});
 
 const MARQUESINA = ['Esperanza', 'Perdón', 'Familia', 'Palabra', 'Adoración', 'Restauración'];
 const flecha = <span className="arrow">↗</span>;
@@ -67,7 +72,7 @@ export default async function Inicio() {
   const { muro, paneles, reuniones, ministerios, familia } = await leerContenido();
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(DATOS_BUSCADORES) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosBuscadores(reuniones)).replace(/</g, '\\u003c') }} />
       <Menu
         inicio="#inicio"
         visita="#reuniones"
@@ -98,8 +103,8 @@ export default async function Inicio() {
 
         <section className="hz" data-hz="">
           <div className="hz-track">
-            {paneles.map((p) => (
-              <div className="panel" key={p.titulo}>
+            {paneles.map((p, i) => (
+              <div className="panel" key={i}>
                 <figure className="shot"><FotoWeb foto={p.foto} sizes="(max-width:760px) 92vw,45vw" perezosa /></figure>
                 <div className="box"><h2>{p.titulo}</h2><p>{p.texto}</p><span className="ref">{p.ref}</span></div>
               </div>

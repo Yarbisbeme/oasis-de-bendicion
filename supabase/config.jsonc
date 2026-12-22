@@ -1,0 +1,32 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "oasis-de-bendicion",
+  // puertos 554xx para convivir con otros proyectos de Supabase en la misma computadora
+  "api": { "enabled": true, "port": 55421, "schemas": ["public"], "extra_search_path": ["public", "extensions"], "max_rows": 200 },
+  "db": {
+    "port": 55422,
+    "shadow_port": 55420,
+    "major_version": 17,
+    "migrations": { "enabled": true, "schema_paths": [] },
+    "seed": { "enabled": false, "sql_paths": [] }
+  },
+  "realtime": { "enabled": false },
+  "studio": { "enabled": false, "port": 55423 },
+  "local_smtp": { "enabled": false, "port": 55424 },
+  "storage": { "enabled": true, "file_size_limit": "50MiB", "vector": { "enabled": false, "max_buckets": 10, "max_indexes": 5 } },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": [],
+    "jwt_expiry": 3600,
+    "enable_refresh_token_rotation": true,
+    "refresh_token_reuse_interval": 10,
+    // las cuentas las crea un administrador desde el panel
+    "enable_signup": false,
+    "enable_anonymous_sign_ins": false,
+    "minimum_password_length": 10,
+    "email": { "enabled": true, "enable_confirmations": false }
+  },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false, "port": 55427 }
+}

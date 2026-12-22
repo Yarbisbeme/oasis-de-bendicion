@@ -1,6 +1,6 @@
 {
   "name": "oasis-de-bendicion",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "license": "MIT",
   "engines": {
@@ -10,19 +10,27 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "tipos": "next typegen && tsc --noEmit"
+    "tipos": "next typegen && tsc --noEmit",
+    "base": "supabase start -x studio,realtime,imgproxy,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor",
+    "admin": "node --env-file=.env.local scripts/crear-admin.mjs",
+    "pruebas": "node --env-file=.env.local pruebas/permisos.mjs"
   },
   "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.121.0",
     "gsap": "3.12.5",
     "lenis": "1.1.13",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "supabase": "3.7.0",
     "typescript": "5.9.3"
   }
 }

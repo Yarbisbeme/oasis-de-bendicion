@@ -1,0 +1,172 @@
+'use server';
+
+import { randomInt, randomUUID } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+import { refresh, updateTag } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { z } from 'zod';
+import { ETIQUETA } from '@/contenido';
+import { esquemaContenido, primerError } from '@/contenido/esquema';
+import { conHorario } from '@/contenido/horario';
+import type { Contenido } from '@/contenido/tipos';
+import { conPermiso, quienEs } from '@/servidor/sesion';
+import { clienteCuentas, clienteSesion, configurado } from '@/servidor/supabase';
+
+/* Cada acción es una puerta pública: todas comprueban quién llama y qué manda. */
+
+export type Fallo = { ok: false; error: string; conflicto?: boolean };
+type Hecho<T = object> = ({ ok: true } & T) | Fallo;
+export type EstadoForm = { error?: string; clave?: string; para?: string } | null;
+
+const fallo = (error: string, conflicto?: boolean): Fallo => ({ ok: false, error, conflicto });
+const SIN_SESION = 'Tu sesión terminó o no tienes permiso. Entra otra vez.';
+const CONFLICTO = 'Otra persona guardó cambios mientras editabas. Vuelve a cargar la página para ver lo último.';
+
+/* ---------- acceso ---------- */
+
+export async function entrar(_: EstadoForm, datos: FormData): Promise<EstadoForm> {
+  if (!configurado()) return { error: 'El panel todavía no está conectado.' };
+  const leido = z.object({ correo: z.email(), clave: z.string().min(1).max(200) })
+    .safeParse({ correo: String(datos.get('correo') ?? '').trim(), clave: datos.get('clave') });
+  const mal = { error: 'El correo o la clave no coinciden.' };
+  if (!leido.success) return mal;
+  const supabase = await clienteSesion();
+  const { data, error } = await supabase.auth.signInWithPassword({ email: leido.data.correo, password: leido.data.clave });
+  if (error) {
+    if (error.status === 429) return { error: 'Demasiados intentos. Espera unos minutos.' };
+    return error.status && error.status < 500 ? mal : { error: 'No hay conexión con el panel. Inténtalo en un momento.' };
+  }
+  const { data: perfil } = await supabase.from('perfiles').select('id').eq('id', data.user.id).maybeSingle();
+  if (!perfil) {
+    await supabase.auth.signOut();
+    return mal;
+  }
+  redirect('/panel');
+}
+
+export async function salir() {
+  if (configurado()) await (await clienteSesion()).auth.signOut({ scope: 'local' });
+  redirect('/panel/entrar');
+}
+
+export async function cambiarClave(_: EstadoForm, datos: FormData): Promise<EstadoForm> {
+  const persona = await quienEs();
+  if (!persona) redirect('/panel/entrar');
+  const actual = String(datos.get('actual') ?? ''), nueva = String(datos.get('nueva') ?? '');
+  if (nueva.length < 10 || nueva.length > 72) return { error: 'La clave nueva necesita entre 10 y 72 letras o números.' };
+  if (nueva === actual) return { error: 'Elige una clave distinta a la actual.' };
+  const aparte = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error: malActual } = await aparte.auth.signInWithPassword({ email: persona.correo, password: actual });
+  if (malActual) return { error: 'La clave actual no coincide.' };
+  await aparte.auth.signOut({ scope: 'local' });
+  const supabase = await clienteSesion();
+  const { error } = await supabase.auth.updateUser({ password: nueva });
+  if (error) return { error: 'Supabase no aceptó esa clave. Prueba con otra más larga.' };
+  await supabase.auth.signOut({ scope: 'others' });
+  const { error: errorMarca } = await supabase.rpc('clave_cambiada');
+  if (errorMarca) return { error: 'La clave cambió, pero algo falló al terminar. Inténtalo otra vez.' };
+  redirect('/panel');
+}
+
+/* ---------- contenido ---------- */
+
+export async function guardar(contenido: Contenido, revision: number): Promise<Hecho<{ revision: number }>> {
+  if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
+  const leido = esquemaContenido.safeParse(contenido);
+  if (!leido.success) return fallo(primerError(leido.error));
+  const limpio = { ...leido.data, reuniones: leido.data.reuniones.map(conHorario).sort((a, b) => a.diaSemana - b.diaSemana) };
+  return guardarBorrador(limpio, z.number().int().parse(revision));
+}
+
+async function guardarBorrador(contenido: Contenido, revision: number): Promise<Hecho<{ revision: number }>> {
+  const { data, error } = await (await clienteSesion()).rpc('guardar_borrador', { p_contenido: contenido, p_revision: revision });
+  if (error) return error.message === 'conflicto' ? fallo(CONFLICTO, true) : fallo('No se pudo guardar. Revisa tu conexión.');
+  return { ok: true, revision: data };
+}
+
+export async function publicar(revision: number): Promise<Hecho> {
+  if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede publicar.');
+  const { error } = await (await clienteSesion()).rpc('publicar', { p_revision: z.number().int().parse(revision) });
+  if (error) return error.message === 'conflicto' ? fallo(CONFLICTO, true) : fallo('No se pudo publicar. La web sigue como estaba.');
+  updateTag(ETIQUETA);
+  return { ok: true };
+}
+
+/** Trae una versión publicada al borrador. La web no cambia hasta publicar. */
+export async function recuperar(datos: FormData) {
+  if (!(await conPermiso('editor'))) redirect('/panel/entrar');
+  const id = z.coerce.number().int().positive().parse(datos.get('id'));
+  const supabase = await clienteSesion();
+  const [version, borrador] = await Promise.all([
+    supabase.from('versiones').select('contenido').eq('id', id).single(),
+    supabase.from('borrador').select('revision').single(),
+  ]);
+  if (version.error || borrador.error) throw new Error('No se encontró esa versión.');
+  const r = await guardarBorrador(esquemaContenido.parse(version.data.contenido), borrador.data.revision);
+  if (!r.ok) throw new Error(r.error);
+  redirect('/panel');
+}
+
+const TIPOS = { webp: 'image/webp', jpg: 'image/jpeg', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' } as const;
+
+/** Da permiso para subir cada archivo directo al almacén, sin pasar por el servidor de la web. */
+export async function prepararSubida(extensiones: (keyof typeof TIPOS)[]): Promise<Hecho<{ archivos: { destino: string; publica: string }[] }>> {
+  if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
+  const leido = z.array(z.enum(['webp', 'jpg', 'mp4', 'mov', 'webm'])).min(1).max(4).safeParse(extensiones);
+  if (!leido.success) return fallo('Ese tipo de archivo no se puede subir.');
+  const almacen = (await clienteSesion()).storage.from('medios');
+  const archivos = await Promise.all(leido.data.map(async (ext) => {
+    const nombre = `${randomUUID()}.${ext}`;
+    const { data, error } = await almacen.createSignedUploadUrl(nombre);
+    return error ? null : { destino: data.signedUrl, publica: almacen.getPublicUrl(nombre).data.publicUrl };
+  }));
+  return archivos.every((a) => a !== null) ? { ok: true, archivos } : fallo('El almacén no respondió. Inténtalo otra vez.');
+}
+
+/* ---------- equipo ---------- */
+
+/** Sin letras que se confundan al dictarla. */
+const claveTemporal = () => Array.from({ length: 14 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[randomInt(31)]).join('');
+const SIN_CUENTAS = 'Falta SUPABASE_SECRET_KEY en el servidor para manejar cuentas.';
+
+export async function agregarPersona(_: EstadoForm, datos: FormData): Promise<EstadoForm> {
+  if (!(await conPermiso('admin'))) return { error: SIN_SESION };
+  const leido = z.object({ nombre: z.string().trim().min(2).max(80), correo: z.email().max(200), rol: z.enum(['admin', 'editor']) })
+    .safeParse({ nombre: datos.get('nombre'), correo: String(datos.get('correo') ?? '').trim().toLowerCase(), rol: datos.get('rol') });
+  if (!leido.success) return { error: 'Revisa el nombre y el correo.' };
+  const cuentas = clienteCuentas();
+  if (!cuentas) return { error: SIN_CUENTAS };
+  const clave = claveTemporal();
+  const { data, error } = await cuentas.auth.admin.createUser({ email: leido.data.correo, password: clave, email_confirm: true });
+  if (error) return { error: error.code === 'email_exists' ? 'Ese correo ya tiene una cuenta.' : 'No se pudo crear la cuenta.' };
+  const { error: errorPerfil } = await (await clienteSesion()).from('perfiles').insert({ id: data.user.id, ...leido.data });
+  if (errorPerfil) {
+    await cuentas.auth.admin.deleteUser(data.user.id);
+    return { error: 'No se pudo crear la cuenta.' };
+  }
+  refresh();
+  return { clave, para: leido.data.nombre };
+}
+
+export async function cambiarPersona(id: string, cambio: { rol?: 'admin' | 'editor'; activo?: boolean }): Promise<Hecho> {
+  const yo = await conPermiso('admin');
+  if (!yo) return fallo(SIN_SESION);
+  const leido = z.object({ id: z.uuid(), cambio: z.strictObject({ rol: z.enum(['admin', 'editor']).optional(), activo: z.boolean().optional() }) }).safeParse({ id, cambio });
+  if (!leido.success || id === yo.id) return fallo('Ese cambio no se puede hacer.');
+  const { data, error } = await (await clienteSesion()).from('perfiles').update(leido.data.cambio).eq('id', id).select('id');
+  return error || !data.length ? fallo('No se pudo guardar el cambio.') : { ok: true };
+}
+
+export async function nuevaClave(id: string): Promise<Hecho<{ clave: string }>> {
+  const yo = await conPermiso('admin');
+  if (!yo) return fallo(SIN_SESION);
+  if (!z.uuid().safeParse(id).success || id === yo.id) return fallo('Tu propia clave se cambia en "Mi clave".');
+  const cuentas = clienteCuentas();
+  if (!cuentas) return fallo(SIN_CUENTAS);
+  // primero la marca: si lo segundo falla, la persona solo tendrá que cambiar su clave
+  const { data, error } = await (await clienteSesion()).from('perfiles').update({ debe_cambiar_clave: true }).eq('id', id).select('id');
+  if (error || !data.length) return fallo('No se encontró a esa persona.');
+  const clave = claveTemporal();
+  const { error: errorClave } = await cuentas.auth.admin.updateUserById(id, { password: clave });
+  return errorClave ? fallo('No se pudo cambiar la clave.') : { ok: true, clave };
+}
