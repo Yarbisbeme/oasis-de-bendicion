@@ -120,6 +120,18 @@ body{margin:0;background:#f2f1ed}
 .copia{display:grid;gap:12px;justify-items:start;padding-top:36px;margin-top:12px;border-top:1px solid var(--line)}
 .copia p:empty{display:none}
 
+/* reserva */
+.turno{display:grid;grid-template-columns:1fr minmax(0,1fr);gap:24px 40px;align-items:center;padding:24px;border-radius:18px;background:var(--paper)}
+.turno>div:first-child{display:grid;gap:12px;justify-items:start}
+.sigue{display:flex;gap:18px;align-items:center}
+.sigue img{flex:none;width:96px;aspect-ratio:3/4;object-fit:cover;border-radius:10px}
+.sigue p{font:italic 400 21px/1.3 var(--letra-versiculo),Georgia,serif}
+.sigue small{display:block;margin-top:6px;font:500 14px var(--letra-titulo),Arial,sans-serif}
+.pieza{display:grid;gap:8px}.pieza small{line-height:1.35}
+.pieza .chicas{margin:0 0 0 -10px}
+.nueva-frase{display:grid;grid-template-columns:1fr 240px auto;gap:12px;align-items:end}
+.lista .chicas{margin:0}
+
 /* métricas */
 .cifra{display:grid;gap:4px}
 .cifra>p:first-child b{margin-bottom:14px}
@@ -155,8 +167,11 @@ body{margin:0;background:#f2f1ed}
   .elige a{padding:0 11px;font-size:15px}
   .barra{gap:8px}.barra>img{height:38px}.barra nav a{padding:0 9px;font-size:15px}
   .con-foto{grid-template-columns:1fr}.con-foto .hueco{max-width:200px}
+  .turno,.nueva-frase{grid-template-columns:1fr}.nueva-frase .boton{justify-self:start}
   .dos{grid-template-columns:1fr}.agregar{grid-template-columns:1fr}
   .muro{gap:8px}.muro .orden{padding:5px 9px;font-size:13px}
   .cierre{flex-wrap:wrap}.cierre .estado{flex:1 0 100%}.cierre form,.cierre .boton{flex:1}.cierre form .boton{width:100%}
 }
-@media(max-width:480px){.barra>img{display:none}.barra{padding-inline:8px}.barra nav{gap:0}.barra nav a{padding:0 8px}}
+/* en el celular el menú va en su propia fila, que es la que se queda arriba al bajar */
+@media(max-width:560px){.barra{flex-wrap:wrap;justify-content:space-between;gap:2px 8px;top:-54px;padding:8px 10px 6px}.barra nav{order:1;flex:1 0 100%;gap:0;margin:0;justify-content:space-between}.barra nav a{flex:none;padding:0 8px}}
+@media(max-width:389px){.barra nav a{padding:0 5px;font-size:14px}}

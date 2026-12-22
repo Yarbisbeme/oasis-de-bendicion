@@ -85,6 +85,7 @@ En `/panel` el equipo de la iglesia cambia fotos, videos, horarios y textos sin 
 - Las fotos se preparan en el navegador: varios tamaños, livianas y sin los datos de ubicación del celular.
 - Si la base de datos no responde, la web sigue mostrando lo último publicado.
 - La página Métricas muestra las visitas, de dónde llegan y qué ministerios se abren. Se guardan solo sumas por día, sin cookies ni datos de las personas.
+- En Reserva el equipo guarda fotos y frases aprobadas. Si pasan 7 días sin publicar, la web cambia sola una foto de la portada y la frase. Lo revisa una tarea diaria de Vercel (`vercel.json`), solo en producción, y la base de datos comprueba que de verdad toca.
 
 Sin configurar nada, la web funciona con `contenido/inicial.ts` y el panel queda apagado. Para probarlo en tu computadora necesitas Docker:
 
@@ -104,7 +105,7 @@ npm run dev
 
 ### Copia de seguridad
 
-En Historial, un administrador descarga un ZIP con el contenido, las visitas y todo lo subido desde el panel. Para restaurarlo en una base nueva:
+En Historial, un administrador descarga un ZIP con el contenido, la reserva, las visitas y todo lo subido desde el panel. Para restaurarlo en una base nueva:
 
 1. Ejecuta en ella los archivos de `supabase/migrations/`, en orden.
 2. Pon su dirección y sus claves en `.env.local`.

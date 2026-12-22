@@ -69,7 +69,7 @@ const MARQUESINA = ['Esperanza', 'Perdón', 'Familia', 'Palabra', 'Adoración', 
 const flecha = <span className="arrow">↗</span>;
 
 export default async function Inicio() {
-  const { muro, paneles, reuniones, ministerios, familia } = await leerContenido();
+  const { muro, frase, paneles, reuniones, ministerios, familia } = await leerContenido();
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosBuscadores(reuniones)).replace(/</g, '\\u003c') }} />
@@ -89,6 +89,18 @@ export default async function Inicio() {
         <div className="marq" role="img" aria-label="Esperanza, perdón, familia, Palabra, adoración y restauración">
           <div aria-hidden="true">{[...MARQUESINA, ...MARQUESINA].map((p, i) => <span key={i}>{p}</span>)}</div>
         </div>
+
+        {frase && (
+          <section className="palabra">
+            <div className="wrap">
+              <h2>Una palabra para ti</h2>
+              <figure data-reveal="">
+                <blockquote className="scripture">{frase.ref ? `“${frase.texto.replace(/^["“]|["”]$/g, '')}”` : frase.texto}</blockquote>
+                {frase.ref && <figcaption className="ref">{frase.ref}</figcaption>}
+              </figure>
+            </div>
+          </section>
+        )}
 
         <section className="band statement" id="nosotros">
           <div className="wrap">
