@@ -53,7 +53,12 @@ export const MIN_MINISTERIOS = 3, MAX_MINISTERIOS = 8;
 
 export type Panel = { titulo: string; texto: string; ref: string; foto: Foto };
 
+/** El título grande de la web y el texto debajo. "destaca" es la parte dorada. */
+export type TextoPortada = { titulo: string; destaca?: string; subtitulo: string };
+
 export type Contenido = {
+  /** Sin este campo se usa el texto de siempre (portada.ts). */
+  portada?: TextoPortada;
   /** Tres columnas; en celular se ven las dos primeras. */
   muro: Medio[][];
   /** Al entrar sale una al azar. Sin este campo se usa la de siempre (frases.ts). */

@@ -224,6 +224,7 @@ html.sin-scroll{overflow:hidden}
 .encuadre:has(>.tarjeta){grid-template-columns:90px minmax(0,1fr);gap:20px;align-items:center}
 .encuadre-control{display:grid;gap:12px}
 .encuadre-control .nota{font-size:14px}
+.textos{display:grid;gap:16px}
 .sub{display:grid;gap:4px;padding-top:24px;border-top:1px solid var(--line)}
 .quitar{justify-self:start}
 @media(min-width:760px){

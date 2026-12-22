@@ -3,6 +3,7 @@ import { Efectos } from '@/components/Efectos';
 import { FotoWeb } from '@/components/FotoWeb';
 import { Menu } from '@/components/Menu';
 import { Frases } from '@/components/Frases';
+import { portadaDe } from '@/contenido/portada';
 import { frasesDe } from '@/contenido/frases';
 import { Ministerios } from '@/components/Ministerios';
 import { Palabras, Titulo } from '@/components/Palabras';
@@ -15,18 +16,18 @@ import type { Reunion } from '@/contenido/tipos';
 import './inicio.css';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { reuniones } = await leerContenido();
+  const contenido = await leerContenido(), { reuniones } = contenido, titulo = portadaDe(contenido).titulo;
   return {
   title: 'Oasis de Bendición II · Iglesia en Sabana Toro, San Cristóbal',
   description:
-    `Nadie está demasiado lejos. Somos una iglesia cristiana en Sabana Toro, San Cristóbal. Reuniones: ${resumenHorario(reuniones)} Calle Principal 3B.`,
+    `${titulo}${/[.!?…]$/.test(titulo) ? '' : '.'} Somos una iglesia cristiana en Sabana Toro, San Cristóbal. Reuniones: ${resumenHorario(reuniones)} Calle Principal 3B.`,
   alternates: { canonical: '/' },
   openGraph: {
     url: '/',
     siteName: NOMBRE,
     type: 'website',
     locale: 'es_DO',
-    title: 'Oasis de Bendición II · Nadie está demasiado lejos',
+    title: `Oasis de Bendición II · ${titulo}`,
     description: 'Iglesia Oasis de Bendición II · Calle Principal 3B, Sabana Toro, San Cristóbal.',
     images: [{ url: '/img/compartir.jpg', width: 1200, height: 630 }],
   },
@@ -86,7 +87,7 @@ export default async function Inicio() {
         ]}
       />
       <main>
-        <Portada muro={muro} reuniones={reuniones} />
+        <Portada texto={portadaDe(contenido)} muro={muro} reuniones={reuniones} />
 
         <div className="marq" role="img" aria-label="Esperanza, perdón, familia, Palabra, adoración y restauración">
           <div aria-hidden="true">{[...MARQUESINA, ...MARQUESINA].map((p, i) => <span key={i}>{p}</span>)}</div>

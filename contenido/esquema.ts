@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { seLee, type Color } from './colores';
 import { MAX_FRASES } from './frases';
+import { MAX_SUBTITULO, MAX_TITULO } from './portada';
 import { MAX_MINISTERIOS, MIN_MINISTERIOS, type Contenido } from './tipos';
 
 /* Reglas del contenido. Se comprueban al guardar y también al leer: nada que no las cumpla llega a la web. */
@@ -42,6 +43,9 @@ const reunion = z.strictObject({
 });
 
 export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
+  portada: z.strictObject({
+    titulo: texto(MAX_TITULO, 'el título'), destaca: texto(MAX_TITULO, 'la parte dorada').optional(), subtitulo: texto(MAX_SUBTITULO, 'el subtítulo'),
+  }).optional(),
   muro: z.array(z.array(medio).length(3)).length(3)
     .refine((m) => m.flat().filter((x) => 'video' in x).length <= 1, 'La portada lleva un solo video, para que cargue rápido.'),
   frases: z.array(esquemaFrase.extend({ destaca: texto(180, 'la parte en azul').optional() })).min(1, 'Tiene que quedar al menos una frase.').max(MAX_FRASES, `Caben ${MAX_FRASES} frases como máximo.`).optional(),
@@ -70,6 +74,6 @@ export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
 /** El primer problema, en palabras que entienda quien edita. */
 export function primerError(error: z.ZodError): string {
   const { path, message } = error.issues[0];
-  const zona: Record<string, string> = { muro: 'Portada', frase: 'Frase', frases: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
+  const zona: Record<string, string> = { portada: 'Portada', muro: 'Portada', frase: 'Frase', frases: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Pastores', fe: 'Nuestra fe' };
   return `${zona[String(path[0])] ?? 'Contenido'}: ${message}`;
 }
