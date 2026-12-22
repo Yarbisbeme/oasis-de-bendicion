@@ -1,18 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { guardar, publicar } from '@/app/(panel)/panel/acciones';
-import { conHorario, DIAS } from '@/contenido/horario';
-import { MAX_SUBTITULO, MAX_TITULO, portadaDe } from '@/contenido/portada';
+import { portadaDe } from '@/contenido/portada';
 import { claves, nombreZona, TEXTOS, textosDe, zonas, type Zona } from '@/contenido/textos';
-import { esVideo, type Contenido, type TextoPortada } from '@/contenido/tipos';
+import type { Contenido } from '@/contenido/tipos';
 import type { Version } from '@/servidor/borrador';
 import { Cabeza } from './Cabeza';
-import { Campo } from './Campo';
+import { Fe, Google, Invitaciones, MenuPie, Muro, NombreZona, Pasos, Pastores, Reuniones, Versiculo } from './Escenas';
 import { FrasesWeb } from './FrasesWeb';
-import { Hueco, HuecoFoto } from './Hueco';
 import { Ministerios } from './Ministerios';
-import { Lista, NombreZona, Textos } from './Textos';
+import type { Parte } from './Vivo';
 
 /** Dónde se ve cada parte, para que nadie tenga que adivinar qué está cambiando. */
 function donde(c: Contenido, z: Zona) {
@@ -31,6 +29,10 @@ function donde(c: Contenido, z: Zona) {
     google: 'Lo que sale al buscar la iglesia y al compartir la web. Google tarda unos días en actualizarlo.',
   }[z];
 }
+const ESCENAS: Record<Zona, (p: Parte) => ReactNode> = {
+  muro: Muro, frase: FrasesWeb, paneles: Invitaciones, reuniones: Reuniones, versiculo: Versiculo, familia: Pastores,
+  ministerios: Ministerios, pasos: Pasos, fe: Fe, menu: MenuPie, google: Google,
+};
 /** Compara sin importar el orden de los campos: la base de datos los reordena. */
 const huella = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 
@@ -125,6 +127,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
   const tono = error || estado === 'error' ? 'mal' : abriendo ? 'activo' : aviso ? 'bien' : estado === 'guardado' ? (cambiadas.length ? 'listo' : 'igual') : 'activo';
   const fecha = ultima && new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'short', timeZone: 'America/Santo_Domingo' }).format(new Date(ultima.publicado));
 
+  const Escena = ESCENAS[zona];
   return (
     <>
       <Cabeza titulo="Contenido" />
@@ -140,29 +143,9 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
         <section id="zona" className="zona" role="tabpanel" aria-labelledby={`z-${zona}`} key={zona}>
           <header className="zona-cabeza">
             <h2 className="oculto">{nombreZona(c, zona)}</h2>
-            <p>{donde(c, zona)}</p>
+            <p>{donde(c, zona)} Toca un texto para cambiarlo.</p>
           </header>
-          {zona === 'muro' && <Muro c={c} cambiar={cambiar} />}
-          {zona === 'frase' && <FrasesWeb c={c} cambiar={cambiar} />}
-          {zona === 'paneles' && <Invitaciones c={c} cambiar={cambiar} />}
-          {(zona === 'reuniones' || zona === 'familia' || zona === 'ministerios') && <Textos c={c} cambiar={cambiar} zona={zona} />}
-          {zona === 'reuniones' && <Reuniones c={c} cambiar={cambiar} />}
-          {zona === 'ministerios' && <Ministerios c={c} cambiar={cambiar} />}
-          {zona === 'familia' && (
-            <div className="rejilla pareja">
-              <HuecoFoto etiqueta="foto grande" foto={c.familia.grande} cambiar={(f) => cambiar((x) => { x.familia.grande = f; })} />
-              <HuecoFoto etiqueta="foto pequeña" foto={c.familia.pequena} cambiar={(f) => cambiar((x) => { x.familia.pequena = f; })} />
-            </div>
-          )}
-          {zona === 'fe' && <div className="foto-sola"><HuecoFoto etiqueta="foto de la página de la fe" foto={c.fe.foto} cambiar={(f) => cambiar((x) => { x.fe.foto = f; })} /></div>}
-          {(zona === 'muro' || zona === 'versiculo' || zona === 'pasos' || zona === 'fe' || zona === 'menu' || zona === 'google') && <Textos c={c} cambiar={cambiar} zona={zona} />}
-          {zona === 'fe' && (
-            <div className="campos">
-              <Lista texto={textosDe(c).valoresTitulo} max={1500} valor={c.fe.valores} cambiar={(l) => cambiar((x) => { x.fe.valores = l; })} />
-              <Lista texto={textosDe(c).credoTitulo} max={3000} valor={c.fe.credo} cambiar={(l) => cambiar((x) => { x.fe.credo = l; })} />
-              <Lista texto={textosDe(c).principiosTitulo} max={1500} valor={c.fe.principios} cambiar={(l) => cambiar((x) => { x.fe.principios = l; })} />
-            </div>
-          )}
+          <Escena c={c} cambiar={cambiar} />
           <NombreZona c={c} cambiar={cambiar} zona={zona} />
         </section>
       </div>
@@ -187,81 +170,6 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
           <button type="button" className="boton fuerte" disabled={publicando} aria-busy={publicando} onClick={alPublicar}>{publicando ? 'Publicando…' : 'Sí, publicar'}</button>
         </div>
       </dialog>
-    </>
-  );
-}
-
-type Parte = { c: Contenido; cambiar: Cambia };
-
-function Muro({ c, cambiar }: Parte) {
-  const conVideo = c.muro.flat().filter(esVideo).length, p = portadaDe(c);
-  const con = (f: (p: TextoPortada) => void) => cambiar((x) => { const n = { ...portadaDe(x) }; f(n); x.portada = n; });
-  return (
-    <>
-      <div className="textos">
-        <div className="fila apilar">
-          <Campo texto="Título" ayuda="Corto se ve más grande. Se reparte solo en los renglones." valor={p.titulo} max={MAX_TITULO} cambiar={(v) => con((n) => { n.titulo = v; })} />
-          <Campo texto="Parte dorada" valor={p.destaca ?? ''} max={MAX_TITULO} cambiar={(v) => con((n) => { if (v) n.destaca = v; else delete n.destaca; })}
-            ayuda={p.destaca && !p.titulo.includes(p.destaca.trim()) ? 'No coincide con el título, así que no se resalta. Cópiala tal cual.' : 'Opcional. Copia aquí las palabras que quieras resaltar.'} />
-        </div>
-        <Campo texto="Subtítulo" valor={p.subtitulo} max={MAX_SUBTITULO} largo cambiar={(v) => con((n) => { n.subtitulo = v; })} />
-      </div>
-      <div className="sub">
-        <h3>Fotos</h3>
-        <p className="nota">Toca una para cambiarla. En el celular se ven las dos primeras columnas, y cabe un video.</p>
-      </div>
-      <div className="muro">
-        {c.muro.map((columna, i) => (
-          <div key={i}>
-            <h3>Columna {i + 1}</h3>
-            {columna.map((m, j) => (
-              <Hueco key={j} etiqueta={`columna ${i + 1}, foto ${j + 1}`} medio={m} sinAlt video={esVideo(m) || !conVideo} cambiar={(n) => cambiar((x) => { x.muro[i][j] = n; })} />
-            ))}
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function Invitaciones({ c, cambiar }: Parte) {
-  return c.paneles.map((p, i) => (
-    <section className="bloque con-foto" key={i}>
-      <HuecoFoto etiqueta={p.titulo} foto={p.foto} cambiar={(f) => cambiar((x) => { x.paneles[i].foto = f; })} />
-      <div>
-        <Campo texto="Título" valor={p.titulo} max={40} cambiar={(v) => cambiar((x) => { x.paneles[i].titulo = v; })} />
-        <Campo texto="Texto" valor={p.texto} max={180} largo cambiar={(v) => cambiar((x) => { x.paneles[i].texto = v; })} />
-        <Campo texto="Cita bíblica" valor={p.ref} max={40} cambiar={(v) => cambiar((x) => { x.paneles[i].ref = v; })} />
-      </div>
-    </section>
-  ));
-}
-
-function Reuniones({ c, cambiar }: Parte) {
-  const usados = c.reuniones.map((r) => r.diaSemana), libre = DIAS.findIndex((_, d) => !usados.includes(d));
-  return (
-    <>
-      {c.reuniones.map((r, i) => (
-        <section className="bloque con-foto" key={i}>
-          <Hueco etiqueta={`foto del ${r.dia.toLowerCase()}`} sinAlt medio={{ src: r.foto, alt: '', ancho: 3, alto: 4 }} cambiar={(m) => { if (!esVideo(m)) cambiar((x) => { x.reuniones[i].foto = m.src; }); }} />
-          <div>
-            <div className="fila">
-              <div className="campo"><label htmlFor={`dia-${i}`}>Día</label>
-                <select id={`dia-${i}`} value={r.diaSemana} onChange={(e) => cambiar((x) => { x.reuniones[i] = conHorario({ ...x.reuniones[i], diaSemana: +e.target.value }); })}>
-                  {DIAS.map((d, n) => <option key={d} value={n} disabled={n !== r.diaSemana && usados.includes(n)}>{d}</option>)}
-                </select>
-              </div>
-              <div className="campo"><label htmlFor={`hora-${i}`}>Hora</label>
-                <input id={`hora-${i}`} type="time" required value={`${String(Math.floor(r.minutos / 60)).padStart(2, '0')}:${String(r.minutos % 60).padStart(2, '0')}`}
-                  onChange={(e) => { const [h, m] = e.target.value.split(':').map(Number); if (Number.isInteger(h) && Number.isInteger(m)) cambiar((x) => { x.reuniones[i] = conHorario({ ...x.reuniones[i], minutos: h * 60 + m }); }); }} />
-              </div>
-            </div>
-            <Campo texto="Qué es" valor={r.nombre} max={40} cambiar={(v) => cambiar((x) => { x.reuniones[i].nombre = v; })} />
-            {c.reuniones.length > 1 && <button type="button" className="boton quitar" onClick={() => cambiar((x) => { x.reuniones.splice(i, 1); })}>Quitar esta reunión</button>}
-          </div>
-        </section>
-      ))}
-      {libre >= 0 && <button type="button" className="boton" onClick={() => cambiar((x) => { x.reuniones.push(conHorario({ ...x.reuniones[0], diaSemana: libre, minutos: 1170, nombre: 'Culto' })); })}>Agregar reunión</button>}
     </>
   );
 }

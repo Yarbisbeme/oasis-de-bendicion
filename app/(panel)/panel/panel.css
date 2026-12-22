@@ -150,7 +150,6 @@ html.sin-scroll{overflow:hidden}
 .esq-cifras{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .esq-cifras i{height:110px}.esq-cifras i:first-child{grid-column:1/-1;height:190px}
 .cierre-in.vacia{min-height:92px}@media(min-width:760px){.cierre-in.vacia{min-height:66px}}
-@media(max-width:759px){.fila.apilar .casilla{margin-bottom:46px}}
 @media(min-width:900px){
   .esqueleto.frase{margin-bottom:calc(var(--pc) - 20px)}
   .esq-indice{flex-direction:column;gap:28px;padding:14px 0;border:0}.esq-indice .renglon{width:60%}
@@ -225,41 +224,21 @@ html.sin-scroll{overflow:hidden}
 .muro h3{font-size:13px;font-weight:500;color:var(--soft)}
 .bloque{display:grid;gap:16px;padding-block:24px;border-top:1px solid var(--line)}
 .bloque:first-of-type{padding-top:0;border-top:0}
-.con-foto>div:last-child,.dos>div{display:grid;gap:14px;align-content:start}
-.fila{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.dos>div{display:grid;gap:14px;align-content:start}
 .dos{display:grid;gap:28px}
 .encuadre{display:grid;gap:12px;align-content:start}
 .encuadre:has(>.tarjeta){grid-template-columns:90px minmax(0,1fr);gap:20px;align-items:center}
 .encuadre-control{display:grid;gap:12px}
 .encuadre-control .nota{font-size:14px}
-.textos{display:grid;gap:16px}
-/* textos sueltos: los cortos de dos en dos, los largos a todo el ancho */
 .grupo{display:grid;gap:16px}
 .zona>*+.grupo:not(.zona-cabeza+.grupo){padding-top:24px;border-top:1px solid var(--line)}
-.campos{display:grid;gap:16px 12px;align-items:start}
-@media(min-width:600px){.campos{grid-template-columns:1fr 1fr}.campos>.campo:has(textarea){grid-column:1/-1}}
-@media(min-width:900px){.campos:has(>:nth-child(3):last-child):not(:has(textarea)){grid-template-columns:repeat(3,1fr)}}
 .sub{display:grid;gap:4px;padding-top:24px;border-top:1px solid var(--line)}
 .quitar{justify-self:start}
 @media(min-width:760px){
-  .con-foto{grid-template-columns:168px 1fr;gap:28px}
-  .con-foto:has(>.hueco>.campo){grid-template-columns:240px 1fr}
   .dos{grid-template-columns:minmax(0,1fr) 320px;gap:40px}
   .rejilla{gap:20px 14px}
   .muro,.muro>div{gap:14px}
   .rejilla.pareja{grid-template-columns:1fr 1fr}
-  .foto-sola>.hueco{grid-template-columns:1fr 1fr;gap:28px;align-items:start}
-}
-/* en el celular la foto va al lado de los dos primeros campos, y lo demás debajo a todo lo ancho */
-@media(max-width:759px){
-  .con-foto{grid-template-columns:112px minmax(0,1fr);gap:16px 14px}
-  .con-foto>.hueco,.con-foto>.hueco+div{display:contents}
-  .con-foto .marco{grid-row:span 2;align-self:start}
-  .con-foto .hueco>:not(.marco),.con-foto>.hueco+div>:nth-child(-n+1){grid-column:2}
-  .con-foto>.hueco+div>:nth-child(n+2){grid-column:1/-1}
-  .con-foto>.hueco:not(:has(.campo))+div>:nth-child(2){grid-column:2}
-  .con-foto>.hueco:not(:has(.campo))+div>:nth-child(n+3){grid-column:1/-1}
-  .fila.apilar{grid-template-columns:1fr}
 }
 
 /* foto o video */
