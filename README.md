@@ -1,6 +1,6 @@
 # Oasis de Bendición II
 
-Web de la Iglesia Cristiana Evangélica Oasis de Bendición II, en Sabana Toro, San Cristóbal, República Dominicana. HTML, CSS y JavaScript sin framework ni compilación, con una Biblia 3D que se abre al bajar por la página.
+Web de la Iglesia Cristiana Evangélica Oasis de Bendición II, en Sabana Toro, San Cristóbal, República Dominicana. Hecha con Next.js, con una Biblia 3D que se abre al bajar por la página.
 
 **[Ver la web](https://oasis-de-bendicion.vercel.app)** · [English summary](#english-summary)
 
@@ -29,7 +29,7 @@ Cada ministerio se abre a pantalla completa con su propio color y su propia comp
 
 ## Rendimiento
 
-Lighthouse 13 en modo móvil, con un servidor local con compresión:
+Mejora medida en la versión anterior de la web, en HTML estático. Lighthouse 13 en modo móvil, con un servidor local con compresión:
 
 | | Antes | Después |
 |---|---|---|
@@ -42,7 +42,7 @@ Son 3 mediciones antes y 2 después. El cambio que más pesó fue dejar de prepa
 
 ## Tecnologías
 
-- HTML, CSS y JavaScript, sin paso de compilación
+- [Next.js](https://nextjs.org) 16 y React 19, con TypeScript y páginas estáticas
 - [Three.js](https://threejs.org) r128 para la Biblia
 - [GSAP](https://gsap.com) con ScrollTrigger, y [Lenis](https://github.com/darkroomengineering/lenis) para el scroll suave
 - Geist y EB Garamond
@@ -50,26 +50,29 @@ Son 3 mediciones antes y 2 después. El cambio que más pesó fue dejar de prepa
 
 ## Estructura
 
-| Archivo | Qué hace |
+| Carpeta | Qué contiene |
 |---|---|
-| `index.html` | Inicio: portada, reuniones, Mateo 28, ministerios y pastores |
-| `fe.html` | Nuestra fe: misión, visión, valores, credo y principios |
-| `site.css` | Estilos compartidos |
-| `fx.js` | Efectos de scroll, títulos y menú |
-| `bible.js` | Une el scroll con la Biblia 3D |
-| `biblia3d.js` | Escena 3D: libro, texturas, páginas y cámara |
-| `biblia-texto.js` | Texto de las páginas |
-| `vercel.json` | Caché y cabeceras de seguridad |
+| `app/(web)/` | Páginas públicas, inicio y Nuestra fe, con sus estilos |
+| `components/` | Partes de la página: portada, ministerios, menú y pie |
+| `contenido/` | Fotos, videos, horarios y ministerios como datos con tipos |
+| `efectos/` | Movimiento: scroll, galería, visor de ministerios y coreografía de la Biblia |
+| `public/biblia/` | Escena 3D, que corre en un Web Worker, y el texto de sus páginas |
+| `public/img/`, `public/video/` | Fotos y videos |
+
+La página llega completa en HTML y los efectos se suman después, así que el contenido se lee aunque no cargue JavaScript. Todo el contenido sale de `leerContenido()`, para poder cambiar su origen sin tocar los componentes.
 
 ## Verla en tu computadora
+
+Necesitas Node.js 20.9 o más reciente.
 
 ```bash
 git clone https://github.com/Yarbisbeme/oasis-de-bendicion.git
 cd oasis-de-bendicion
-python -m http.server 5178
+npm install
+npm run dev
 ```
 
-Luego abre http://localhost:5178. Hace falta un servidor porque la Biblia corre en un worker, que no funciona abriendo el archivo directamente.
+Luego abre http://localhost:3000. Para revisar los tipos, usa `npm run tipos`.
 
 ## Licencia
 
@@ -77,7 +80,7 @@ El **código** está bajo la [licencia MIT](LICENSE).
 
 Lo siguiente **no** está incluido en esa licencia y no se puede reutilizar sin permiso:
 
-- Las fotos y los videos de `img/`, `video/` y `docs/`, que muestran a personas reales de la iglesia.
+- Las fotos y los videos de `public/img/`, `public/video/` y `docs/`, que muestran a personas reales de la iglesia.
 - Los logos de Oasis de Bendición y de la Iglesia de Dios.
 - Los textos propios de la iglesia.
 
@@ -85,7 +88,7 @@ Las páginas de la Biblia 3D usan la Reina-Valera 1909, de dominio público. Mat
 
 ## English summary
 
-Website for a church in San Cristóbal, Dominican Republic, built with plain HTML, CSS and JavaScript and no build step. Its centerpiece is a 3D Bible that opens as you scroll and zooms in until Matthew 28:18-20 is readable. The book is fully procedural (geometry, leather, paper and typeset pages) and renders with Three.js in a Web Worker through `OffscreenCanvas`, so it stays off the main thread. In local Lighthouse mobile runs it scores 92 to 93 for performance and 100 for accessibility, best practices and SEO.
+Website for a church in San Cristóbal, Dominican Republic, built with Next.js, React and TypeScript as static pages. Its centerpiece is a 3D Bible that opens as you scroll and zooms in until Matthew 28:18-20 is readable. The book is fully procedural (geometry, leather, paper and typeset pages) and renders with Three.js in a Web Worker through `OffscreenCanvas`, so it stays off the main thread. Pages ship as complete HTML, and motion is layered on top.
 
 The code is MIT licensed. Photos, videos, logos and church texts are not.
 

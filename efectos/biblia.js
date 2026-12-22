@@ -1,16 +1,20 @@
 /* Coreografía de la Biblia 3D (GSAP ScrollTrigger), solo en la sección data-b="verse".
    La sección se fija: la Biblia sube, se abre, pasan sus páginas (texto real a dos columnas),
    la cámara se acerca a Mateo 28:18-20 hasta que se lee, y al final se cierra.
-   El dibujo está en biblia3d.js y corre en un worker; aquí solo se le dice en qué punto va.
+   El dibujo está en public/biblia/biblia3d.js y corre en un worker; aquí solo se le dice en qué punto va.
    Una sección con data-hz pasa sus paneles de lado al hacer scroll (solo escritorio). */
-{
+import{gsap}from'gsap';
+import{ScrollTrigger}from'gsap/ScrollTrigger';
+import{alCargar}from'./util';
+
+export function iniciarBiblia(){
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cl=v=>Math.min(1,Math.max(0,v)),sm=v=>{v=cl(v);return v*v*(3-2*v)};
 const sec=document.querySelector('[data-b="verse"]');
 let pin=null;
 
 /* 1 · coreografía del scroll, en el orden de la página */
-if(window.gsap&&window.ScrollTrigger){
+{
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ignoreMobileResize:true}); /* las barras del navegador móvil no recalculan nada */
   document.querySelectorAll('[data-b="verse"],[data-hz]').forEach(s=>{
@@ -34,12 +38,12 @@ if(pin){
   const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s);});
   const puedeWorker=()=>{try{return!!(window.Worker&&canvas.transferControlToOffscreen&&new OffscreenCanvas(1,1).getContext('webgl'));}catch{return false;}};
   async function preparar(){
-    if(puedeWorker()){const w=new Worker('biblia3d.js'),c=canvas.transferControlToOffscreen();
+    if(puedeWorker()){const w=new Worker('/biblia/biblia3d.js'),c=canvas.transferControlToOffscreen();
       w.onmessage=({data})=>{if(data.error){w.terminate();enviar=null;fallo(data.error);}};w.onerror=e=>{enviar=null;fallo(e.message);};
       w.postMessage({canvas:c,medidas:medir(),reduce},[c]);enviar=d=>w.postMessage(d);
-    }else{await script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');await Promise.all([script('biblia-texto.js'),script('biblia3d.js'),
+    }else{await script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');await Promise.all([script('/biblia/biblia-texto.js'),script('/biblia/biblia3d.js'),
         ...['400 40px "EB Garamond"','italic 400 40px "EB Garamond"','600 40px "EB Garamond"'].map(f=>document.fonts.load(f).catch(()=>{}))]);
-      const b=await crearBiblia(canvas,medir(),reduce);enviar=d=>{if(d.medidas)b.resize(d.medidas);if('pos'in d)b.mover(d.pos);};}
+      const b=await window.crearBiblia(canvas,medir(),reduce);enviar=d=>{if(d.medidas)b.resize(d.medidas);if('pos'in d)b.mover(d.pos);};}
     enviar({medidas:medir()});antes='';mover();}
 
   let antes='';
@@ -55,6 +59,6 @@ if(pin){
   const listo=()=>{if(pedida)return;pedida=true;gestos.forEach(g=>removeEventListener(g,listo));
     const va=()=>document.fonts.ready.then(preparar).catch(fallo);window.requestIdleCallback?requestIdleCallback(va,{timeout:600}):setTimeout(va,200);};
   const espera=()=>{if(scrollY>40)listo();else gestos.forEach(g=>addEventListener(g,listo,{passive:true}));};
-  if(document.readyState==='complete')espera();else addEventListener('load',espera);
+  alCargar(espera);
 }
 }
