@@ -109,21 +109,21 @@
 .c-jov{--c:#0a6f99;--ci:#fff}.c-ado{--c:#1b2f86;--ci:#fff}.c-dan{--c:#b4351b;--ci:#fff}.c-eva{--c:#121316;--ci:#fff}.c-nin{--c:#d9a936;--ci:#141518}
 #ministerios{background:var(--plaster);color:var(--ink)}
 .mins-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px 40px;margin-bottom:clamp(28px,3.4vw,48px)}
-.puertas{display:flex;gap:10px;height:clamp(500px,76vh,740px)}
-.puerta{position:relative;flex:1 1 0;min-width:0;overflow:hidden;padding:0;border:0;border-radius:var(--r);background:var(--c);color:var(--ci);font:inherit;text-align:left;cursor:pointer;transition:flex-grow .75s var(--ease)}
-.puerta.on{flex-grow:3.5}
-.puerta img{position:absolute;top:0;left:50%;height:100%;width:max(100%,570px);max-width:none;object-fit:cover;object-position:var(--p,50%) 40%;transform:translateX(calc(-1*var(--x,50%)));transition:transform .75s var(--ease)}
-.puerta.on img{transform:translateX(-50%)}
+/* abierta: la foto casi entera arriba y el texto en un bloque sólido abajo. --w sale de la altura de la foto para no cortar a nadie */
+.puertas{--h:clamp(560px,84vh,800px);--p:214px;--w:min(calc((var(--h) - var(--p))*.8),54vw);display:flex;gap:10px;height:var(--h)}
+.puerta{position:relative;flex:1 1 0px;min-width:0;overflow:hidden;padding:0;border:0;border-radius:var(--r);background:var(--c);color:var(--ci);font:inherit;text-align:left;cursor:pointer;transition:flex .7s var(--ease)}
+.puerta.on{flex:0 0 var(--w)}
+.puerta img{position:absolute;top:0;left:50%;height:100%;width:max(100%,600px);max-width:none;object-fit:cover;object-position:50% var(--y,30%);transform:translateX(calc(-1*var(--x,50%)));transition:transform .7s var(--ease),width .7s var(--ease),height .7s var(--ease)}
+.puerta.on img{width:max(100%,0px);height:calc(100% - var(--p));transform:translateX(-50%)}
 .puerta::before{content:"";position:absolute;inset:0;z-index:1;background:var(--c);mix-blend-mode:color;transition:opacity .5s}
-.puerta::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,var(--c) 4%,transparent 62%);opacity:.96}
-.puerta.on::before{opacity:0}
+.puerta::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,var(--c) 4%,transparent 62%);opacity:.96;transition:opacity .5s}
+.puerta.on::before,.puerta.on::after{opacity:0}
 .puerta .nm{position:absolute;z-index:2;left:50%;bottom:26px;writing-mode:vertical-rl;transform:translateX(-50%) rotate(180deg);font:600 clamp(28px,2.7vw,42px)/1 var(--title);letter-spacing:-.045em;white-space:nowrap;transition:opacity .25s}
-.puerta .ab{position:absolute;z-index:2;left:0;bottom:0;width:min(560px,42vw);padding:clamp(20px,2.4vw,34px);opacity:0;transform:translateY(18px);transition:opacity .2s,transform .5s var(--ease)}
-.puerta.on .nm{opacity:0}.puerta.on .ab{opacity:1;transform:none;transition-delay:.25s}
-.ab strong{display:block;margin:0 0 12px;font:700 clamp(48px,5.6vw,92px)/.9 var(--title);letter-spacing:-.06em}
-.ab .t{display:block;max-width:34ch;font-size:18px;line-height:1.4}
-.ab .v{display:block;margin-top:16px;font-weight:600;font-size:17px}
-@media(max-width:860px){.puerta.on{flex-grow:5}.puerta .ab{width:100%}.ab strong{font-size:clamp(38px,6.4vw,56px)}}
+.puerta .ab{position:absolute;z-index:2;left:0;bottom:0;width:var(--w);height:var(--p);padding:22px 24px;background:var(--c);transform:translateY(101%);transition:transform .7s var(--ease)}
+.puerta.on .nm{opacity:0}.puerta.on .ab{transform:none}
+.ab strong{display:block;margin:0 0 10px -.03em;font:700 min(58px,6.2vw)/.95 var(--title);letter-spacing:-.06em}
+.ab .t{display:block;max-width:34ch;font-size:17px;line-height:1.35}
+.ab .v{display:block;margin-top:14px;font-weight:600;font-size:17px}
 /* celular: cada ministerio ocupa la pantalla de borde a borde y el siguiente sube encima */
 @media(max-width:600px){
   #ministerios{padding-bottom:0}
@@ -131,16 +131,19 @@
   .puerta{display:flex;flex-direction:column;position:sticky;top:76px;width:100%;height:calc(100svh - 76px);max-height:calc(133vw + 210px);border-radius:0}
   .puerta img,.puerta.on img{position:relative;left:0;width:100%;height:auto;flex:1;min-height:0;transform:none;object-position:50% var(--y,30%)}
   .puerta::before,.puerta::after,.puerta .nm{display:none}
-  .puerta .ab,.puerta.on .ab{position:relative;width:100%;padding:0 max(4vw,16px) 26px;background:var(--c);opacity:1;transform:none;transition:none}
-  .ab strong{margin:-.46em 0 14px -.04em;font-size:22vw;line-height:.92}
+  .puerta .ab,.puerta.on .ab{position:relative;width:100%;padding:20px max(4vw,16px) 26px;height:auto;transform:none;transition:none}
+  .ab strong{margin:0 0 12px -.04em;font-size:21vw;line-height:.88}
   .c-eva .ab strong{font-size:16.2vw}
   .ab .t{font-size:18px}
 }
 
 /* ministerio a pantalla completa: el nombre sobre su color y las fotos enteras. Se toca o se desliza; "atrás" lo cierra */
 dialog.min{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:var(--c);color:var(--ci)}
-dialog.min[open]{display:grid;grid-template-columns:minmax(320px,38%) minmax(0,1fr);animation:abre .6s var(--ease)}
-@keyframes abre{from{clip-path:inset(8% 5% round 24px);opacity:0}to{clip-path:inset(0);opacity:1}}
+dialog.min[open]{display:grid;grid-template-columns:minmax(320px,38%) minmax(0,1fr);}
+dialog.min::backdrop{background:rgba(18,19,22,.5)}
+dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
+.m-tela{position:absolute;inset:0;z-index:5;background:var(--c);color:var(--ci)}
+.m-tela strong{position:absolute;margin:0;white-space:nowrap;font-family:var(--title);font-weight:700;letter-spacing:-.06em}
 .m-txt{display:flex;flex-direction:column;justify-content:space-between;gap:24px;min-height:0;overflow-y:auto;padding:clamp(24px,3vw,48px) clamp(20px,3.4vw,56px)}
 .m-txt h2{font-size:clamp(56px,min(8.4vw,17vh),150px);line-height:.88;letter-spacing:-.065em;margin:0 0 0 -.04em}
 .m-txt.largo h2{font-size:clamp(46px,min(5.6vw,15vh),104px)}
@@ -149,15 +152,14 @@ dialog.min[open]{display:grid;grid-template-columns:minmax(320px,38%) minmax(0,1
 .m-txt blockquote span{display:block;margin-top:6px;font:500 15px var(--title)}
 .m-tira{display:flex;gap:10px;height:100%;min-height:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scroll-snap-type:x mandatory;scrollbar-width:none;cursor:e-resize;user-select:none;position:relative;outline:0}
 .m-tira::-webkit-scrollbar{display:none}
-.m-tira.izq{cursor:w-resize}.m-tira.arr{cursor:grabbing;scroll-snap-type:none}
+.m-tira.izq{cursor:w-resize}.m-tira.arr{cursor:grabbing}.m-tira.arr,.m-tira.va{scroll-snap-type:none}
 .m-tira:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 .m-tira>*{flex:none;height:100%;aspect-ratio:3/4;max-width:100%;margin:0;overflow:hidden;scroll-snap-align:start}
-.m-tira img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%;-webkit-user-drag:none}
-/* la última lámina es la portada del siguiente ministerio */
+.m-tira img,.m-tira video{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%;-webkit-user-drag:none}
+/* la última lámina es el color del siguiente ministerio */
 .m-sig{position:relative;padding:0;border:0;background:var(--c);color:var(--ci);font:inherit;text-align:left;cursor:pointer;container-type:inline-size}
-.m-sig::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--c) 14%,transparent 70%)}
-.m-sig span{position:absolute;z-index:1;left:6cqw;right:4cqw;bottom:6cqw;font-size:17px}
-.m-sig strong{display:block;margin-top:4px;font:700 15.5cqw/.95 var(--title);letter-spacing:-.06em}
+.m-sig span{position:absolute;left:6cqw;right:4cqw;bottom:6cqw;font-size:17px}
+.m-sig strong{display:block;width:max-content;margin-top:4px;font:700 15.5cqw/.95 var(--title);letter-spacing:-.06em}
 .m-seg{display:none}
 /* para lectores de pantalla y teclado: aparece solo al llegar con Tab */
 .m-x{position:absolute;z-index:4;top:16px;right:16px;padding:12px 20px;border:0;border-radius:99px;background:#fff;color:#141518;font:600 16px var(--title)}
@@ -175,7 +177,7 @@ dialog.min[open]{display:grid;grid-template-columns:minmax(320px,38%) minmax(0,1
   .m-seg{position:absolute;z-index:4;top:12px;left:14px;right:14px;display:flex;gap:5px;pointer-events:none}
   .m-seg i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.45);box-shadow:0 0 6px rgba(0,0,0,.35);transition:background .3s}.m-seg i.on{background:#fff}
 }
-@media(prefers-reduced-motion:reduce){dialog.min[open]{animation:none}.puerta,.puerta *{transition:none}}
+@media(prefers-reduced-motion:reduce){.puerta,.puerta *,.puerta::before,.puerta::after{transition:none}}
 
 /* familia */
 .familia .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(32px,6vw,96px);align-items:center}
@@ -362,57 +364,81 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 
 <script>
 {
-/* c: color · x: qué parte de la foto se ve con la puerta cerrada · la primera foto es la portada */
+/* c: color · v:nombre = video de video/ con su imagen en img/w/ · x: qué parte de la foto se ve con la puerta cerrada · la primera foto es la portada */
 const MIN=[
   {n:'Jóvenes',c:'jov',lead:'Jóvenes que no esperan a ser mayores para servir a Dios.',v:'Ninguno tenga en poco tu juventud.',ref:'1 Timoteo 4:12',x:'32%',img:[['jov4','Una joven canta con los ojos cerrados y el brazo extendido'],['jov3','Un joven predica'],['jov2','Una joven canta en el culto'],['jov1','Jóvenes ministran en el altar']]},
-  {n:'Adorah',c:'ado',lead:'Los músicos y las voces que nos guían a adorar en cada culto.',v:'Todo lo que respira alabe a JAH.',ref:'Salmo 150:6',x:'53%',img:[['ado1','Una adoradora canta con los brazos abiertos'],['ado4','Un adorador canta en el altar'],['ado3','Una adoradora dirige la alabanza'],['ado2','Adoradoras durante la alabanza']]},
+  {n:'Adorah',c:'ado',lead:'Los músicos y las voces que nos guían a adorar en cada culto.',v:'Todo lo que respira alabe a JAH.',ref:'Salmo 150:6',x:'53%',y:'20%',img:[['ado1','Una adoradora canta con los brazos abiertos'],['v:ado-canta','Un adorador canta con la mano en alto'],['v:ado-pueblo','La congregación adora con las manos alzadas'],['ado3','Una adoradora dirige la alabanza'],['v:ado-bateria','Un joven toca la batería'],['v:ado-voz','Una adoradora canta y camina por el altar'],['ado2','Adoradoras durante la alabanza']]},
   {n:'Danza',c:'dan',lead:'Adoración en movimiento, con panderos, banderas y todo el corazón.',v:'Alaben su nombre con danza.',ref:'Salmo 149:3',x:'52%',y:'85%',img:[['dan1','El ministerio de danza ministra en el templo'],['dan5','Danzarinas con banderas de fuego'],['dan2','Danzarinas con panderos'],['dan4','Danza con una bandera de fuego'],['dan3','Danza durante la alabanza']]},
-  {n:'Evangelismo',c:'eva',lead:'Salimos a las calles a buscar a quien piensa que ya no hay esperanza.',v:'Id por todo el mundo y predicad el evangelio a toda criatura.',ref:'Marcos 16:15',x:'46%',img:[['eva2','Un predicador abraza a un hombre en la calle'],['eva1','Oración por un hombre en una campaña al aire libre'],['eva5','La gente ora con las manos alzadas'],['eva3','Oración por las personas en la campaña']]},
-  {n:'Niños',c:'nin',lead:'Les mostramos el amor de Jesús con la Palabra y con las manos: también con cortes de pelo y peinados en la comunidad.',v:'Instruye al niño en su camino.',ref:'Proverbios 22:6',x:'55%',y:'80%',img:[['nin2','El ministerio de niños reunido en el patio'],['nin4','Un joven le corta el pelo a un niño en una jornada comunitaria'],['nin3','Una joven peina a una vecina durante la jornada'],['nin1','Niños juegan en el patio de la iglesia'],['nin5','Voluntarias organizan lazos, peines y productos para el pelo']]}
+  {n:'Evangelismo',c:'eva',lead:'Salimos a las calles a buscar a quien piensa que ya no hay esperanza.',v:'Id por todo el mundo y predicad el evangelio a toda criatura.',ref:'Marcos 16:15',x:'46%',y:'15%',img:[['eva2','Un predicador abraza a un hombre en la calle'],['eva1','Oración por un hombre en una campaña al aire libre'],['eva5','La gente ora con las manos alzadas'],['eva3','Oración por las personas en la campaña']]},
+  {n:'Niños',c:'nin',s:'Les mostramos el amor de Jesús con la Palabra y con las manos.',lead:'Les mostramos el amor de Jesús con la Palabra y con las manos: también con cortes de pelo y peinados en la comunidad.',v:'Instruye al niño en su camino.',ref:'Proverbios 22:6',x:'55%',y:'80%',img:[['nin2','El ministerio de niños reunido en el patio'],['nin4','Un joven le corta el pelo a un niño en una jornada comunitaria'],['nin3','Una joven peina a una vecina durante la jornada'],['nin1','Niños juegan en el patio de la iglesia'],['nin5','Voluntarias organizan lazos, peines y productos para el pelo']]}
 ];
 const caja=document.getElementById('mins'),dlg=document.getElementById('minDlg'),quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
-caja.innerHTML=MIN.map((m,i)=>`<button type="button" class="puerta c-${m.c}${i?'':' on'}" style="--i:${i};--x:${m.x};--y:${m.y||'30%'}" data-i="${i}" aria-haspopup="dialog" aria-label="${m.n}: ver fotos"><img src="img/${m.img[0][0]}.jpg" alt="" loading="lazy" decoding="async"><span class="nm" aria-hidden="true">${m.n}</span><span class="ab"><strong>${m.n}</strong><span class="t">${m.lead}</span><span class="v">Ver fotos <span aria-hidden="true">→</span></span></span></button>`).join('');
+caja.innerHTML=MIN.map((m,i)=>`<button type="button" class="puerta c-${m.c}${i?'':' on'}" style="--i:${i};--x:${m.x};--y:${m.y||'30%'}" data-i="${i}" aria-haspopup="dialog" aria-label="${m.n}: ver fotos"><img src="img/${m.img[0][0]}.jpg" alt="" loading="lazy" decoding="async"><span class="nm" aria-hidden="true">${m.n}</span><span class="ab"><strong>${m.n}</strong><span class="t">${m.s||m.lead}</span><span class="v">Ver fotos <span aria-hidden="true">→</span></span></span></button>`).join('');
 const puertas=[...caja.children],activa=p=>puertas.forEach(x=>x.classList.toggle('on',x===p));
 puertas.forEach(p=>{p.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')activa(p);});p.addEventListener('focus',()=>{if(p.matches(':focus-visible'))activa(p);});p.addEventListener('click',()=>{activa(p);abrir(+p.dataset.i);});});
 
-let reloj=0,actual=0,paso=()=>{};
+let reloj=0,actual=0,ocupado=false,paso=()=>{};
+const EASE='cubic-bezier(.65,0,.2,1)',SALE='cubic-bezier(.16,1,.3,1)';
+const recorte=(r,b)=>`inset(${Math.max(0,r.top-b.top)}px ${Math.max(0,b.right-r.right)}px ${Math.max(0,b.bottom-r.bottom)}px ${Math.max(0,r.left-b.left)}px round ${r.radio||0}px)`;
+const PLENO='inset(0px 0px 0px 0px round 0px)';
+/* textos y fotos entran uno tras otro */
+function entrar(desde){if(quieto)return;const q=s=>[...dlg.querySelectorAll(s)],h=dlg.querySelector('h2');dlg.classList.add('entra');
+  if(desde){const r=h.getBoundingClientRect(),e=desde.fs/parseFloat(getComputedStyle(h).fontSize);h.style.transformOrigin='0 0';h.animate([{transform:`translate(${desde.x-r.left}px,${desde.y-r.top}px) scale(${e})`},{transform:'none'}],{duration:750,easing:EASE});}
+  else h.animate([{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],{duration:700,delay:180,easing:SALE,fill:'backwards'});
+  q('.m-txt>div>*').forEach((e,j)=>e.animate([{transform:'translateY(28px)',opacity:0},{transform:'none',opacity:1}],{duration:700,delay:(desde?420:280)+j*90,easing:SALE,fill:'backwards'}));
+  q('.m-tira>*').slice(0,3).forEach((e,j)=>e.animate([{transform:'translateX(140px)',opacity:0},{transform:'none',opacity:1}],{duration:900,delay:(desde?260:160)+j*110,easing:SALE,fill:'backwards'}));
+  setTimeout(()=>dlg.classList.remove('entra'),1300);}
+/* el color del siguiente ministerio crece hasta llenar la pantalla */
+async function cambiar(i){if(ocupado)return;const b=dlg.querySelector('.m-sig');if(quieto||!b){abrir(i);return;}
+  ocupado=true;parar();const t=b.querySelector('strong'),r=t.getBoundingClientRect(),fs=parseFloat(getComputedStyle(t).fontSize),d=dlg.getBoundingClientRect(),tela=document.createElement('div');
+  tela.className='m-tela c-'+MIN[i].c;tela.innerHTML=`<strong style="left:${r.left-d.left}px;top:${r.top-d.top}px;font-size:${fs}px;line-height:.95">${MIN[i].n}</strong>`;dlg.append(tela);
+  try{await tela.animate([{clipPath:recorte(b.getBoundingClientRect(),d)},{clipPath:PLENO}],{duration:620,easing:EASE}).finished;}catch(e){}
+  ocupado=false;if(!dlg.open)return;abrir(i,{x:r.left,y:r.top,fs});if(!(history.state&&history.state.min))cerrar();}
+/* al cerrar, vuelve a encogerse hasta su tarjeta */
+async function cerrar(){if(!dlg.open||ocupado)return;parar();const p=puertas[actual],r=p.getBoundingClientRect();if(!quieto&&r.bottom>0&&r.top<innerHeight){ocupado=true;try{await dlg.animate([{clipPath:PLENO},{clipPath:recorte({top:r.top,left:r.left,right:r.right,bottom:r.bottom,radio:14},dlg.getBoundingClientRect())}],{duration:480,easing:EASE,fill:'forwards'}).finished;}catch(e){}ocupado=false;}
+  dlg.close();dlg.getAnimations().forEach(a=>a.cancel());}
 const parar=()=>{clearInterval(reloj);reloj=0;};
-function abrir(i){parar();actual=i;const sig=(i+1)%MIN.length,m=MIN[i],s=MIN[sig],N=m.img.length;
+function abrir(i,desde){parar();actual=i;activa(puertas[i]);const sig=(i+1)%MIN.length,m=MIN[i],s=MIN[sig],N=m.img.length;
   dlg.className='min c-'+m.c;
   dlg.innerHTML=`<div class="m-txt${m.n.length>8?' largo':''}"><h2 id="minTitle">${m.n}</h2><div><p class="lead">${m.lead}</p><blockquote>“${m.v}”<span>${m.ref}</span></blockquote></div></div>
-  <div class="m-tira" tabindex="0" role="group" aria-label="Fotos de ${m.n}">${m.img.map(([a,t],j)=>`<figure><img src="img/${a}.jpg" alt="${t}" ${j>1?'loading="lazy" ':''}decoding="async" draggable="false"></figure>`).join('')}<button type="button" class="m-sig c-${s.c}"><img src="img/${s.img[0][0]}.jpg" alt="" loading="lazy" draggable="false"><span>Siguiente<strong>${s.n}</strong></span></button></div>
+  <div class="m-tira" tabindex="0" role="group" aria-label="Fotos de ${m.n}">${m.img.map(([a,t],j)=>a.startsWith('v:')?`<figure><video src="video/${a.slice(2)}.mp4" poster="img/w/${a.slice(2)}.webp" aria-label="${t}" muted loop playsinline preload="none"></video></figure>`:`<figure><img src="img/${a}.jpg" alt="${t}" ${j>1?'loading="lazy" ':''}decoding="async" draggable="false"></figure>`).join('')}<button type="button" class="m-sig c-${s.c}"><span>Siguiente<strong>${s.n}</strong></span></button></div>
   <div class="m-seg" aria-hidden="true">${m.img.map(()=>'<i></i>').join('')}</div>
   <button type="button" class="m-x">Cerrar</button>`;
   const tira=dlg.querySelector('.m-tira'),items=[...tira.children],seg=[...dlg.querySelectorAll('.m-seg i')];
   const fin=()=>tira.scrollLeft>=tira.scrollWidth-tira.clientWidth-3;
-  const ir=e=>e&&tira.scrollTo({left:e.offsetLeft,behavior:quieto?'auto':'smooth'});
+  /* deslizamiento propio: más largo y suave que el del navegador */
+  let viaje=0;const quietoYa=()=>{cancelAnimationFrame(viaje);viaje=0;tira.classList.remove('va');};
+  const ir=e=>{if(!e)return;const a=tira.scrollLeft,z=Math.min(e.offsetLeft,tira.scrollWidth-tira.clientWidth);quietoYa();if(quieto){tira.scrollLeft=z;return;}tira.classList.add('va');let t0=0;const f=t=>{t0=t0||t;const p=Math.min(1,(t-t0)/680);tira.scrollLeft=a+(z-a)*(p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2);if(p<1)viaje=requestAnimationFrame(f);else quietoYa();};viaje=requestAnimationFrame(f);};
+  /* solo se reproduce el video que está a la vista */
+  const ojo=new IntersectionObserver(l=>l.forEach(e=>{const v=e.target;if(e.isIntersecting&&!quieto)v.play().catch(()=>{});else v.pause();}),{root:tira,threshold:.4});tira.querySelectorAll('video').forEach(v=>{v.muted=true;ojo.observe(v);});
   const prox=()=>items.find(e=>e.offsetLeft>tira.scrollLeft+6),ant=()=>items.filter(e=>e.offsetLeft<tira.scrollLeft-6).pop();
   const cerca=()=>items.reduce((b,e)=>Math.abs(e.offsetLeft-tira.scrollLeft)<Math.abs(b.offsetLeft-tira.scrollLeft)?e:b);
-  paso=d=>{parar();d<0?ir(ant()):fin()?abrir(sig):ir(prox());};
+  paso=d=>{parar();d<0?ir(ant()):fin()?cambiar(sig):ir(prox());};
   const pinta=()=>{const j=items.indexOf(cerca());seg.forEach((e,q)=>e.classList.toggle('on',q<=j));};
   tira.addEventListener('scroll',pinta,{passive:true});
   const izq=e=>{const r=tira.getBoundingClientRect();return e.clientX<r.left+r.width*.4;};
   /* tocar a la derecha avanza, a la izquierda regresa; con el mouse también se arrastra */
   let x0=null,s0=0,movido=false;
-  tira.addEventListener('pointerdown',e=>{parar();movido=false;if(e.pointerType==='mouse'&&e.button===0){x0=e.clientX;s0=tira.scrollLeft;}});
+  tira.addEventListener('pointerdown',e=>{parar();if(viaje)quietoYa();movido=false;if(e.pointerType==='mouse'&&e.button===0){x0=e.clientX;s0=tira.scrollLeft;}});
   tira.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;tira.classList.toggle('izq',izq(e));if(x0===null)return;const d=e.clientX-x0;if(!movido&&Math.abs(d)>6){movido=true;tira.setPointerCapture(e.pointerId);tira.classList.add('arr');}if(movido)tira.scrollLeft=s0-d;});
   const suelta=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(!movido)return;ir(d<-40?prox()||cerca():d>40?ant()||cerca():cerca());setTimeout(()=>tira.classList.remove('arr'),420);};
   tira.addEventListener('pointerup',suelta);tira.addEventListener('pointercancel',suelta);
-  tira.addEventListener('click',e=>{if(movido){movido=false;return;}if(e.target.closest('.m-sig')){abrir(sig);return;}paso(izq(e)?-1:1);});
+  tira.addEventListener('click',e=>{if(movido){movido=false;return;}if(e.target.closest('.m-sig')){cambiar(sig);return;}paso(izq(e)?-1:1);});
   let gira=0;tira.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;e.preventDefault();parar();if(e.timeStamp-gira<450||Math.abs(e.deltaY)<8)return;gira=e.timeStamp;ir(e.deltaY>0?prox():ant());},{passive:false});
-  dlg.querySelector('.m-x').onclick=()=>dlg.close();
-  if(!dlg.open){dlg.showModal();document.documentElement.style.overflow='hidden';if(!(history.state&&history.state.min))history.pushState({min:1},'');}
-  tira.scrollLeft=0;pinta();tira.focus({preventScroll:true});
+  dlg.querySelector('.m-x').onclick=cerrar;
+  if(!dlg.open){const p=puertas[i].getBoundingClientRect();dlg.showModal();if(!quieto)dlg.animate([{clipPath:recorte({top:p.top,left:p.left,right:p.right,bottom:p.bottom,radio:14},dlg.getBoundingClientRect())},{clipPath:PLENO}],{duration:700,easing:EASE});document.documentElement.style.overflow='hidden';if(!(history.state&&history.state.min))history.pushState({min:1},'');}
+  tira.scrollLeft=0;pinta();tira.focus({preventScroll:true});entrar(desde);
   /* las fotos pasan solas hasta la última; cualquier gesto las detiene */
   if(!quieto)reloj=setInterval(()=>{const p=prox();!p||fin()||items.indexOf(p)>=N?parar():ir(p);},4500);}
 /* el botón o gesto de "atrás" cierra el ministerio y deja la página donde estaba */
 if(history.state&&history.state.min)history.replaceState(null,'');
-addEventListener('popstate',()=>{if(dlg.open)dlg.close();});
-dlg.addEventListener('close',()=>{parar();document.documentElement.style.overflow='';puertas[actual].focus({preventScroll:true});if(history.state&&history.state.min)history.back();});
-dlg.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();paso(d);}else if(e.key==='Backspace'){e.preventDefault();dlg.close();}});
+addEventListener('popstate',cerrar);
+dlg.addEventListener('cancel',e=>{if(e.cancelable){e.preventDefault();cerrar();}});
+dlg.addEventListener('close',()=>{parar();dlg.querySelectorAll('video').forEach(v=>v.pause());document.documentElement.style.overflow='';puertas[actual].focus({preventScroll:true});if(history.state&&history.state.min)history.back();});
+dlg.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();paso(d);}else if(e.key==='Backspace'){e.preventDefault();cerrar();}});
 /* deslizar hacia abajo también lo cierra */
 let ty=0,tx=0;dlg.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
-dlg.addEventListener('touchend',e=>{const t=e.changedTouches[0],dy=t.clientY-ty,q=dlg.querySelector('.m-txt');if(dy>90&&dy>2*Math.abs(t.clientX-tx)&&q.scrollTop<=0)dlg.close();},{passive:true});
+dlg.addEventListener('touchend',e=>{const t=e.changedTouches[0],dy=t.clientY-ty,q=dlg.querySelector('.m-txt');if(dy>90&&dy>2*Math.abs(t.clientX-tx)&&q.scrollTop<=0)cerrar();},{passive:true});
 }
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
