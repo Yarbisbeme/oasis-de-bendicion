@@ -1,4 +1,6 @@
-import { esVideo, type Medio, type Reunion } from '@/contenido/tipos';
+import { Fragment, type CSSProperties } from 'react';
+import { renglones } from '@/contenido/portada';
+import { esVideo, type Medio, type Reunion, type TextoPortada } from '@/contenido/tipos';
 import { FotoWeb } from './FotoWeb';
 
 const SIZES = '(max-width:860px) 50vw,(max-aspect-ratio:1/1) 50vw,21vw';
@@ -15,8 +17,8 @@ const b=S.map(([w,t,l])=>{let k=(w-d+7)%7;if(k===0&&m>t+30)k=7;return{k,w,l};}).
 if(b)document.getElementById('nextSvc').textContent=(b.k===0?'Hoy':b.k===1?'Mañana':D[b.w])+', '+b.l;}`;
 }
 
-export function Portada({ muro, reuniones }: { muro: Medio[][]; reuniones: Reunion[] }) {
-  const primera = reuniones[0];
+export function Portada({ texto, muro, reuniones }: { texto: TextoPortada; muro: Medio[][]; reuniones: Reunion[] }) {
+  const primera = reuniones[0], { lineas, escala } = renglones(texto);
   return (
     <section className="hero" id="inicio">
       <div className="wall" aria-hidden="true">
@@ -33,8 +35,10 @@ export function Portada({ muro, reuniones }: { muro: Medio[][]; reuniones: Reuni
         ))}
       </div>
       <div className="wrap">
-        <h1><span className="l"><span>Nadie está</span></span> <span className="l"><span><em>demasiado</em></span></span> <span className="l"><span><em>lejos</em></span></span></h1>
-        <p className="say">¿Te sientes perdido, cansado o lejos de Dios? Ven como estás. En Oasis de Bendición II hay una familia que te espera.</p>
+        <h1 style={{ '--k': escala } as CSSProperties}>
+          {lineas.map((l, i) => <Fragment key={i}>{i > 0 && ' '}<span className="l"><span>{l.antes}{l.oro && <em>{l.oro}</em>}{l.despues}</span></span></Fragment>)}
+        </h1>
+        <p className="say">{texto.subtitulo}</p>
         <p className="next"><span>Próxima reunión: <b id="nextSvc" suppressHydrationWarning>{primera && `${primera.dia}, ${primera.hora}`}</b></span></p>
         <script dangerouslySetInnerHTML={{ __html: scriptProxima(reuniones) }} />
       </div>

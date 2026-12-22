@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { guardar, publicar } from '@/app/(panel)/panel/acciones';
 import { conHorario, DIAS } from '@/contenido/horario';
-import { esVideo, type Contenido } from '@/contenido/tipos';
+import { MAX_SUBTITULO, MAX_TITULO, portadaDe } from '@/contenido/portada';
+import { esVideo, type Contenido, type TextoPortada } from '@/contenido/tipos';
 import type { Version } from '@/servidor/borrador';
 import { Cabeza } from './Cabeza';
 import { Campo } from './Campo';
@@ -16,7 +17,7 @@ const ZONAS: Record<Zona, string> = { muro: 'Portada', frase: 'Frase', paneles: 
 const zonas = Object.keys(ZONAS) as Zona[];
 /** Dónde se ve cada parte, para que nadie tenga que adivinar qué está cambiando. */
 const DONDE: Record<Zona, string> = {
-  muro: 'Las fotos detrás del título. Toca una para cambiarla. En el celular se ven las dos primeras columnas, y cabe un video.',
+  muro: 'Lo primero que se ve al entrar: el título, el subtítulo y las fotos de detrás.',
   frase: 'El texto grande que se ilumina debajo de la portada. Si hay varias, cada vez que alguien entra sale una distinta.',
   paneles: 'Los tres paneles: Llega como estás, No camines solo y Lleva esperanza.',
   reuniones: 'Cambian a la vez en la portada, en Reuniones, en el pie y en Google.',
@@ -27,7 +28,7 @@ const DONDE: Record<Zona, string> = {
 /** Compara sin importar el orden de los campos: la base de datos los reordena. */
 const huella = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 
-const parte = (c: Contenido, z: Zona) => (z === 'frase' ? [c.frase, c.frases] : c[z]);
+const parte = (c: Contenido, z: Zona) => (z === 'frase' ? [c.frase, c.frases] : z === 'muro' ? [c.muro, portadaDe(c)] : c[z]);
 
 type Props = { inicial: Contenido; revision: number; publicado: Contenido; ultima: Version | null; admin: boolean };
 type Estado = 'guardado' | 'pendiente' | 'guardando' | 'error';
@@ -174,9 +175,22 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
 type Parte = { c: Contenido; cambiar: Cambia };
 
 function Muro({ c, cambiar }: Parte) {
-  const conVideo = c.muro.flat().filter(esVideo).length;
+  const conVideo = c.muro.flat().filter(esVideo).length, p = portadaDe(c);
+  const con = (f: (p: TextoPortada) => void) => cambiar((x) => { const n = { ...portadaDe(x) }; f(n); x.portada = n; });
   return (
     <>
+      <div className="textos">
+        <div className="fila apilar">
+          <Campo texto="Título" ayuda="Corto se ve más grande. Se reparte solo en los renglones." valor={p.titulo} max={MAX_TITULO} cambiar={(v) => con((n) => { n.titulo = v; })} />
+          <Campo texto="Parte dorada" valor={p.destaca ?? ''} max={MAX_TITULO} cambiar={(v) => con((n) => { if (v) n.destaca = v; else delete n.destaca; })}
+            ayuda={p.destaca && !p.titulo.includes(p.destaca.trim()) ? 'No coincide con el título, así que no se resalta. Cópiala tal cual.' : 'Opcional. Copia aquí las palabras que quieras resaltar.'} />
+        </div>
+        <Campo texto="Subtítulo" valor={p.subtitulo} max={MAX_SUBTITULO} largo cambiar={(v) => con((n) => { n.subtitulo = v; })} />
+      </div>
+      <div className="sub">
+        <h3>Fotos</h3>
+        <p className="nota">Toca una para cambiarla. En el celular se ven las dos primeras columnas, y cabe un video.</p>
+      </div>
       <div className="muro">
         {c.muro.map((columna, i) => (
           <div key={i}>
