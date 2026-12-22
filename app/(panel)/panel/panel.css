@@ -74,17 +74,31 @@ body{margin:0;background:#f2f1ed}
 }
 
 /* ---------- marco: la barra de la web ---------- */
-.barra{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:auto 1fr auto auto;grid-template-areas:"logo . web yo" "nav nav nav nav";align-items:center;column-gap:14px;padding:0 var(--pad);background:var(--bg);border-bottom:1px solid var(--line)}
-.barra-logo{grid-area:logo;padding:8px 0}
+/* celular primero: logo, dónde estás y el botón redondo de la web; las secciones se abren en letra grande */
+.barra{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:14px;min-height:60px;padding:0 var(--pad);background:var(--bg);border-bottom:1px solid var(--line)}
+.barra-logo{padding:8px 0}
 .barra-logo img{display:block;height:44px;width:auto}
-.barra nav{grid-area:nav;display:flex;gap:20px;mask-image:linear-gradient(90deg,#000 88%,transparent);overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*var(--pad));padding-inline:var(--pad);border-top:1px solid var(--line)}
-.barra nav::-webkit-scrollbar{display:none}
-.barra nav a{flex:none;display:flex;align-items:center;min-height:44px;border-bottom:2px solid transparent;text-decoration:none;font-weight:500;font-size:15px;letter-spacing:-.01em;opacity:.62;transition:opacity .2s}
-.barra nav a:hover{opacity:1}
-.barra nav a[aria-current]{opacity:1;border-color:var(--ink)}
-.barra-web{grid-area:web;display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:500;font-size:15px;text-decoration:none;opacity:.75}
+.barra-aqui{font-weight:600;font-size:15px;letter-spacing:-.01em;padding-left:14px;border-left:1px solid var(--line);line-height:28px}
+.barra-menu{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:none;color:inherit;cursor:pointer}
+.barra-menu::before{content:"";width:18px;height:8px;border-block:2px solid;transition:height .25s}
+.barra.abierta .barra-menu::before{height:2px;border-bottom-width:0}
+.barra-hoja{display:none;position:fixed;inset:61px 0 0;z-index:31;overflow-y:auto;overscroll-behavior:contain;padding:8px var(--pad) calc(24px + env(safe-area-inset-bottom));background:var(--bg)}
+.barra.abierta .barra-hoja{display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.barra nav{display:grid}
+.barra nav a{display:flex;align-items:center;justify-content:space-between;min-height:64px;border-bottom:1px solid var(--line);text-decoration:none;font-weight:600;font-size:30px;letter-spacing:-.04em;color:var(--soft)}
+.barra nav a[aria-current]{color:var(--ink)}
+.barra nav a[aria-current]::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.hoja-cuenta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;padding-top:16px;border-top:1px solid var(--ink)}
+.hoja-cuenta p{flex:1 0 100%;padding-bottom:6px;color:var(--soft);font-size:15px}
+.hoja-cuenta p b{color:var(--ink);font-weight:600}
+.hoja-cuenta form{display:contents}
+.hoja-cuenta :is(a,button){display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;color:inherit;text-decoration:none;font-weight:500;font-size:17px}
+.hoja-cuenta button{margin-left:auto}
+.barra-web,.yo{display:none}
+html.sin-scroll{overflow:hidden}
+.barra-web{display:none;align-items:center;gap:6px;min-height:44px;font-weight:500;font-size:15px;text-decoration:none;opacity:.75}
 .barra-web:hover{opacity:1}
-.yo{grid-area:yo;position:relative}
+.yo{position:relative}
 .yo summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;list-style:none;font-weight:600;font-size:15px}
 .yo summary::after{content:"";width:6px;height:6px;margin-top:-3px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg)}
 .yo[open] summary::after{margin-top:3px;transform:rotate(-135deg)}
@@ -95,11 +109,18 @@ body{margin:0;background:#f2f1ed}
 .yo>div :is(a,button){display:block;width:100%;padding:11px 16px;border:0;background:none;color:inherit;text-align:left;text-decoration:none;font-weight:500;font-size:15px}
 .yo>div :is(a,button):hover{background:var(--night2)}
 @media(min-width:900px){
-  .barra{grid-template-columns:auto 1fr auto auto;grid-template-areas:"logo nav web yo";column-gap:32px;min-height:72px}
+  .barra{grid-template-columns:auto 1fr auto auto;column-gap:32px;min-height:72px}
   .barra-logo img{height:54px}
-  .barra nav{justify-content:flex-end;gap:28px;margin:0;padding:0;border:0;overflow:visible;mask-image:none}
-  .barra nav a{min-height:70px}
-  .barra-web{padding-left:28px;border-left:1px solid var(--line)}
+  .barra-aqui,.barra-menu,.hoja-cuenta{display:none}
+  .barra-hoja,.barra.abierta .barra-hoja{display:contents}
+  .barra nav{display:flex;justify-content:flex-end;gap:28px}
+  .barra nav a{min-height:70px;border-bottom:2px solid transparent;font-weight:500;font-size:15px;letter-spacing:-.01em;color:inherit;opacity:.62;transition:opacity .2s}
+  .barra nav a:hover{opacity:1}
+  .barra nav a[aria-current]{opacity:1;border-color:var(--ink)}
+  .barra nav a[aria-current]::after{display:none}
+  .barra-web{display:inline-flex;padding-left:28px;border-left:1px solid var(--line)}
+  .yo{display:block}
+  html.sin-scroll{overflow:auto}
 }
 
 .hoja{max-width:calc(1320px + 2*var(--pad));margin-inline:auto;padding:24px var(--pad) 120px;display:grid;gap:24px;align-content:start}
@@ -147,6 +168,7 @@ body{margin:0;background:#f2f1ed}
 .editor{display:grid;gap:24px}
 .indice{display:flex;overflow-x:auto;scrollbar-width:none;margin:-8px calc(-1*var(--pad)) 0;mask-image:linear-gradient(90deg,#000 85%,transparent);padding-inline:var(--pad);border-bottom:1px solid var(--line)}
 .indice::-webkit-scrollbar{display:none}
+@media(max-width:899px){.indice{position:sticky;top:61px;z-index:20;background:var(--bg)}}
 .indice button{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 20px 0 0;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;text-align:left;color:var(--soft);transition:color .2s}
 .indice button:hover{color:var(--ink)}
 .indice button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
@@ -378,5 +400,4 @@ body{margin:0;background:#f2f1ed}
   .medida:nth-last-child(-n+2){grid-column:span 6}
 }
 
-@media(max-width:430px){.barra nav{gap:16px;mask-image:none}.barra nav a{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.panel-app *{animation:none!important;transition:none!important}}
