@@ -6,9 +6,9 @@
   --bg:#f2f1ed;--paper:#fbfaf7;--plaster:#e6e4df;
   --night:#121316;--night2:#1b1d21;--slate:#121316;
   --blue:#1b2f86;--blue2:#142467;--sky:#069bd2;--sea:#0587b7;
-  --gold:#d9a936;--goldink:#8a6a17;
+  --gold:#d9a936;--goldink:#6f540f;
   --ink:#141518;--soft:#5d5b57;--line:rgba(20,21,24,.14);--lineD:rgba(242,241,237,.16);
-  --title:"Geist",system-ui,sans-serif;--serif:"EB Garamond",Georgia,serif;
+  --title:"Geist",Arial,system-ui,sans-serif;--serif:"EB Garamond",Georgia,serif;
   --bars:0px;--r:14px;--ease:cubic-bezier(.2,.7,.1,1);
 }
 /* alto de las barras del navegador móvil: el fondo llega hasta abajo y el contenido queda siempre a la vista */
@@ -25,6 +25,7 @@ h3{font-size:clamp(26px,2.4vw,36px);font-weight:600;line-height:1.05;letter-spac
 p{margin:0}
 a{color:inherit}
 img,svg{max-width:100%}
+:where(img[width]){height:auto}
 .band{position:relative;padding-block:clamp(72px,10vw,150px);padding-inline:max(4vw,16px)}
 .wrap{max-width:1320px;margin-inline:auto;position:relative;z-index:2;width:100%}
 @media(max-width:560px){.band{padding-block:56px}}

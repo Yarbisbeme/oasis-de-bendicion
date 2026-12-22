@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://oasis-de-bendicion.vercel.app/sitemap.xml

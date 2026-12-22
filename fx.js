@@ -69,5 +69,7 @@ if(ok){
       a.addEventListener('mousemove',e=>{qx(e.clientX+24);qy(e.clientY-160);});});}
 
   addEventListener('load',()=>ScrollTrigger.refresh());
+  /* las letras llegan sin detener la página: al cambiar se vuelven a medir las secciones */
+  let rl;document.fonts.addEventListener('loadingdone',()=>{clearTimeout(rl);rl=setTimeout(()=>ScrollTrigger.refresh(),150);});
 }
 }
