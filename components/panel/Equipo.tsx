@@ -32,7 +32,7 @@ export function Equipo({ personas, yo }: { personas: Fila[]; yo: string }) {
   });
   return (
     <>
-      <Cabeza titulo="Equipo" meta="Un editor prepara los cambios. Un administrador también los publica y maneja las cuentas." />
+      <Cabeza titulo="Equipo" meta="Los editores preparan cambios. Los administradores también publican y manejan las cuentas." />
       <p className="error" role="alert">{error}</p>
       {clave && <ClaveUnaVez {...clave} />}
       <ul className="personas">

@@ -13,7 +13,7 @@ const ZONAS: Record<Zona, string> = { muro: 'Portada', frase: 'Frase', paneles: 
 const zonas = Object.keys(ZONAS) as Zona[];
 /** Dónde se ve cada parte, para que nadie tenga que adivinar qué está cambiando. */
 const DONDE: Record<Zona, string> = {
-  muro: 'Las fotos detrás del título. En el celular se ven las dos primeras columnas, y cabe un video.',
+  muro: 'Las fotos detrás del título. Toca una para cambiarla. En el celular se ven las dos primeras columnas, y cabe un video.',
   frase: 'Un versículo o una frase corta debajo de la portada, con el título «Una palabra para ti».',
   paneles: 'Los tres paneles: Llega como estás, No camines solo y Lleva esperanza.',
   reuniones: 'Cambian a la vez en la portada, en Reuniones, en el pie y en Google.',
@@ -79,7 +79,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
   }, [guardarYa]);
 
   const cambiadas = zonas.filter((z) => huella(c[z]) !== huella(enWeb[z]));
-  const textoEstado = { guardado: cambiadas.length ? 'Borrador guardado' : 'Igual que la web', pendiente: 'Guardando…', guardando: 'Guardando…', error: 'Sin guardar' }[estado];
+  const textoEstado = { guardado: cambiadas.length ? 'Borrador guardado, sin publicar' : 'Igual que la web', pendiente: 'Guardando…', guardando: 'Guardando…', error: 'Sin guardar' }[estado];
 
   async function alPublicar() {
     setPublicando(true);
@@ -95,11 +95,11 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
   }
 
   const tono = error || estado === 'error' ? 'mal' : aviso ? 'bien' : estado === 'guardado' ? (cambiadas.length ? 'listo' : 'igual') : 'activo';
-  const fecha = ultima && new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date(ultima.publicado));
+  const fecha = ultima && new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'short', timeZone: 'America/Santo_Domingo' }).format(new Date(ultima.publicado));
 
   return (
     <>
-      <Cabeza titulo="Contenido" meta={fecha ? <>Publicado el {fecha}, {ultima!.automatica ? 'automáticamente' : `por ${ultima!.autor.split(' ')[0]}`}</> : 'Aún sin publicar desde el panel'} />
+      <Cabeza titulo="Contenido" />
       <div className="editor">
         <div className="indice" role="tablist" aria-label="Partes de la web" aria-orientation="vertical">
           {zonas.map((z) => (
@@ -111,7 +111,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
         </div>
         <section id="zona" className="zona" role="tabpanel" aria-labelledby={`z-${zona}`} key={zona}>
           <header className="zona-cabeza">
-            <h2>{ZONAS[zona]}</h2>
+            <h2 className="oculto">{ZONAS[zona]}</h2>
             <p>{DONDE[zona]}</p>
           </header>
           {zona === 'muro' && <Muro c={c} cambiar={cambiar} />}
@@ -131,7 +131,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
 
       <div className={`cierre ${tono}`}>
         <div className="cierre-in">
-          <p className="estado" role="status"><i aria-hidden="true" /><span>{error || aviso || textoEstado}</span>
+          <p className="estado" role="status"><i aria-hidden="true" /><span>{error || aviso || textoEstado}{!error && !aviso && estado === 'guardado' && !cambiadas.length && fecha && <small> · publicada el {fecha}{ultima!.automatica ? ', sola' : `, por ${ultima!.autor.split(' ')[0]}`}</small>}</span>
             {cerrado.current && <button type="button" onClick={() => { sucio.current = false; location.reload(); }}>Cargar lo último</button>}
             {estado === 'error' && !cerrado.current && <button type="button" onClick={() => guardarYa()}>Reintentar</button>}
           </p>

@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
-/** El título de cada página: grande y apretado como en la web, con un dato al lado si hace falta. */
+/** El título de cada página. La barra ya dice dónde estás, así que el título solo lo leen los lectores de pantalla; se ve el dato o los controles de al lado. */
 export function Cabeza({ titulo, meta, children }: { titulo: ReactNode; meta?: ReactNode; children?: ReactNode }) {
   return (
     <header className="cabeza">
-      <h1>{titulo}</h1>
+      <h1 className="oculto">{titulo}</h1>
       {meta && <p className="cabeza-meta">{meta}</p>}
       {children}
     </header>
