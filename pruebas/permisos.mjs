@@ -34,6 +34,16 @@ try {
     ok(`${quien} no lee el equipo, el borrador ni el historial`, [p, b, v].every((r) => r.error || r.data.length === 0));
     ok(`${quien} no guarda, no publica y no sube`, g.error && pub.error && s.error);
   }
+  const [cuenta, lee, tabla] = [{ p_eventos: [['pagina', '/']] }, { p_desde: '2020-01-01' }, 'visitas'];
+  for (const [quien, c] of [['el público', anon], ['una cuenta sin perfil', extrano.c], ['alguien sin acceso', inactivo.c], ['un editor', editor.c]]) {
+    const escribe = await c.from(tabla).insert({ dia: '2020-01-01', tipo: 'pagina', valor: '/' });
+    ok(`${quien} no inventa visitas`, (await c.rpc('contar', cuenta)).error && escribe.error);
+  }
+  await raiz.from(tabla).insert({ dia: '2020-01-01', tipo: 'visita', valor: 'Celular', total: 3 });
+  const ve = async (c) => (await c.rpc('metricas', lee)).data?.dias['2020-01-01'];
+  ok('el equipo ve las visitas', (await ve(editor.c)) === 3);
+  ok('nadie más ve las visitas', !(await ve(anon)) && !(await ve(extrano.c)) && !(await ve(inactivo.c)));
+
   ok('nadie se registra por su cuenta', (await anon.auth.signUp({ email: `${randomUUID()}@prueba.test`, password: randomUUID() })).error);
 
   let r = await rev();
@@ -62,6 +72,7 @@ try {
   ok('quitar el acceso surte efecto al momento', (await guardar(editor, await rev())).error?.message === 'sin_permiso');
 } finally {
   // deja la base como estaba
+  await raiz.from('visitas').delete().eq('dia', '2020-01-01');
   await raiz.from('versiones').delete().gt('id', tope);
   await raiz.from('borrador').update({ contenido: antes.contenido, revision: antes.revision, actualizado: antes.actualizado, actualizado_por: antes.actualizado_por }).eq('id', 1);
   await Promise.all(creados.map((id) => raiz.auth.admin.deleteUser(id)));

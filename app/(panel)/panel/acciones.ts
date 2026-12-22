@@ -10,7 +10,7 @@ import { esquemaContenido, primerError } from '@/contenido/esquema';
 import { conHorario } from '@/contenido/horario';
 import type { Contenido } from '@/contenido/tipos';
 import { conPermiso, quienEs } from '@/servidor/sesion';
-import { clienteCuentas, clienteSesion, configurado } from '@/servidor/supabase';
+import { clienteServidor, clienteSesion, configurado } from '@/servidor/supabase';
 
 /* Cada acción es una puerta pública: todas comprueban quién llama y qué manda. */
 
@@ -138,7 +138,7 @@ export async function agregarPersona(_: EstadoForm, datos: FormData): Promise<Es
   const leido = z.object({ nombre: z.string().trim().min(2).max(80), correo: z.email().max(200), rol: z.enum(['admin', 'editor']) })
     .safeParse({ nombre: datos.get('nombre'), correo: String(datos.get('correo') ?? '').trim().toLowerCase(), rol: datos.get('rol') });
   if (!leido.success) return { error: 'Revisa el nombre y el correo.' };
-  const cuentas = clienteCuentas();
+  const cuentas = clienteServidor();
   if (!cuentas) return { error: SIN_CUENTAS };
   const clave = claveTemporal();
   const { data, error } = await cuentas.auth.admin.createUser({ email: leido.data.correo, password: clave, email_confirm: true });
@@ -165,7 +165,7 @@ export async function nuevaClave(id: string): Promise<Hecho<{ clave: string }>> 
   const yo = await conPermiso('admin');
   if (!yo) return fallo(SIN_SESION);
   if (!z.uuid().safeParse(id).success || id === yo.id) return fallo('Tu propia clave se cambia en "Mi clave".');
-  const cuentas = clienteCuentas();
+  const cuentas = clienteServidor();
   if (!cuentas) return fallo(SIN_CUENTAS);
   // primero la marca: si lo segundo falla, la persona solo tendrá que cambiar su clave
   const { data, error } = await (await clienteSesion()).from('perfiles').update({ debe_cambiar_clave: true }).eq('id', id).select('id');

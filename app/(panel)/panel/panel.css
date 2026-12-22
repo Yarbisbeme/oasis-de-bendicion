@@ -60,8 +60,8 @@ body{margin:0;background:#f2f1ed}
 .cambio{width:8px;height:8px;border-radius:50%;background:#d9a936}
 #zona{display:grid;gap:22px}
 .elige{display:flex;flex-wrap:wrap;gap:8px}
-.elige button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:none;font-weight:500}
-.elige button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.elige :is(button,a){display:grid;place-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:none;font-weight:500;text-decoration:none}
+.elige :is([aria-pressed=true],[aria-current]){background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,44%),1fr));gap:20px 14px;align-items:start}
 .muro{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:720px}
 .muro>div{display:grid;gap:10px;align-content:start}
@@ -118,10 +118,43 @@ body{margin:0;background:#f2f1ed}
 .clave-nueva code{font:500 22px/1.2 ui-monospace,Consolas,monospace;user-select:all;overflow-wrap:anywhere}
 .agregar{display:grid;grid-template-columns:1fr 1fr 170px auto;gap:12px;align-items:end}
 
+/* métricas */
+.cifra{display:grid;gap:4px}
+.cifra>p:first-child b{margin-bottom:14px}
+.cifra>p:first-child{font-size:20px;font-weight:500;line-height:1.2}
+.cifra b{display:block;font-size:clamp(64px,12vw,112px);font-weight:700;line-height:.95;letter-spacing:-.055em}
+.grafico{--dato:#2f4fc0;margin:0;display:grid;gap:14px}
+.plano{position:relative;height:220px;margin:14px 0 26px;padding-left:44px}
+.guia{position:absolute;inset-inline:0;height:0;border-top:1px solid var(--line);font-size:13px;line-height:22px;color:var(--soft)}
+.columnas{position:absolute;inset:0 0 0 44px;display:flex}
+.col{position:relative;flex:1;display:flex;align-items:flex-end;justify-content:center;outline:0!important}
+.col i{display:block;width:min(24px,calc(100% - 2px));border-radius:4px 4px 0 0;background:var(--dato)}
+.col:is(:hover,:focus){background:rgba(20,21,24,.05)}
+.col em{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);font-style:normal;font-size:13px;line-height:1;color:var(--soft);white-space:nowrap}
+.col:last-child em{left:auto;right:0;transform:none}
+.globo{position:absolute;z-index:2;bottom:calc(100% + 4px);left:0;padding:8px 12px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.2;white-space:nowrap;visibility:hidden;pointer-events:none}
+.col.fin .globo{left:auto;right:0}
+.col:is(:hover,:focus) .globo{visibility:visible}
+.columnas:hover .col:focus:not(:hover) .globo{visibility:hidden}
+.numeros summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.numeros table{border-collapse:collapse;width:min(420px,100%);font-variant-numeric:tabular-nums}
+.numeros :is(th,td){padding:8px 0;border-top:1px solid var(--line);font-weight:400;text-align:left}
+.numeros :is(td,th:last-child:not([scope=row])){text-align:right}
+.medidas{display:grid;grid-template-columns:1fr 1fr;gap:44px 48px;padding-top:12px}
+.medida{display:grid;gap:14px;align-content:start}
+.medida ul{list-style:none;padding:0;display:grid;gap:14px}
+.medida li{display:grid;grid-template-columns:1fr auto;gap:6px 16px}
+.medida b{font-weight:600;font-variant-numeric:tabular-nums}
+.medida i{grid-column:1/-1;height:8px;width:max(3px,var(--w));border-radius:0 4px 4px 0;background:#2f4fc0}
+
 @media(max-width:760px){
+  .medidas{grid-template-columns:1fr;gap:36px}
+  .barra nav{overflow-x:auto;scrollbar-width:none}
+  .elige a{padding:0 11px;font-size:15px}
   .barra{gap:8px}.barra>img{height:38px}.barra nav a{padding:0 9px;font-size:15px}
   .con-foto{grid-template-columns:1fr}.con-foto .hueco{max-width:200px}
   .dos{grid-template-columns:1fr}.agregar{grid-template-columns:1fr}
   .muro{gap:8px}.muro .orden{padding:5px 9px;font-size:13px}
   .cierre{flex-wrap:wrap}.cierre .estado{flex:1 0 100%}.cierre form,.cierre .boton{flex:1}.cierre form .boton{width:100%}
 }
+@media(max-width:480px){.barra>img{display:none}.barra{padding-inline:8px}.barra nav{gap:0}.barra nav a{padding:0 8px}}

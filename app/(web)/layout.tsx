@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import { draftMode } from 'next/headers';
 import { BarraVista } from '@/components/BarraVista';
+import { Contador } from '@/components/Contador';
 import './site.css';
 
 /* Antes de React:
@@ -10,12 +12,12 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){r.classList.add('fx'
 addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG'||!i.getAttribute('src'))return;const n=+(i.dataset.r||0);if(n>2)return;
 i.removeAttribute('srcset');i.dataset.r=n+1;setTimeout(()=>{i.src=i.getAttribute('src').replace(/[?&]r=\\d+$/,'')+'?r='+(n+1);},1200*(n+1));},true);}`;
 
-export default function WebLayout({ children }: { children: ReactNode }) {
+export default async function WebLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: PREVIO }} />
       {children}
-      <BarraVista />
+      {(await draftMode()).isEnabled ? <BarraVista /> : <Contador />}
     </>
   );
 }

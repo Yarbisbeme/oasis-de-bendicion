@@ -21,8 +21,8 @@ export async function clienteSesion() {
   });
 }
 
-/** Salta los permisos. Solo sirve para crear cuentas y cambiar claves, después de comprobar que lo pide un administrador. */
-export function clienteCuentas() {
+/** Salta los permisos. Solo sirve para contar visitas y, después de comprobar que lo pide un administrador, para crear cuentas y cambiar claves. */
+export function clienteServidor() {
   const clave = process.env.SUPABASE_SECRET_KEY;
   if (!clave) return null;
   return createClient(process.env.SUPABASE_URL!, clave, { auth: { persistSession: false, autoRefreshToken: false } });

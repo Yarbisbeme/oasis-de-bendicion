@@ -12,6 +12,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
       <nav aria-label="Panel">
         {enlace('/panel', 'Contenido')}
         {enlace('/panel/historial', 'Historial')}
+        {enlace('/panel/metricas', 'Métricas')}
         {admin && enlace('/panel/equipo', 'Equipo')}
       </nav>
       <details className="yo">

@@ -84,6 +84,7 @@ En `/panel` el equipo de la iglesia cambia fotos, videos, horarios y textos sin 
 - Los permisos se aplican en la base de datos, no solo en la pantalla.
 - Las fotos se preparan en el navegador: varios tamaños, livianas y sin los datos de ubicación del celular.
 - Si la base de datos no responde, la web sigue mostrando lo último publicado.
+- La página Métricas muestra las visitas, de dónde llegan y qué ministerios se abren. Se guardan solo sumas por día, sin cookies ni datos de las personas.
 
 Sin configurar nada, la web funciona con `contenido/inicial.ts` y el panel queda apagado. Para probarlo en tu computadora necesitas Docker:
 
