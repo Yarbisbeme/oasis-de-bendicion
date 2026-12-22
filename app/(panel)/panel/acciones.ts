@@ -111,12 +111,12 @@ export async function recuperar(datos: FormData) {
   redirect('/panel');
 }
 
-const TIPOS = { webp: 'image/webp', jpg: 'image/jpeg', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' } as const;
+type Extension = 'webp' | 'jpg' | 'mp4' | 'webm';
 
 /** Da permiso para subir cada archivo directo al almacén, sin pasar por el servidor de la web. */
-export async function prepararSubida(extensiones: (keyof typeof TIPOS)[]): Promise<Hecho<{ archivos: { destino: string; publica: string }[] }>> {
+export async function prepararSubida(extensiones: Extension[]): Promise<Hecho<{ archivos: { destino: string; publica: string }[] }>> {
   if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
-  const leido = z.array(z.enum(['webp', 'jpg', 'mp4', 'mov', 'webm'])).min(1).max(4).safeParse(extensiones);
+  const leido = z.array(z.enum(['webp', 'jpg', 'mp4', 'webm'])).min(1).max(4).safeParse(extensiones);
   if (!leido.success) return fallo('Ese tipo de archivo no se puede subir.');
   const almacen = (await clienteSesion()).storage.from('medios');
   const archivos = await Promise.all(leido.data.map(async (ext) => {

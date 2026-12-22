@@ -1,13 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { guardar, publicar } from '@/app/(panel)/panel/acciones';
 import { conHorario, DIAS } from '@/contenido/horario';
-import { esVideo, type Contenido, type Foto, type Ministerio } from '@/contenido/tipos';
+import { esVideo, type Contenido } from '@/contenido/tipos';
 import type { Version } from '@/servidor/borrador';
-import { Hueco, HuecoFoto } from './Hueco';
 import { Cabeza } from './Cabeza';
+import { Campo } from './Campo';
+import { FrasesWeb } from './FrasesWeb';
+import { Hueco, HuecoFoto } from './Hueco';
 import { Icono } from './Iconos';
+import { Ministerios } from './Ministerios';
 
 type Zona = 'muro' | 'frase' | 'paneles' | 'reuniones' | 'ministerios' | 'familia' | 'fe';
 const ZONAS: Record<Zona, string> = { muro: 'Portada', frase: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
@@ -15,7 +18,7 @@ const zonas = Object.keys(ZONAS) as Zona[];
 /** Dónde se ve cada parte, para que nadie tenga que adivinar qué está cambiando. */
 const DONDE: Record<Zona, string> = {
   muro: 'Las fotos que se mueven detrás de «Nadie está demasiado lejos».',
-  frase: 'Un versículo o una frase corta debajo de la portada, con el título «Una palabra para ti».',
+  frase: 'El texto grande que se ilumina debajo de la portada. Si hay varias, cada vez que alguien entra sale una distinta.',
   paneles: 'Los tres paneles: Llega como estás, No camines solo y Lleva esperanza.',
   reuniones: 'Los días y las horas de los cultos.',
   ministerios: 'Las tarjetas de «Dios puede usarte» y lo que se ve al abrirlas.',
@@ -25,9 +28,11 @@ const DONDE: Record<Zona, string> = {
 /** Compara sin importar el orden de los campos: la base de datos los reordena. */
 const huella = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 
+const parte = (c: Contenido, z: Zona) => (z === 'frase' ? [c.frase, c.frases] : c[z]);
+
 type Props = { inicial: Contenido; revision: number; publicado: Contenido; ultima: Version | null; admin: boolean };
 type Estado = 'guardado' | 'pendiente' | 'guardando' | 'error';
-type Cambia = (f: (c: Contenido) => void) => void;
+export type Cambia = (f: (c: Contenido) => void) => void;
 
 export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
   const [c, setC] = useState(inicial);
@@ -79,7 +84,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
     return () => { removeEventListener('beforeunload', alSalir); if (sucio.current) guardarYa(); };
   }, [guardarYa]);
 
-  const cambiadas = zonas.filter((z) => huella(c[z]) !== huella(enWeb[z]));
+  const cambiadas = zonas.filter((z) => huella(parte(c, z)) !== huella(parte(enWeb, z)));
   const textoEstado = { guardado: cambiadas.length ? 'Borrador guardado' : 'Igual que la web', pendiente: 'Guardando…', guardando: 'Guardando…', error: 'Sin guardar' }[estado];
 
   async function alPublicar() {
@@ -117,7 +122,7 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
             <p>{DONDE[zona]}</p>
           </header>
           {zona === 'muro' && <Muro c={c} cambiar={cambiar} />}
-          {zona === 'frase' && <FraseWeb c={c} cambiar={cambiar} />}
+          {zona === 'frase' && <FrasesWeb c={c} cambiar={cambiar} />}
           {zona === 'paneles' && <Invitaciones c={c} cambiar={cambiar} />}
           {zona === 'reuniones' && <Reuniones c={c} cambiar={cambiar} />}
           {zona === 'ministerios' && <Ministerios c={c} cambiar={cambiar} />}
@@ -157,16 +162,6 @@ export function Editor({ inicial, revision, publicado, ultima, admin }: Props) {
 
 type Parte = { c: Contenido; cambiar: Cambia };
 
-function Campo({ texto, valor, max, largo, ayuda, cambiar }: { texto: string; valor: string; max: number; largo?: boolean; ayuda?: string; cambiar: (v: string) => void }) {
-  const id = useId(), props = { id, value: valor, maxLength: max, onChange: (e: { target: { value: string } }) => cambiar(e.target.value) };
-  return (
-    <div className="campo"><label htmlFor={id}>{texto}</label>
-      {largo ? <textarea rows={3} {...props} /> : <input {...props} />}
-      {(ayuda || valor.length > max * 0.8) && <small>{ayuda} {valor.length > max * 0.8 && `Quedan ${max - valor.length} letras.`}</small>}
-    </div>
-  );
-}
-
 function Muro({ c, cambiar }: Parte) {
   const conVideo = c.muro.flat().filter(esVideo).length;
   return (
@@ -183,23 +178,6 @@ function Muro({ c, cambiar }: Parte) {
         ))}
       </div>
     </>
-  );
-}
-
-function FraseWeb({ c, cambiar }: Parte) {
-  const f = c.frase;
-  if (!f) return (
-    <div className="sub-vacio">
-      <p className="nota">Ahora ese espacio no aparece en la web.</p>
-      <button type="button" className="boton" onClick={() => cambiar((x) => { x.frase = { texto: 'Jehová es mi pastor; nada me faltará.', ref: 'Salmo 23:1' }; })}>Agregar una frase</button>
-    </div>
-  );
-  return (
-    <div className="frase-campos">
-      <Campo texto="Frase o versículo" valor={f.texto} max={180} largo cambiar={(v) => cambiar((x) => { x.frase = { ...f, texto: v }; })} />
-      <Campo texto="Cita bíblica" ayuda="Opcional, si no es un versículo." valor={f.ref ?? ''} max={40} cambiar={(v) => cambiar((x) => { x.frase = v ? { texto: f.texto, ref: v } : { texto: f.texto }; })} />
-      <button type="button" className="texto peligro" onClick={() => cambiar((x) => { delete x.frase; })}>Quitar de la web</button>
-    </div>
   );
 }
 
@@ -242,62 +220,6 @@ function Reuniones({ c, cambiar }: Parte) {
         </section>
       ))}
       {libre >= 0 && <button type="button" className="boton" onClick={() => cambiar((x) => { x.reuniones.push(conHorario({ ...x.reuniones[0], diaSemana: libre, minutos: 1170, nombre: 'Culto' })); })}>Agregar reunión</button>}
-    </>
-  );
-}
-
-function Ministerios({ c, cambiar }: Parte) {
-  const [cual, setCual] = useState(0);
-  const m = c.ministerios[cual];
-  const editar = (f: (m: Ministerio) => void) => cambiar((x) => f(x.ministerios[cual]));
-  const mover = (j: number, a: number) => editar((x) => {
-    const [pieza] = x.medios.splice(j, 1);
-    x.medios.splice(a, 0, pieza);
-    if (j === 0 || a === 0) x.encuadre = { x: '50%', y: '30%' };
-  });
-  // la portada siempre es una foto
-  const puede = (j: number, a: number) => a >= 0 && a < m.medios.length && !(a === 0 && esVideo(m.medios[j])) && !(j === 0 && esVideo(m.medios[1]));
-  return (
-    <>
-      <div className="pestanas" role="group" aria-label="Ministerio">
-        {c.ministerios.map((x, i) => <button key={x.color} type="button" aria-pressed={i === cual} onClick={() => setCual(i)}>{x.nombre}</button>)}
-      </div>
-      <div className="dos" key={cual}>
-        <div>
-          <Campo texto="Descripción" valor={m.descripcion} max={160} largo cambiar={(v) => editar((x) => { x.descripcion = v; })} />
-          <Campo texto="Versión corta, para la tarjeta" ayuda="Opcional. Si la dejas vacía se usa la descripción." valor={m.resumen ?? ''} max={110} largo cambiar={(v) => editar((x) => { if (v.trim()) x.resumen = v; else delete x.resumen; })} />
-          <Campo texto="Versículo" valor={m.cita.texto} max={120} largo cambiar={(v) => editar((x) => { x.cita.texto = v; })} />
-          <Campo texto="Cita bíblica" valor={m.cita.ref} max={40} cambiar={(v) => editar((x) => { x.cita.ref = v; })} />
-        </div>
-        <div className="encuadre">
-          <h3>La tarjeta cerrada</h3>
-          <div className="tarjeta"><img src={m.medios[0].src} alt="" style={{ objectPosition: `50% ${m.encuadre.y}`, transform: `translateX(-${m.encuadre.x})` }} /></div>
-          {(['x', 'y'] as const).map((eje) => (
-            <label className="rango" key={eje}>{eje === 'x' ? 'A los lados' : 'Arriba o abajo'}
-              <input type="range" min={eje === 'x' ? 20 : 0} max={eje === 'x' ? 80 : 100} value={parseInt(m.encuadre[eje])} onChange={(e) => editar((x) => { x.encuadre[eje] = `${+e.target.value}%`; })} />
-            </label>
-          ))}
-        </div>
-      </div>
-      <div className="sub">
-        <h3>Fotos y videos</h3>
-        <p className="nota">Hasta cinco. La primera es la portada de la tarjeta y tiene que ser una foto.</p>
-      </div>
-      <div className="rejilla">
-        {m.medios.map((medio, j) => (
-          <div key={esVideo(medio) ? medio.video : medio.src}>
-            <Hueco etiqueta={`${m.nombre}, ${j + 1}`} medio={medio} video={j > 0} cambiar={(n) => editar((x) => {
-              if (j === 0) { const antes = x.medios[0].src; x.medios[0] = n as Foto; if ((n as Foto).src !== antes) x.encuadre = { x: '50%', y: '30%' }; } else x.medios[j] = n;
-            })} />
-            <div className="acciones chicas">
-              <button type="button" disabled={!puede(j, j - 1) || (j === 1 && esVideo(medio))} aria-label={`Mover antes la ${j + 1}`} onClick={() => mover(j, j - 1)}>Antes</button>
-              <button type="button" disabled={!puede(j, j + 1)} aria-label={`Mover después la ${j + 1}`} onClick={() => mover(j, j + 1)}>Después</button>
-              <button type="button" disabled={m.medios.length === 1 || (j === 0 && esVideo(m.medios[1]))} aria-label={`Quitar la ${j + 1}`} onClick={() => editar((x) => { x.medios.splice(j, 1); if (!j) x.encuadre = { x: '50%', y: '30%' }; })}>Quitar</button>
-            </div>
-          </div>
-        ))}
-        {m.medios.length < 5 && <Hueco key={`nuevo-${m.medios.length}`} etiqueta={`una más a ${m.nombre}`} medio={null} video cambiar={(n) => editar((x) => { x.medios.push(n); })} />}
-      </div>
     </>
   );
 }

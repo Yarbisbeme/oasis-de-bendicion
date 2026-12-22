@@ -1,5 +1,7 @@
 /* Visor de los ministerios: puertas que se abren y fotos a pantalla completa.
    Las puertas ya vienen dibujadas por components/Ministerios.tsx; aquí se les da vida. */
+import {aHex,escalaNombre,esLargo,tinta} from '../contenido/colores';
+const color=m=>`--c:${aHex(m.color)};--ci:${tinta(m.color)};--k:${escalaNombre(m.nombre)}`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 export function iniciarMinisterios(MIN){
@@ -23,7 +25,7 @@ function entrar(desde){if(quieto)return;const q=s=>[...dlg.querySelectorAll(s)],
 /* el color del siguiente ministerio crece hasta llenar la pantalla */
 async function cambiar(i){if(ocupado)return;const b=dlg.querySelector('.m-sig');if(quieto||!b){abrir(i);return;}
   ocupado=true;parar();const t=b.querySelector('strong'),r=t.getBoundingClientRect(),fs=parseFloat(getComputedStyle(t).fontSize),d=dlg.getBoundingClientRect(),tela=document.createElement('div');
-  tela.className='m-tela c-'+MIN[i].color;tela.innerHTML=`<strong style="left:${r.left-d.left}px;top:${r.top-d.top}px;font-size:${fs}px;line-height:.95">${esc(MIN[i].nombre)}</strong>`;dlg.append(tela);
+  tela.className='m-tela';tela.style.cssText=color(MIN[i]);tela.innerHTML=`<strong style="left:${r.left-d.left}px;top:${r.top-d.top}px;font-size:${fs}px;line-height:.95">${esc(MIN[i].nombre)}</strong>`;dlg.append(tela);
   try{await tela.animate([{clipPath:recorte(b.getBoundingClientRect(),d)},{clipPath:PLENO}],{duration:620,easing:EASE}).finished;}catch(e){}
   ocupado=false;if(!dlg.open)return;abrir(i,{x:r.left,y:r.top,fs});if(!(history.state&&history.state.min))cerrar();}
 /* al cerrar, vuelve a encogerse hasta su tarjeta */
@@ -31,9 +33,9 @@ async function cerrar(){if(!dlg.open||ocupado)return;parar();const p=puertas[act
   dlg.close();dlg.getAnimations().forEach(a=>a.cancel());}
 const parar=()=>{clearInterval(reloj);reloj=0;};
 function abrir(i,desde){parar();actual=i;activa(puertas[i]);const sig=(i+1)%MIN.length,m=MIN[i],s=MIN[sig],N=m.medios.length;vistos.add(i);dispatchEvent(new CustomEvent('ministerio',{detail:m.nombre}));const todos=vistos.size===MIN.length;
-  dlg.className='min c-'+m.color+' l-'+m.lado;
-  dlg.innerHTML=`<div class="m-txt${m.nombre.length>8?' largo':''}"><h2 id="minTitle">${esc(m.nombre)}</h2><div><p class="lead">${esc(m.descripcion)}</p><blockquote>“${esc(m.cita.texto)}”<span>${esc(m.cita.ref)}</span></blockquote></div></div>
-  <div class="m-tira" tabindex="0" role="group" aria-label="Fotos de ${esc(m.nombre)}">${m.medios.map((e,j)=>e.video?`<figure><video src="${esc(e.video)}" poster="${esc(e.poster)}" aria-label="${esc(e.alt)}" muted loop playsinline preload="none"></video></figure>`:`<figure><img src="${esc(e.src)}" alt="${esc(e.alt)}" ${j>1?'loading="lazy" ':''}decoding="async" draggable="false"></figure>`).join('')}<div class="m-sig c-${s.color}${todos?' sale':''}"><button type="button" class="m-ir"><span>Siguiente<strong>${esc(s.nombre)}</strong></span></button>${todos?'<button type="button" class="m-fin">Salir<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>':''}</div></div>
+  dlg.className='min l-'+m.lado;dlg.style.cssText=color(m);
+  dlg.innerHTML=`<div class="m-txt${esLargo(m.nombre)?' largo':''}"><h2 id="minTitle">${esc(m.nombre)}</h2><div><p class="lead">${esc(m.descripcion)}</p><blockquote>“${esc(m.cita.texto)}”<span>${esc(m.cita.ref)}</span></blockquote></div></div>
+  <div class="m-tira" tabindex="0" role="group" aria-label="Fotos de ${esc(m.nombre)}">${m.medios.map((e,j)=>e.video?`<figure><video src="${esc(e.video)}" poster="${esc(e.poster)}" aria-label="${esc(e.alt)}" muted loop playsinline preload="none"></video></figure>`:`<figure><img ${e.srcSet?`srcset="${esc(e.srcSet)}" sizes="(max-width:600px) and (max-aspect-ratio:1/1) 100vw, 75vh" `:''}src="${esc(e.src)}" alt="${esc(e.alt)}" ${j>1?'loading="lazy" ':''}decoding="async" draggable="false"></figure>`).join('')}<div class="m-sig${todos?' sale':''}" style="${color(s)}"><button type="button" class="m-ir"><span>Siguiente<strong>${esc(s.nombre)}</strong></span></button>${todos?'<button type="button" class="m-fin">Salir<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>':''}</div></div>
   <div class="m-seg" aria-hidden="true">${m.medios.map(()=>'<i></i>').join('')}</div>
   <button type="button" class="m-x">Cerrar</button>`;
   const tira=dlg.querySelector('.m-tira'),items=[...tira.children],seg=[...dlg.querySelectorAll('.m-seg i')];

@@ -30,14 +30,6 @@
 }
 @media(prefers-reduced-motion:reduce){.hero *,.wall{animation:none!important}}
 
-/* una palabra para ti: el versículo o la frase que cambia el equipo, o la reserva */
-.palabra{padding:clamp(44px,5vw,76px) max(4vw,16px);background:var(--plaster)}
-.palabra .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px clamp(24px,4vw,64px);align-items:start}
-.palabra h2{font-size:clamp(24px,2.1vw,32px);font-weight:600;line-height:1.1;letter-spacing:-.035em}
-.palabra figure{margin:0;display:grid;gap:16px}
-.palabra blockquote{margin:0;font-size:clamp(28px,3.3vw,52px);line-height:1.18;text-wrap:balance}
-@media(max-width:760px){.palabra .wrap{grid-template-columns:1fr}}
-
 /* 3 · reuniones en filas */
 .rows-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:24px;margin-bottom:clamp(36px,5vw,64px)}
 .salmo{margin:0;max-width:24ch;font:italic 400 clamp(24px,2.3vw,34px)/1.25 var(--serif);text-wrap:balance}
@@ -77,6 +69,7 @@
 
 /* 5 · somos el oasis: frase que se ilumina + galería horizontal */
 .statement p[data-light]{font:600 clamp(32px,4.6vw,76px)/1.04 var(--title);letter-spacing:-.045em;max-width:20ch}
+.statement .ref{display:block;margin-top:24px}
 .statement em{font-style:normal;color:var(--blue)}
 /* azul del logo: de medio (arriba) a marino (abajo), en cada palabra para no romper el efecto que las ilumina */
 .statement em .w{background:linear-gradient(180deg,var(--sea) 15%,var(--blue) 85%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
@@ -95,8 +88,7 @@
 .hz-on .panel{width:100vw;height:100%;min-height:0;flex:none;justify-content:center}
 @media(max-width:759px){.panel{flex-direction:column;align-items:stretch}.panel>.shot{height:auto;width:100%}.panel .box{flex:none}}
 
-/* 6 · ministerios: cada uno con su color. Computadora: puertas que se abren; celular: láminas que se apilan */
-.c-jov{--c:#0a6f99;--ci:#fff}.c-ado{--c:#1b2f86;--ci:#fff}.c-dan{--c:#b4351b;--ci:#fff}.c-eva{--c:#121316;--ci:#fff}.c-nin{--c:#d9a936;--ci:#141518}
+/* 6 · ministerios: cada uno con su color (contenido/colores.ts); --k achica los nombres largos. Computadora: puertas que se abren; celular: láminas que se apilan */
 #ministerios{background:var(--plaster);color:var(--ink)}
 .mins-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px 40px;margin-bottom:clamp(28px,3.4vw,48px)}
 /* abierta: la foto casi entera arriba y el texto en un bloque sólido abajo. --w sale de la altura de la foto para no cortar a nadie */
@@ -111,9 +103,12 @@
 .puerta .nm{position:absolute;z-index:2;left:50%;bottom:26px;writing-mode:vertical-rl;transform:translateX(-50%) rotate(180deg);font:600 clamp(28px,2.7vw,42px)/1 var(--title);letter-spacing:-.045em;white-space:nowrap;transition:opacity .25s}
 .puerta .ab{position:absolute;z-index:2;left:0;bottom:0;width:var(--w);height:var(--p);padding:22px 24px;background:var(--c);transform:translateY(101%);transition:transform .7s var(--ease)}
 .puerta.on .nm{opacity:0}.puerta.on .ab{transform:none}
-.ab strong{display:block;margin:0 0 10px -.03em;font:700 min(58px,6.2vw)/.95 var(--title);letter-spacing:-.06em}
+.ab strong{display:block;margin:0 0 10px -.03em;font:700 calc(min(58px,6.2vw)*var(--k,1))/.95 var(--title);white-space:nowrap;letter-spacing:-.06em}
 .ab .t{display:block;max-width:34ch;font-size:17px;line-height:1.35}
 .ab .v{display:block;margin-top:14px;font-weight:600;font-size:17px}
+/* con siete u ocho, las cerradas son más estrechas */
+.puertas.muchas{gap:7px}.muchas .puerta .nm{font-size:clamp(21px,2.3vw,36px)}
+@media(min-width:601px) and (max-width:1000px){.puertas.muchas{--w:43vw;--p:270px}}
 /* celular: cada ministerio ocupa la pantalla de borde a borde y el siguiente sube encima */
 @media(max-width:600px){
   #ministerios{padding-bottom:0}
@@ -123,7 +118,7 @@
   .puerta::before,.puerta::after,.puerta .nm{display:none}
   .puerta .ab,.puerta.on .ab{position:relative;width:100%;padding:20px max(4vw,16px) 26px;height:auto;transform:none;transition:none}
   .ab strong{margin:0 0 12px -.04em;font-size:21vw;line-height:.88}
-  .c-eva .ab strong{font-size:16.2vw}
+  .largo .ab strong{font-size:calc(16.2vw*var(--k,1))}
   .ab .t{font-size:18px}
 }
 
@@ -136,7 +131,7 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
 .m-tela strong{position:absolute;margin:0;white-space:nowrap;font-family:var(--title);font-weight:700;letter-spacing:-.06em}
 .m-txt{display:flex;flex-direction:column;justify-content:space-between;gap:24px;min-height:0;overflow-y:auto;padding:clamp(24px,3vw,48px) clamp(20px,3.4vw,56px)}
 .m-txt h2{font-size:clamp(56px,min(8.4vw,17vh),150px);line-height:.88;letter-spacing:-.065em;margin:0 0 0 -.04em}
-.m-txt.largo h2{font-size:clamp(46px,min(5.6vw,15vh),104px)}
+.m-txt.largo h2{font-size:calc(clamp(46px,min(5.6vw,15vh),104px)*var(--k,1))}
 .m-txt .lead{color:inherit;max-width:32ch;margin:0}
 .m-txt blockquote{margin:22px 0 0;font:italic 400 clamp(20px,1.7vw,26px)/1.35 var(--serif);max-width:28ch}
 .m-txt blockquote span{display:block;margin-top:6px;font:500 15px var(--title)}
@@ -150,8 +145,8 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
 .m-tira>.m-sig{position:relative;width:var(--sw,100%);aspect-ratio:auto;background:var(--c);color:var(--ci);container-type:inline-size}
 .m-ir{position:absolute;inset:0;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .m-ir span{position:absolute;left:6cqw;right:4cqw;bottom:min(6cqw,40px);font-size:17px}
-.m-ir strong{display:block;width:max-content;margin-top:4px;font:700 min(15.5cqw,120px)/.95 var(--title);letter-spacing:-.06em}
-/* ya se vieron los cinco: también se puede salir */
+.m-ir strong{display:block;width:max-content;margin-top:4px;font:700 calc(min(15.5cqw,120px)*var(--k,1))/.95 var(--title);letter-spacing:-.06em}
+/* ya se vieron todos: también se puede salir */
 .m-fin{position:absolute;top:clamp(16px,2.6vh,30px);right:clamp(16px,6cqw,40px);display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border:0;border-radius:99px;background:var(--ci);color:var(--c);font:600 17px var(--title);cursor:pointer}
 .m-fin svg{width:15px;height:15px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .m-ir span,.m-fin{transition:opacity .35s,transform .5s var(--ease)}
@@ -165,7 +160,7 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
   .m-tira{order:-1}
   .m-txt{display:block;padding:20px max(4vw,16px) calc(26px + env(safe-area-inset-bottom))}
   .m-txt h2,.m-txt.largo h2{font-size:clamp(50px,17vw,120px);margin-bottom:12px}
-  .m-txt.largo h2{font-size:clamp(40px,15.8vw,120px)}
+  .m-txt.largo h2{font-size:calc(clamp(40px,15.8vw,120px)*var(--k,1))}
   .m-txt .lead{font-size:18px;max-width:44ch}
   .m-txt blockquote{margin-top:12px;font-size:20px;max-width:none}
 }
@@ -185,7 +180,7 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
   .l-aba .m-txt,.l-arr .m-txt{flex-direction:row;align-items:flex-end;gap:clamp(24px,5vw,90px);padding-block:clamp(16px,2.6vh,30px)}
   .l-arr .m-txt{align-items:flex-start}
   .l-aba .m-txt h2,.l-arr .m-txt h2{flex:none;font-size:clamp(48px,min(11.5vw,23vh),210px);line-height:1.12}
-  .l-aba .m-txt.largo h2,.l-arr .m-txt.largo h2{font-size:clamp(44px,min(8vw,23vh),150px)}
+  .l-aba .m-txt.largo h2,.l-arr .m-txt.largo h2{font-size:calc(clamp(44px,min(8vw,23vh),150px)*var(--k,1))}
   .l-aba .m-txt>div,.l-arr .m-txt>div{flex:1 1 0;min-width:0;max-width:430px;margin-left:auto}
   .l-aba .m-txt blockquote,.l-arr .m-txt blockquote{margin-top:12px;font-size:clamp(18px,1.5vw,22px);max-width:none}
 }

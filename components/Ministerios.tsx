@@ -1,6 +1,9 @@
 import type { CSSProperties } from 'react';
+import { escalaNombre, esLargo, estiloColor } from '@/contenido/colores';
 import type { Ministerio } from '@/contenido/tipos';
 import { Titulo } from './Palabras';
+
+const CUANTOS = ['', 'Un', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', 'Siete', 'Ocho'];
 
 export function Ministerios({ ministerios }: { ministerios: Ministerio[] }) {
   return (
@@ -9,19 +12,19 @@ export function Ministerios({ ministerios }: { ministerios: Ministerio[] }) {
         <div className="wrap">
           <div className="mins-head">
             <div><Titulo texto="Dios puede usarte" /></div>
-            <p className="lead">Cinco ministerios donde servir. Entra y conoce a los que ya lo hacen.</p>
+            <p className="lead">{CUANTOS[ministerios.length] ?? ministerios.length} ministerios donde servir. Entra y conoce a los que ya lo hacen.</p>
           </div>
-          <div className="puertas" id="mins">
+          <div className={`puertas${ministerios.length > 6 ? ' muchas' : ''}`} id="mins">
             {ministerios.map((m, i) => (
               <button
                 key={m.nombre}
                 type="button"
-                className={`puerta c-${m.color}${i ? '' : ' on'}`}
-                style={{ '--i': i, '--x': m.encuadre.x, '--y': m.encuadre.y } as CSSProperties}
+                className={`puerta${esLargo(m.nombre) ? ' largo' : ''}${i ? '' : ' on'}`}
+                style={{ ...estiloColor(m.color), '--k': escalaNombre(m.nombre), '--i': i, '--x': m.encuadre.x, '--y': m.encuadre.y } as CSSProperties}
                 data-i={i}
                 aria-haspopup="dialog"
               >
-                <img loading="lazy" decoding="async" src={m.medios[0].src} alt="" />
+                <img loading="lazy" decoding="async" src={m.medios[0].src} srcSet={m.medios[0].srcSet} sizes="(max-width:600px) 100vw, 640px" alt="" />
                 <span className="nm" aria-hidden="true">{m.nombre}</span>
                 <span className="ab">
                   <strong>{m.nombre}</strong>
