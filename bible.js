@@ -50,7 +50,11 @@ if(pin){
   gsap.ticker.add(mover);
   /* sigue el tamaño real de la sección: ScrollTrigger la reajusta después del evento resize */
   new ResizeObserver(()=>{if(enviar)enviar({medidas:medir()});}).observe(sec);
-  const listo=()=>setTimeout(()=>document.fonts.ready.then(preparar).catch(fallo),500);
-  if(document.readyState==='complete')listo();else addEventListener('load',listo);
+  /* se prepara con el primer gesto del visitante, no al abrir: así la portada carga sin esperar por ella */
+  const gestos=['scroll','pointerdown','pointermove','touchstart','keydown','wheel'];let pedida=false;
+  const listo=()=>{if(pedida)return;pedida=true;gestos.forEach(g=>removeEventListener(g,listo));
+    const va=()=>document.fonts.ready.then(preparar).catch(fallo);window.requestIdleCallback?requestIdleCallback(va,{timeout:600}):setTimeout(va,200);};
+  const espera=()=>{if(scrollY>40)listo();else gestos.forEach(g=>addEventListener(g,listo,{passive:true}));};
+  if(document.readyState==='complete')espera();else addEventListener('load',espera);
 }
 }
