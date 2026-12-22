@@ -15,7 +15,7 @@
 <link rel="preload" as="image" href="img/w/eva1.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
 <style>
 /* 1 · portada: muro de fotos en movimiento y un título que habla a cualquiera.
@@ -42,7 +42,7 @@
 .hero .btn.line{border-color:rgba(255,255,255,.4)}.hero .btn.line:hover{background:#fff;color:var(--ink);border-color:#fff}
 .hero .say,.hero .go,.hero .next{animation:fadeup .9s .3s var(--ease) both}
 @keyframes fadeup{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
-.next{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:clamp(26px,3vw,44px);padding-top:18px;border-top:1px solid rgba(255,255,255,.2);font:500 12px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.next{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:clamp(26px,3vw,44px);padding-top:18px;border-top:1px solid rgba(255,255,255,.2);font:500 15px/1.5 var(--title)}
 .next b{font-weight:500;color:var(--gold)}
 @media(max-width:860px),(max-aspect-ratio:1/1){
   .wall{--wh:72svh;inset:0 0 auto 0;height:var(--wh);grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 10px}
@@ -53,19 +53,18 @@
 }
 @media(prefers-reduced-motion:reduce){.hero *,.wall{animation:none!important}}
 
-/* 3 · reuniones en filas numeradas */
+/* 3 · reuniones en filas */
 .rows-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:24px;margin-bottom:clamp(36px,5vw,64px)}
 .rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.rows a{display:grid;grid-template-columns:70px minmax(0,1.3fr) minmax(0,1fr) 40px;gap:20px;align-items:center;padding:clamp(18px,2.6vw,34px) 0;border-bottom:1px solid var(--line);text-decoration:none;transition:padding .4s var(--ease),color .3s}
-.rows .n{font:500 12px var(--mono);opacity:.5}
+.rows a{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 40px;gap:20px;align-items:center;padding:clamp(18px,2.6vw,34px) 0;border-bottom:1px solid var(--line);text-decoration:none;transition:padding .4s var(--ease),color .3s}
 .rows .d{font:700 clamp(40px,6vw,96px)/.9 var(--title);letter-spacing:-.055em}
-.rows .t{font:500 14px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--soft)}
+.rows .t{font:500 clamp(18px,1.7vw,24px)/1.3 var(--title);color:var(--soft)}
 .rows .arrow{font-size:28px;justify-self:end}
 .rows a:hover{padding-left:18px;color:var(--blue)}
 .peek{position:fixed;left:0;top:0;width:240px;aspect-ratio:3/4;z-index:25;pointer-events:none;border-radius:var(--r);overflow:hidden;opacity:0;transform:scale(.6);transition:opacity .25s,transform .35s var(--ease)}
 .peek.on{opacity:1;transform:scale(1)}
 .peek img{width:100%;height:100%;object-fit:cover}
-@media(max-width:760px){.rows a{grid-template-columns:40px 1fr 28px}.rows .t{grid-column:2}.rows .arrow{grid-row:1;grid-column:3}.peek{display:none}}
+@media(max-width:760px){.rows a{grid-template-columns:1fr 28px;gap:10px 20px}.rows .t{grid-column:1}.rows .arrow{grid-row:1;grid-column:2}.peek{display:none}}
 
 /* dónde estamos */
 .place{display:grid;grid-template-columns:minmax(0,1.6fr) auto;gap:28px;align-items:end;margin-top:clamp(40px,5vw,72px);padding:clamp(26px,3.6vw,52px);border-radius:var(--r);background:var(--blue);color:#fff}
@@ -98,7 +97,6 @@
 .panel{position:relative;min-height:86svh;display:flex;align-items:center;gap:clamp(24px,5vw,80px);padding:max(4vw,16px)}
 .panel>.shot{flex:none;height:min(76svh,800px);aspect-ratio:3/4}
 .panel .box{flex:0 1 520px}
-.panel .box .n{font:500 12px var(--mono);letter-spacing:.08em;color:var(--gold);display:block;margin-bottom:22px}
 .panel .box h2{margin-bottom:22px}
 .panel .box p{font-size:clamp(18px,1.6vw,22px);color:#c9c7c1;max-width:30ch}
 .panel .box .ref{display:block;margin-top:22px}
@@ -122,66 +120,62 @@
 .puerta .nm{position:absolute;z-index:2;left:50%;bottom:26px;writing-mode:vertical-rl;transform:translateX(-50%) rotate(180deg);font:600 clamp(28px,2.7vw,42px)/1 var(--title);letter-spacing:-.045em;white-space:nowrap;transition:opacity .25s}
 .puerta .ab{position:absolute;z-index:2;left:0;bottom:0;width:min(560px,42vw);padding:clamp(20px,2.4vw,34px);opacity:0;transform:translateY(18px);transition:opacity .2s,transform .5s var(--ease)}
 .puerta.on .nm{opacity:0}.puerta.on .ab{opacity:1;transform:none;transition-delay:.25s}
-.ab .q{display:block;font:500 12px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase}
-.ab strong{display:block;margin:10px 0 12px;font:700 clamp(48px,5.6vw,92px)/.9 var(--title);letter-spacing:-.06em}
+.ab strong{display:block;margin:0 0 12px;font:700 clamp(48px,5.6vw,92px)/.9 var(--title);letter-spacing:-.06em}
 .ab .t{display:block;max-width:34ch;font-size:18px;line-height:1.4}
-.ab .v{display:inline-flex;gap:10px;margin-top:20px;padding:12px 20px;border-radius:99px;background:var(--ci);color:var(--c);font-weight:600;font-size:15px}
-@media(max-width:860px){
-  .puertas{display:block;height:auto}
-  .puerta{display:flex;flex-direction:column;position:sticky;top:calc(84px + var(--i)*10px);width:100%;height:min(74svh,600px);margin-bottom:16px;box-shadow:0 -10px 30px rgba(18,19,22,.18)}
-  .puerta img,.puerta.on img{position:relative;order:2;left:0;width:100%;height:auto;flex:1;min-height:0;transform:none;object-position:50% var(--y,30%)}
+.ab .v{display:block;margin-top:16px;font-weight:600;font-size:17px}
+@media(max-width:860px){.puerta.on{flex-grow:5}.puerta .ab{width:100%}.ab strong{font-size:clamp(38px,6.4vw,56px)}}
+/* celular: cada ministerio ocupa la pantalla de borde a borde y el siguiente sube encima */
+@media(max-width:600px){
+  #ministerios{padding-bottom:0}
+  .puertas{display:block;height:auto;margin-inline:calc(-1*max(4vw,16px))}
+  .puerta{display:flex;flex-direction:column;position:sticky;top:76px;width:100%;height:calc(100svh - 76px);max-height:calc(133vw + 210px);border-radius:0}
+  .puerta img,.puerta.on img{position:relative;left:0;width:100%;height:auto;flex:1;min-height:0;transform:none;object-position:50% var(--y,30%)}
   .puerta::before,.puerta::after,.puerta .nm{display:none}
-  .puerta .ab,.puerta.on .ab{position:static;order:1;width:100%;padding:20px 20px 18px;opacity:1;transform:none;transition:none}
-  .ab strong{margin:8px 0 10px;font-size:clamp(46px,14.5vw,80px)}
-  .ab .t{font-size:16px}.ab .v{position:absolute;right:16px;bottom:16px;margin:0}
+  .puerta .ab,.puerta.on .ab{position:relative;width:100%;padding:0 max(4vw,16px) 26px;background:var(--c);opacity:1;transform:none;transition:none}
+  .ab strong{margin:-.46em 0 14px -.04em;font-size:22vw;line-height:.92}
+  .c-eva .ab strong{font-size:16.2vw}
+  .ab .t{font-size:18px}
 }
 
-/* ministerio a pantalla completa: color a un lado, tira de fotos enteras al otro */
+/* ministerio a pantalla completa: el nombre sobre su color y las fotos enteras. Se toca o se desliza; "atrás" lo cierra */
 dialog.min{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:var(--c);color:var(--ci)}
-dialog.min[open]{display:grid;grid-template-columns:minmax(360px,38%) minmax(0,1fr);animation:abre .6s var(--ease)}
+dialog.min[open]{display:grid;grid-template-columns:minmax(320px,38%) minmax(0,1fr);animation:abre .6s var(--ease)}
 @keyframes abre{from{clip-path:inset(8% 5% round 24px);opacity:0}to{clip-path:inset(0);opacity:1}}
-.m-txt{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:24px;min-height:0;padding:clamp(24px,3vw,48px) clamp(20px,3.4vw,56px)}
-.m-txt .q{font:500 12px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:0}
-.m-txt h2{font-size:clamp(56px,min(8.4vw,15vh),150px);line-height:.88;letter-spacing:-.065em;margin:0 0 24px -.04em}
-.m-txt.largo h2{font-size:clamp(46px,min(5.6vw,13vh),104px)}
+.m-txt{display:flex;flex-direction:column;justify-content:space-between;gap:24px;min-height:0;overflow-y:auto;padding:clamp(24px,3vw,48px) clamp(20px,3.4vw,56px)}
+.m-txt h2{font-size:clamp(56px,min(8.4vw,17vh),150px);line-height:.88;letter-spacing:-.065em;margin:0 0 0 -.04em}
+.m-txt.largo h2{font-size:clamp(46px,min(5.6vw,15vh),104px)}
 .m-txt .lead{color:inherit;max-width:32ch;margin:0}
-.m-txt blockquote{margin:26px 0 0;padding-top:20px;border-top:1px solid color-mix(in srgb,currentColor 30%,transparent);font:italic 400 clamp(20px,1.7vw,26px)/1.35 var(--serif);max-width:28ch}
-.m-txt blockquote span{display:block;margin-top:8px;font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
-.m-pie{display:flex;align-items:center;gap:12px}
-.m-pie p{margin:0 0 0 8px;font-size:15px;line-height:1.35;max-width:28ch}
-.m-b{flex:none;display:grid;place-items:center;width:52px;height:52px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,currentColor 45%,transparent);background:none;color:inherit;font-size:20px;cursor:pointer;transition:background .25s,color .25s}
-.m-b:hover{background:var(--ci);color:var(--c)}
-.m-x{position:absolute;z-index:4;top:clamp(14px,2vw,26px);right:clamp(14px,2vw,26px);background:var(--c);border-color:transparent}
-.m-tira{position:relative;display:flex;gap:10px;height:100%;min-height:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
+.m-txt blockquote{margin:22px 0 0;font:italic 400 clamp(20px,1.7vw,26px)/1.35 var(--serif);max-width:28ch}
+.m-txt blockquote span{display:block;margin-top:6px;font:500 15px var(--title)}
+.m-tira{display:flex;gap:10px;height:100%;min-height:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scroll-snap-type:x mandatory;scrollbar-width:none;cursor:e-resize;user-select:none;position:relative;outline:0}
 .m-tira::-webkit-scrollbar{display:none}
-.m-tira figure{flex:none;height:100%;aspect-ratio:3/4;max-width:100%;margin:0;overflow:hidden;scroll-snap-align:start;cursor:pointer}
-.m-tira img{display:block;width:100%;height:100%;object-fit:cover;opacity:.45;transform:scale(1.06);transition:opacity .6s,transform 6s linear}
-.m-tira .on img{opacity:1;transform:none}
-.m-sig{flex:none;width:100%;height:100%;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:14px;padding:clamp(24px,3.4vw,56px);border:0;background:var(--c);color:var(--ci);font:inherit;text-align:left;cursor:pointer}
-.m-sig strong{font:700 clamp(54px,7.4vw,128px)/.88 var(--title);letter-spacing:-.065em}
-.m-sig .q{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.m-tira.izq{cursor:w-resize}.m-tira.arr{cursor:grabbing;scroll-snap-type:none}
+.m-tira:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.m-tira>*{flex:none;height:100%;aspect-ratio:3/4;max-width:100%;margin:0;overflow:hidden;scroll-snap-align:start}
+.m-tira img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%;-webkit-user-drag:none}
+/* la última lámina es la portada del siguiente ministerio */
+.m-sig{position:relative;padding:0;border:0;background:var(--c);color:var(--ci);font:inherit;text-align:left;cursor:pointer;container-type:inline-size}
+.m-sig::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--c) 14%,transparent 70%)}
+.m-sig span{position:absolute;z-index:1;left:6cqw;right:4cqw;bottom:6cqw;font-size:17px}
+.m-sig strong{display:block;margin-top:4px;font:700 15.5cqw/.95 var(--title);letter-spacing:-.06em}
 .m-seg{display:none}
-@media(max-width:860px),(max-aspect-ratio:1/1){
-  dialog.min[open]{grid-template-columns:none;grid-template-rows:auto minmax(0,1fr)}
-  .m-tira{order:-1;height:min(133.33vw,52dvh);gap:0}
-  .m-tira figure{width:100%;aspect-ratio:auto}
-  .m-tira img{opacity:1;object-position:50% 25%}
-  .m-seg{position:absolute;z-index:4;top:12px;left:14px;right:76px;display:flex;gap:5px}
+/* para lectores de pantalla y teclado: aparece solo al llegar con Tab */
+.m-x{position:absolute;z-index:4;top:16px;right:16px;padding:12px 20px;border:0;border-radius:99px;background:#fff;color:#141518;font:600 16px var(--title)}
+.m-x:not(:focus-visible){width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+@media(max-aspect-ratio:1/1){
+  dialog.min[open]{grid-template-columns:none;grid-template-rows:minmax(0,1fr) auto}
+  .m-tira{order:-1}
+  .m-txt{display:block;padding:20px max(4vw,16px) calc(26px + env(safe-area-inset-bottom))}
+  .m-txt h2,.m-txt.largo h2{font-size:clamp(50px,17vw,120px);margin-bottom:12px}
+  .m-txt .lead{font-size:18px;max-width:44ch}
+  .m-txt blockquote{margin-top:12px;font-size:20px;max-width:none}
+}
+@media(max-width:600px) and (max-aspect-ratio:1/1){
+  .m-tira{gap:0}.m-tira>*{width:100%;aspect-ratio:auto}
+  .m-seg{position:absolute;z-index:4;top:12px;left:14px;right:14px;display:flex;gap:5px;pointer-events:none}
   .m-seg i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.45);box-shadow:0 0 6px rgba(0,0,0,.35);transition:background .3s}.m-seg i.on{background:#fff}
-  .m-x{top:10px;right:12px}
-  .m-txt{padding:22px 20px calc(18px + env(safe-area-inset-bottom));gap:14px;overflow-y:auto}
-  .m-txt>.q{display:none}
-  .m-txt .lead{font-size:17px;max-width:none}.m-pie p{font-size:14px}
-  .m-txt h2,.m-txt.largo h2{font-size:clamp(46px,14.6vw,92px);margin:0 0 12px -.03em}
-  .m-txt blockquote{margin-top:14px;padding-top:12px;font-size:19px}
-  .m-sig strong{font-size:clamp(54px,17vw,110px)}
 }
-/* tableta: fotos enteras, una al lado de la otra */
-@media(min-width:600px) and (max-width:860px),(min-width:600px) and (max-aspect-ratio:1/1){
-  .m-tira{height:min(64dvh,calc(100dvh - 350px));gap:10px}
-  .m-tira figure{width:auto;aspect-ratio:3/4}
-}
-@media(prefers-reduced-motion:reduce){dialog.min[open]{animation:none}.m-tira img,.puerta,.puerta *{transition:none}}
+@media(prefers-reduced-motion:reduce){dialog.min[open]{animation:none}.puerta,.puerta *{transition:none}}
 
 /* familia */
 .familia .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(32px,6vw,96px);align-items:center}
@@ -190,7 +184,7 @@ dialog.min[open]{display:grid;grid-template-columns:minmax(360px,38%) minmax(0,1
 .familia .big img{height:118%;margin-top:-9%}
 .familia .small{position:absolute;right:0;bottom:0;width:44%;aspect-ratio:3/4;border:8px solid var(--bg)}
 .firma{margin-top:36px;padding-top:24px;border-top:1px solid var(--line)}
-.firma small{display:block;font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:8px}
+.firma small{display:block;font:500 15px var(--title);color:var(--soft);margin-bottom:8px}
 .firma b{font:600 clamp(26px,2.6vw,38px)/1.1 var(--title);letter-spacing:-.035em}
 @media(max-width:860px){.familia .wrap{grid-template-columns:1fr}}
 
@@ -199,10 +193,9 @@ dialog.min[open]{display:grid;grid-template-columns:minmax(360px,38%) minmax(0,1
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--paper)}
 .step{position:relative;display:flex;flex-direction:column;min-height:clamp(300px,30vw,420px);padding:26px;text-decoration:none;border-right:1px solid var(--line);overflow:hidden;isolation:isolate}
 .step:last-child{border-right:0}
-.step .n{font:500 12px var(--mono);opacity:.5}
-.step small{margin-top:auto;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;opacity:.6}
+.step small{margin-top:auto;font:500 15px var(--title);opacity:.6}
 .step h3{margin:10px 0 0;font-size:clamp(28px,2.6vw,40px)}
-.step .go{margin-top:22px;font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.step .go{margin-top:22px;font:500 15px var(--title)}
 .step::after{content:"";position:absolute;z-index:-1;width:200px;height:200px;border-radius:50%;right:-80px;bottom:-90px;background:var(--c);transition:transform .7s var(--ease)}
 .step:hover::after{transform:scale(5)}
 .step:hover{color:#fff}
@@ -234,7 +227,7 @@ dialog.min[open]{display:grid;grid-template-columns:minmax(360px,38%) minmax(0,1
     <div class="wcol"><img src="img/w/id.webp" alt=""><img src="img/w/oasis.webp" alt=""><img src="img/w/pie.webp" alt=""></div>
   </div>
   <div class="wrap">
-    <h1><span class="l"><span>Nadie está</span></span> <span class="l"><span><em>demasiado</em></span></span> <span class="l"><span><em>lejos.</em></span></span></h1>
+    <h1><span class="l"><span>Nadie está</span></span> <span class="l"><span><em>demasiado</em></span></span> <span class="l"><span><em>lejos</em></span></span></h1>
     <p class="say">Si te sientes perdido, cansado o lejos de Dios, aquí puedes empezar de nuevo. Somos Oasis de Bendición, una iglesia en Sabana Toro.</p>
     <div class="go"><a class="btn light" href="#reuniones">Quiero visitarlos <span class="ar" aria-hidden="true">↗</span></a><a class="btn line" href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener">Cómo llegar</a></div>
     <p class="next"><span>Próxima reunión: <b id="nextSvc">Domingo, 9:00 a. m.</b></span><span>Calle Principal 3B, Sabana Toro, San Cristóbal</span></p>
@@ -242,7 +235,7 @@ dialog.min[open]{display:grid;grid-template-columns:minmax(360px,38%) minmax(0,1
 </section>
 <script>
 /* próxima reunión según la hora de Santo Domingo (UTC-4 todo el año) */
-{const S=[[0,540,'9:00 a. m.'],[2,1170,'7:30 p. m.'],[4,1170,'7:30 p. m. · Escuela bíblica']],D=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+{const S=[[0,540,'9:00 a. m.'],[2,1170,'7:30 p. m.'],[4,1170,'Escuela bíblica, 7:30 p. m.']],D=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const n=new Date(Date.now()-144e5),d=n.getUTCDay(),m=n.getUTCHours()*60+n.getUTCMinutes();
 const b=S.map(([w,t,l])=>{let k=(w-d+7)%7;if(k===0&&m>t+30)k=7;return{k,w,l};}).sort((a,b)=>a.k-b.k)[0];
 document.getElementById('nextSvc').textContent=(b.k===0?'Hoy':b.k===1?'Mañana':D[b.w])+', '+b.l;}
@@ -256,13 +249,12 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 
 <!-- 2 · TEXTO EN MOVIMIENTO -->
 <div class="marq" aria-label="Esperanza, perdón, familia, Palabra, adoración y restauración">
-  <div aria-hidden="true"><span>Esperanza</span><i>✦</i><span>Perdón</span><i>✦</i><span>Familia</span><i>✦</i><span>Palabra</span><i>✦</i><span>Adoración</span><i>✦</i><span>Restauración</span><i>✦</i><span>Esperanza</span><i>✦</i><span>Perdón</span><i>✦</i><span>Familia</span><i>✦</i><span>Palabra</span><i>✦</i><span>Adoración</span><i>✦</i><span>Restauración</span><i>✦</i></div>
+  <div aria-hidden="true"><span>Esperanza</span><span>Perdón</span><span>Familia</span><span>Palabra</span><span>Adoración</span><span>Restauración</span><span>Esperanza</span><span>Perdón</span><span>Familia</span><span>Palabra</span><span>Adoración</span><span>Restauración</span></div>
 </div>
 
 <!-- 3 · PARA TI -->
 <section class="band statement" id="nosotros">
   <div class="wrap">
-    <p class="label"><b>01</b> Para ti</p>
     <p data-light>No tienes que arreglar tu vida para venir. <em>Ven, y deja que Dios la restaure.</em> Todos aquí llegamos con una historia, y Jesús nos encontró en medio de ella.</p>
     <span class="rule" aria-hidden="true"></span>
   </div>
@@ -270,11 +262,11 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 <section class="hz" data-hz>
   <div class="hz-track">
     <div class="panel"><figure class="shot"><img src="img/portada.jpg" alt="Dos hermanos se abrazan durante el culto" loading="lazy" decoding="async"></figure>
-      <div class="box"><span class="n">01 / 03</span><h2>Llega como estás.</h2><p>“Venid a mí todos los que estáis trabajados y cargados, y yo os haré descansar.”</p><span class="ref">Mateo 11:28</span></div></div>
+      <div class="box"><h2>Llega como estás</h2><p>“Venid a mí todos los que estáis trabajados y cargados, y yo os haré descansar.”</p><span class="ref">Mateo 11:28</span></div></div>
     <div class="panel"><figure class="shot"><img src="img/oasis.jpg" alt="El pastor ora por un hermano mayor" loading="lazy" decoding="async"></figure>
-      <div class="box"><span class="n">02 / 03</span><h2>No camines solo.</h2><p>Oramos contigo, te escuchamos y te acompañamos. La fe se vive en familia.</p><span class="ref">Gálatas 6:2</span></div></div>
+      <div class="box"><h2>No camines solo</h2><p>Oramos contigo, te escuchamos y te acompañamos. La fe se vive en familia.</p><span class="ref">Gálatas 6:2</span></div></div>
     <div class="panel"><figure class="shot"><img src="img/id.jpg" alt="Una multitud reunida en una campaña al aire libre" loading="lazy" decoding="async"></figure>
-      <div class="box"><span class="n">03 / 03</span><h2>Lleva esperanza.</h2><p>Salimos a las calles a buscar a otros, porque un día alguien nos buscó a nosotros.</p><span class="ref">Lucas 19:10</span></div></div>
+      <div class="box"><h2>Lleva esperanza</h2><p>Salimos a las calles a buscar a otros, porque un día alguien nos buscó a nosotros.</p><span class="ref">Lucas 19:10</span></div></div>
   </div>
 </section>
 
@@ -282,13 +274,13 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 <section class="band" id="reuniones">
   <div class="wrap">
     <div class="rows-head">
-      <div><p class="label"><b>02</b> Reuniones</p><h2 data-split>Te guardamos un lugar.</h2></div>
+      <div><h2 data-split>Te guardamos un lugar</h2></div>
       <p class="lead" data-reveal>Tres días a la semana nos reunimos para adorar, orar y escuchar la Palabra. La primera vez es siempre el mejor día para venir.</p>
     </div>
     <ul class="rows">
-      <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener" data-img="img/culto.jpg"><span class="n">01</span><span class="d">Domingo</span><span class="t">9:00 a. m. · Culto</span><span class="arrow" aria-hidden="true">↗</span></a></li>
-      <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener" data-img="img/agua.jpg"><span class="n">02</span><span class="d">Martes</span><span class="t">7:30 p. m. · Culto</span><span class="arrow" aria-hidden="true">↗</span></a></li>
-      <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener" data-img="img/ado1.jpg"><span class="n">03</span><span class="d">Jueves</span><span class="t">7:30 p. m. · Escuela bíblica</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+      <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener" data-img="img/culto.jpg"><span class="d">Domingo</span><span class="t">Culto, 9:00 a. m.</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+      <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener" data-img="img/agua.jpg"><span class="d">Martes</span><span class="t">Culto, 7:30 p. m.</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+      <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener" data-img="img/ado1.jpg"><span class="d">Jueves</span><span class="t">Escuela bíblica, 7:30 p. m.</span><span class="arrow" aria-hidden="true">↗</span></a></li>
     </ul>
     <div class="place" data-reveal>
       <div><p class="label">Dónde estamos</p><address>Calle Principal 3B,<br>Sabana Toro, San Cristóbal</address></div>
@@ -301,7 +293,7 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 <!-- 4 · LA BIBLIA SE ABRE EN MATEO 28 -->
 <section class="band verse dark" id="versiculo" data-b="verse">
   <canvas id="bible" aria-hidden="true"></canvas>
-  <div class="v-top"><p class="label"><b>03</b> Nuestra misión</p><h2>Por esto existimos.</h2></div>
+  <div class="v-top"><h2>Por esto existimos</h2></div>
   <div class="v-ref">
     <blockquote class="scripture">“Por tanto, id, y haced discípulos a todas las naciones… y he aquí yo estoy con vosotros todos los días, hasta el fin del mundo.”</blockquote>
     <cite class="ref">Mateo 28:18-20</cite>
@@ -312,8 +304,7 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 <section class="band familia">
   <div class="wrap">
     <div>
-      <p class="label"><b>04</b> Nuestra familia</p>
-      <h2 data-split>Aquí tienes familia.</h2>
+      <h2 data-split>Aquí tienes familia</h2>
       <p class="lead" style="margin-top:28px" data-reveal>Abuelos, padres, jóvenes y niños que oran juntos, se cuidan y crecen en la Palabra. Siempre hay espacio para uno más.</p>
       <p class="scripture" style="margin-top:24px" data-reveal>“¡Mirad cuán bueno y cuán delicioso es habitar los hermanos juntos en armonía!”</p>
       <span class="ref">Salmo 133:1</span>
@@ -330,8 +321,8 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 <section class="band" id="ministerios">
   <div class="wrap">
     <div class="mins-head">
-      <div><p class="label"><b>05</b> Ministerios</p><h2 data-split>Dios puede usarte.</h2></div>
-      <p class="lead">Cinco maneras de servir. Entra y conoce a los que ya lo hacen.</p>
+      <div><h2 data-split>Dios puede usarte</h2></div>
+      <p class="lead">Cinco ministerios donde servir. Entra y conoce a los que ya lo hacen.</p>
     </div>
     <div class="puertas" id="mins"></div>
   </div>
@@ -342,14 +333,14 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 <section class="band" style="background:var(--plaster)">
   <div class="wrap">
     <div class="steps-head">
-      <div><p class="label"><b>06</b> Empieza aquí</p><h2 data-split>Da el primer paso.</h2></div>
+      <div><h2 data-split>Da el primer paso</h2></div>
       <p class="lead" data-reveal>No tienes que resolverlo todo hoy. Empieza por uno.</p>
     </div>
     <div class="steps" data-reveal>
-      <a class="step" href="#reuniones"><span class="n">01</span><small>Ven un domingo</small><h3>Visítanos</h3><span class="go">Ver horarios <span class="arrow">↗</span></span></a>
-      <a class="step" href="fe.html"><span class="n">02</span><small>Lo que creemos</small><h3>Nuestra fe</h3><span class="go">Leer <span class="arrow">↗</span></span></a>
-      <a class="step" href="#ministerios"><span class="n">03</span><small>Sirve con nosotros</small><h3>Un ministerio</h3><span class="go">Explorar <span class="arrow">↗</span></span></a>
-      <a class="step" href="https://www.instagram.com/oasisdebendicionministerio/"><span class="n">04</span><small>Mantente cerca</small><h3>Síguenos</h3><span class="go">Instagram <span class="arrow">↗</span></span></a>
+      <a class="step" href="#reuniones"><small>Ven un domingo</small><h3>Visítanos</h3><span class="go">Ver horarios <span class="arrow">↗</span></span></a>
+      <a class="step" href="fe.html"><small>Lo que creemos</small><h3>Nuestra fe</h3><span class="go">Leer <span class="arrow">↗</span></span></a>
+      <a class="step" href="#ministerios"><small>Sirve con nosotros</small><h3>Un ministerio</h3><span class="go">Explorar <span class="arrow">↗</span></span></a>
+      <a class="step" href="https://www.instagram.com/oasisdebendicionministerio/"><small>Mantente cerca</small><h3>Síguenos</h3><span class="go">Instagram <span class="arrow">↗</span></span></a>
     </div>
   </div>
 </section>
@@ -358,11 +349,11 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 <!-- 9 · PIE -->
 <footer class="band">
   <div class="wrap">
-    <p class="giant">Vuelve a <em>casa.</em></p>
+    <p class="giant">Vuelve a <em>casa</em></p>
     <p class="fverse">“Y cuando aún estaba lejos, lo vio su padre, y fue movido a misericordia.” <span>Lucas 15:20</span></p>
     <div class="cols">
       <div><h3>Dónde</h3><p>Calle Principal 3B<br>Sabana Toro, San Cristóbal</p><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Principal+3B%2C+Sabana+Toro%2C+San+Crist%C3%B3bal%2C+Rep%C3%BAblica+Dominicana" target="_blank" rel="noopener">Cómo llegar ↗</a></div>
-      <div><h3>Cuándo</h3><dl><dt>Domingo</dt><dd>9:00 a. m. · Culto</dd><dt>Martes</dt><dd>7:30 p. m. · Culto</dd><dt>Jueves</dt><dd>7:30 p. m. · Escuela bíblica</dd></dl></div>
+      <div><h3>Cuándo</h3><dl><dt>Domingo</dt><dd>Culto, 9:00 a. m.</dd><dt>Martes</dt><dd>Culto, 7:30 p. m.</dd><dt>Jueves</dt><dd>Escuela bíblica, 7:30 p. m.</dd></dl></div>
       <div><h3>Escríbenos</h3><p>¿Tienes preguntas o necesitas oración?</p><a href="https://www.instagram.com/oasisdebendicionministerio/" target="_blank" rel="noopener">Instagram ↗</a></div>
     </div>
     <div class="copy"><p class="logos"><img src="img/w/logo.webp" alt="Ministerio Oasis de Bendición"><b aria-hidden="true">+</b><img src="img/iglesia-de-dios.png" alt="Iglesia de Dios"></p><span>© 2026 Iglesia Cristiana Evangélica Oasis de Bendición II</span></div>
@@ -371,45 +362,57 @@ addEventListener('load',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').m
 
 <script>
 {
-/* c: color · q: qué hacen · x: qué parte de la foto se ve con la puerta cerrada · la primera foto es la portada */
+/* c: color · x: qué parte de la foto se ve con la puerta cerrada · la primera foto es la portada */
 const MIN=[
-  {n:'Jóvenes',c:'jov',q:'Una generación despierta',lead:'Jóvenes que no esperan a ser mayores para servir a Dios.',v:'Ninguno tenga en poco tu juventud.',ref:'1 Timoteo 4:12',x:'32%',img:[['jov4','Una joven canta con los ojos cerrados y el brazo extendido'],['jov3','Un joven predica'],['jov2','Una joven canta en el culto'],['jov1','Jóvenes ministran en el altar']]},
-  {n:'Adorah',c:'ado',q:'Música y voces',lead:'Los músicos y las voces que nos guían a adorar en cada culto.',v:'Todo lo que respira alabe a JAH.',ref:'Salmo 150:6',x:'52%',img:[['ado2','Adoradoras durante la alabanza'],['ado4','Un adorador canta en el altar'],['ado3','Una adoradora dirige la alabanza'],['ado1','Una adoradora canta con los brazos abiertos']]},
-  {n:'Danza',c:'dan',q:'Panderos y banderas',lead:'Adoración en movimiento, con panderos, banderas y todo el corazón.',v:'Alaben su nombre con danza.',ref:'Salmo 149:3',x:'76%',y:'78%',img:[['dan2','Danzarinas con panderos'],['dan5','Danzarinas con banderas de fuego'],['dan1','El ministerio de danza ministra en el templo'],['dan4','Danza con una bandera de fuego'],['dan3','Danza durante la alabanza']]},
-  {n:'Evangelismo',c:'eva',q:'En la calle',lead:'Salimos a las calles a buscar a quien piensa que ya no hay esperanza.',v:'Id por todo el mundo y predicad el evangelio a toda criatura.',ref:'Marcos 16:15',x:'46%',img:[['eva2','Un predicador abraza a un hombre en la calle'],['eva1','Oración por un hombre en una campaña al aire libre'],['eva5','La gente ora con las manos alzadas'],['eva3','Oración por las personas en la campaña']]},
-  {n:'Niños',c:'nin',q:'Palabra, juego y servicio',lead:'Les mostramos el amor de Jesús con la Palabra y con las manos: también con cortes de pelo y peinados en la comunidad.',v:'Instruye al niño en su camino.',ref:'Proverbios 22:6',x:'46%',img:[['nin4','Un joven le corta el pelo a un niño en una jornada comunitaria'],['nin2','El ministerio de niños reunido en el patio'],['nin3','Una joven peina a una vecina durante la jornada'],['nin1','Niños juegan en el patio de la iglesia'],['nin5','Voluntarias organizan lazos, peines y productos para el pelo']]}
+  {n:'Jóvenes',c:'jov',lead:'Jóvenes que no esperan a ser mayores para servir a Dios.',v:'Ninguno tenga en poco tu juventud.',ref:'1 Timoteo 4:12',x:'32%',img:[['jov4','Una joven canta con los ojos cerrados y el brazo extendido'],['jov3','Un joven predica'],['jov2','Una joven canta en el culto'],['jov1','Jóvenes ministran en el altar']]},
+  {n:'Adorah',c:'ado',lead:'Los músicos y las voces que nos guían a adorar en cada culto.',v:'Todo lo que respira alabe a JAH.',ref:'Salmo 150:6',x:'53%',img:[['ado1','Una adoradora canta con los brazos abiertos'],['ado4','Un adorador canta en el altar'],['ado3','Una adoradora dirige la alabanza'],['ado2','Adoradoras durante la alabanza']]},
+  {n:'Danza',c:'dan',lead:'Adoración en movimiento, con panderos, banderas y todo el corazón.',v:'Alaben su nombre con danza.',ref:'Salmo 149:3',x:'52%',y:'85%',img:[['dan1','El ministerio de danza ministra en el templo'],['dan5','Danzarinas con banderas de fuego'],['dan2','Danzarinas con panderos'],['dan4','Danza con una bandera de fuego'],['dan3','Danza durante la alabanza']]},
+  {n:'Evangelismo',c:'eva',lead:'Salimos a las calles a buscar a quien piensa que ya no hay esperanza.',v:'Id por todo el mundo y predicad el evangelio a toda criatura.',ref:'Marcos 16:15',x:'46%',img:[['eva2','Un predicador abraza a un hombre en la calle'],['eva1','Oración por un hombre en una campaña al aire libre'],['eva5','La gente ora con las manos alzadas'],['eva3','Oración por las personas en la campaña']]},
+  {n:'Niños',c:'nin',lead:'Les mostramos el amor de Jesús con la Palabra y con las manos: también con cortes de pelo y peinados en la comunidad.',v:'Instruye al niño en su camino.',ref:'Proverbios 22:6',x:'55%',y:'80%',img:[['nin2','El ministerio de niños reunido en el patio'],['nin4','Un joven le corta el pelo a un niño en una jornada comunitaria'],['nin3','Una joven peina a una vecina durante la jornada'],['nin1','Niños juegan en el patio de la iglesia'],['nin5','Voluntarias organizan lazos, peines y productos para el pelo']]}
 ];
 const caja=document.getElementById('mins'),dlg=document.getElementById('minDlg'),quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
-caja.innerHTML=MIN.map((m,i)=>`<button type="button" class="puerta c-${m.c}${i?'':' on'}" style="--i:${i};--x:${m.x};--y:${m.y||'30%'}" data-i="${i}" aria-haspopup="dialog" aria-label="${m.n}: ver fotos"><img src="img/${m.img[0][0]}.jpg" alt="" loading="lazy" decoding="async"><span class="nm" aria-hidden="true">${m.n}</span><span class="ab"><span class="q">${m.q}</span><strong>${m.n}</strong><span class="t">${m.lead}</span><span class="v">Ver fotos <span aria-hidden="true">→</span></span></span></button>`).join('');
+caja.innerHTML=MIN.map((m,i)=>`<button type="button" class="puerta c-${m.c}${i?'':' on'}" style="--i:${i};--x:${m.x};--y:${m.y||'30%'}" data-i="${i}" aria-haspopup="dialog" aria-label="${m.n}: ver fotos"><img src="img/${m.img[0][0]}.jpg" alt="" loading="lazy" decoding="async"><span class="nm" aria-hidden="true">${m.n}</span><span class="ab"><strong>${m.n}</strong><span class="t">${m.lead}</span><span class="v">Ver fotos <span aria-hidden="true">→</span></span></span></button>`).join('');
 const puertas=[...caja.children],activa=p=>puertas.forEach(x=>x.classList.toggle('on',x===p));
 puertas.forEach(p=>{p.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')activa(p);});p.addEventListener('focus',()=>{if(p.matches(':focus-visible'))activa(p);});p.addEventListener('click',()=>{activa(p);abrir(+p.dataset.i);});});
 
-let reloj=0,actual=0,k=0;
+let reloj=0,actual=0,paso=()=>{};
 const parar=()=>{clearInterval(reloj);reloj=0;};
-function abrir(i){parar();actual=i;k=0;const m=MIN[i],s=MIN[(i+1)%MIN.length],n=String(i+1).padStart(2,'0');
+function abrir(i){parar();actual=i;const sig=(i+1)%MIN.length,m=MIN[i],s=MIN[sig],N=m.img.length;
   dlg.className='min c-'+m.c;
-  dlg.innerHTML=`<div class="m-txt${m.n.length>8?' largo':''}"><p class="q">${n} / 0${MIN.length} · ${m.q}</p>
-    <div><h2 id="minTitle">${m.n}.</h2><p class="lead">${m.lead}</p><blockquote>“${m.v}”<span>${m.ref}</span></blockquote></div>
-    <div class="m-pie"><button type="button" class="m-b" data-d="-1" aria-label="Foto anterior">←</button><button type="button" class="m-b" data-d="1" aria-label="Foto siguiente">→</button><p></p></div></div>
-  <div class="m-tira" tabindex="-1">${m.img.map(([a,t],j)=>`<figure data-k="${j}"><img src="img/${a}.jpg" alt="${t}" ${j>1?'loading="lazy" ':''}decoding="async"></figure>`).join('')}<button type="button" class="m-sig c-${s.c}"><span class="q">Siguiente ministerio</span><strong>${s.n} →</strong></button></div>
+  dlg.innerHTML=`<div class="m-txt${m.n.length>8?' largo':''}"><h2 id="minTitle">${m.n}</h2><div><p class="lead">${m.lead}</p><blockquote>“${m.v}”<span>${m.ref}</span></blockquote></div></div>
+  <div class="m-tira" tabindex="0" role="group" aria-label="Fotos de ${m.n}">${m.img.map(([a,t],j)=>`<figure><img src="img/${a}.jpg" alt="${t}" ${j>1?'loading="lazy" ':''}decoding="async" draggable="false"></figure>`).join('')}<button type="button" class="m-sig c-${s.c}"><img src="img/${s.img[0][0]}.jpg" alt="" loading="lazy" draggable="false"><span>Siguiente<strong>${s.n}</strong></span></button></div>
   <div class="m-seg" aria-hidden="true">${m.img.map(()=>'<i></i>').join('')}</div>
-  <button type="button" class="m-b m-x" aria-label="Cerrar">✕</button>`;
-  const tira=dlg.querySelector('.m-tira'),items=[...tira.children],pie=dlg.querySelector('.m-pie p'),seg=[...dlg.querySelectorAll('.m-seg i')],N=m.img.length;
-  const pinta=j=>{k=j;items.forEach((e,q)=>e.classList.toggle('on',q===j));seg.forEach((e,q)=>e.classList.toggle('on',q<=j));pie.textContent=j<N?`${j+1} de ${N}. ${m.img[j][1]}.`:'Sigue con '+s.n+'.';};
-  const ir=j=>{j=Math.max(0,Math.min(N,j));tira.scrollTo({left:items[j].offsetLeft,behavior:quieto?'auto':'smooth'});};
-  let af=0;tira.addEventListener('scroll',()=>{if(af)return;af=requestAnimationFrame(()=>{af=0;const x=tira.scrollLeft;let b=0;items.forEach((e,q)=>{if(Math.abs(e.offsetLeft-x)<Math.abs(items[b].offsetLeft-x))b=q;});if(b!==k)pinta(b);});},{passive:true});
-  dlg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{parar();k===N&&b.dataset.d==='1'?abrir((i+1)%MIN.length):ir(k+ +b.dataset.d);});
-  /* tocar una foto: la del lado pasa al frente; la del frente avanza */
-  items.forEach((e,q)=>e.onclick=()=>{parar();q===N?abrir((i+1)%MIN.length):ir(q===k?k+1:q);});
-  tira.addEventListener('pointerdown',parar);
-  let gira=0;tira.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;e.preventDefault();parar();if(e.timeStamp-gira<450||Math.abs(e.deltaY)<8)return;gira=e.timeStamp;ir(k+(e.deltaY>0?1:-1));},{passive:false});
+  <button type="button" class="m-x">Cerrar</button>`;
+  const tira=dlg.querySelector('.m-tira'),items=[...tira.children],seg=[...dlg.querySelectorAll('.m-seg i')];
+  const fin=()=>tira.scrollLeft>=tira.scrollWidth-tira.clientWidth-3;
+  const ir=e=>e&&tira.scrollTo({left:e.offsetLeft,behavior:quieto?'auto':'smooth'});
+  const prox=()=>items.find(e=>e.offsetLeft>tira.scrollLeft+6),ant=()=>items.filter(e=>e.offsetLeft<tira.scrollLeft-6).pop();
+  const cerca=()=>items.reduce((b,e)=>Math.abs(e.offsetLeft-tira.scrollLeft)<Math.abs(b.offsetLeft-tira.scrollLeft)?e:b);
+  paso=d=>{parar();d<0?ir(ant()):fin()?abrir(sig):ir(prox());};
+  const pinta=()=>{const j=items.indexOf(cerca());seg.forEach((e,q)=>e.classList.toggle('on',q<=j));};
+  tira.addEventListener('scroll',pinta,{passive:true});
+  const izq=e=>{const r=tira.getBoundingClientRect();return e.clientX<r.left+r.width*.4;};
+  /* tocar a la derecha avanza, a la izquierda regresa; con el mouse también se arrastra */
+  let x0=null,s0=0,movido=false;
+  tira.addEventListener('pointerdown',e=>{parar();movido=false;if(e.pointerType==='mouse'&&e.button===0){x0=e.clientX;s0=tira.scrollLeft;}});
+  tira.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;tira.classList.toggle('izq',izq(e));if(x0===null)return;const d=e.clientX-x0;if(!movido&&Math.abs(d)>6){movido=true;tira.setPointerCapture(e.pointerId);tira.classList.add('arr');}if(movido)tira.scrollLeft=s0-d;});
+  const suelta=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(!movido)return;ir(d<-40?prox()||cerca():d>40?ant()||cerca():cerca());setTimeout(()=>tira.classList.remove('arr'),420);};
+  tira.addEventListener('pointerup',suelta);tira.addEventListener('pointercancel',suelta);
+  tira.addEventListener('click',e=>{if(movido){movido=false;return;}if(e.target.closest('.m-sig')){abrir(sig);return;}paso(izq(e)?-1:1);});
+  let gira=0;tira.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;e.preventDefault();parar();if(e.timeStamp-gira<450||Math.abs(e.deltaY)<8)return;gira=e.timeStamp;ir(e.deltaY>0?prox():ant());},{passive:false});
   dlg.querySelector('.m-x').onclick=()=>dlg.close();
-  if(!dlg.open){dlg.showModal();document.documentElement.style.overflow='hidden';}
-  tira.scrollLeft=0;pinta(0);dlg.querySelector('[data-d="1"]').focus({preventScroll:true});
+  if(!dlg.open){dlg.showModal();document.documentElement.style.overflow='hidden';if(!(history.state&&history.state.min))history.pushState({min:1},'');}
+  tira.scrollLeft=0;pinta();tira.focus({preventScroll:true});
   /* las fotos pasan solas hasta la última; cualquier gesto las detiene */
-  if(!quieto)reloj=setInterval(()=>{k<N-1?ir(k+1):parar();},4500);}
-dlg.addEventListener('close',()=>{parar();document.documentElement.style.overflow='';puertas[actual].focus({preventScroll:true});});
-dlg.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();dlg.querySelector(`[data-d="${d}"]`).click();}});
+  if(!quieto)reloj=setInterval(()=>{const p=prox();!p||fin()||items.indexOf(p)>=N?parar():ir(p);},4500);}
+/* el botón o gesto de "atrás" cierra el ministerio y deja la página donde estaba */
+if(history.state&&history.state.min)history.replaceState(null,'');
+addEventListener('popstate',()=>{if(dlg.open)dlg.close();});
+dlg.addEventListener('close',()=>{parar();document.documentElement.style.overflow='';puertas[actual].focus({preventScroll:true});if(history.state&&history.state.min)history.back();});
+dlg.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();paso(d);}else if(e.key==='Backspace'){e.preventDefault();dlg.close();}});
+/* deslizar hacia abajo también lo cierra */
+let ty=0,tx=0;dlg.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+dlg.addEventListener('touchend',e=>{const t=e.changedTouches[0],dy=t.clientY-ty,q=dlg.querySelector('.m-txt');if(dy>90&&dy>2*Math.abs(t.clientX-tx)&&q.scrollTop<=0)dlg.close();},{passive:true});
 }
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
