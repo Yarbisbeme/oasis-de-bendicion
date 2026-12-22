@@ -42,7 +42,7 @@ export function Reserva({ activo, foto, frase, puestas, fecha, hayVersion, fotos
 
   return (
     <>
-      <Cabeza titulo="Reserva" meta="Si pasan 7 días sin publicar, la web cambia sola una foto de la portada y la frase con lo aprobado aquí. Nunca toca los horarios, los ministerios ni Nuestra fe." />
+      <Cabeza titulo="Reserva" meta="Si pasan 7 días sin publicar, la web cambia sola una foto de la portada y una de las frases con lo aprobado aquí. Nunca toca los horarios, los ministerios ni Nuestra fe." />
       <p className="error" role="alert">{error}</p>
 
       <section className="turno">
@@ -77,7 +77,7 @@ export function Reserva({ activo, foto, frase, puestas, fecha, hayVersion, fotos
 
       <section className="bloque" aria-labelledby="r-frases">
         <h2 id="r-frases">Frases y versículos</h2>
-        <p className="nota">Salen debajo de la portada, con el título "Una palabra para ti".</p>
+        <p className="nota">La que toque se suma a las frases de Contenido, que salen al azar debajo de la portada.</p>
         {agotada(frases) && <p className="aviso">Ya se usaron todas las frases. Se repetirán desde la más antigua, así que conviene agregar nuevas.</p>}
         <form className="nueva-frase" onSubmit={agregarFrase}>
           <div className="campo"><label htmlFor={idTexto}>Frase o versículo</label><textarea id={idTexto} rows={2} required maxLength={180} value={texto} onChange={(e) => setTexto(e.target.value)} /></div>

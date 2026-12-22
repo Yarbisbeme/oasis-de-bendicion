@@ -1,11 +1,12 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { esquemaContenido, esquemaFoto, esquemaFrase } from '@/contenido/esquema';
+import { frasesDe } from '@/contenido/frases';
 import { esVideo, type Contenido, type Foto, type Frase } from '@/contenido/tipos';
 import { conPermiso } from './sesion';
 import { clienteSesion } from './supabase';
 
-/* Cuando pasan 7 días sin publicar, la web cambia sola una foto de la portada y la frase con lo que hay aprobado en la reserva. */
+/* Cuando pasan 7 días sin publicar, la web cambia sola una foto de la portada y una de las frases con lo que hay aprobado en la reserva. */
 
 type Comun = { id: number; aprobado: boolean; usado: string | null; autor: string };
 export type PiezaFoto = Comun & { tipo: 'foto'; datos: Foto };
@@ -17,8 +18,8 @@ const DIAS = 7, DIA = 86400000;
 const LUGARES = [[0, 1], [1, 2], [0, 0], [1, 1], [0, 2], [1, 0]];
 const enSantoDomingo = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santo_Domingo' });
 
-const iguales = (a: Frase | undefined, b: Frase) => a?.texto === b.texto && a.ref === b.ref;
-export const enLaWeb = (c: Contenido, p: Pieza) => (p.tipo === 'foto' ? c.muro.flat().some((m) => !esVideo(m) && m.src === p.datos.src) : iguales(c.frase, p.datos));
+const iguales = (a: Frase, b: Frase) => a.texto === b.texto && a.ref === b.ref;
+export const enLaWeb = (c: Contenido, p: Pieza) => (p.tipo === 'foto' ? c.muro.flat().some((m) => !esVideo(m) && m.src === p.datos.src) : frasesDe(c).some((f) => iguales(f, p.datos)));
 
 /** Lo siguiente en cambiar: primero lo que no se ha usado y después lo que se usó hace más tiempo. Nunca lo que ya está puesto. */
 function elegir(contenido: Contenido, piezas: Pieza[], turno: number) {

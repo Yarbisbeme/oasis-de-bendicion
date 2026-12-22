@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import type { Contenido } from './tipos';
+import { seLee, type Color } from './colores';
+import { MAX_FRASES } from './frases';
+import { MAX_MINISTERIOS, MIN_MINISTERIOS, type Contenido } from './tipos';
 
 /* Reglas del contenido. Se comprueban al guardar y también al leer: nada que no las cumpla llega a la web. */
 
@@ -42,6 +44,7 @@ const reunion = z.strictObject({
 export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
   muro: z.array(z.array(medio).length(3)).length(3)
     .refine((m) => m.flat().filter((x) => 'video' in x).length <= 1, 'La portada lleva un solo video, para que cargue rápido.'),
+  frases: z.array(esquemaFrase.extend({ destaca: texto(180, 'la parte en azul').optional() })).min(1, 'Tiene que quedar al menos una frase.').max(MAX_FRASES, `Caben ${MAX_FRASES} frases como máximo.`).optional(),
   frase: esquemaFrase.optional(),
   paneles: z.array(z.strictObject({
     titulo: texto(40, 'el título'), texto: texto(180, 'el texto'), ref: texto(40, 'la cita'), foto,
@@ -50,14 +53,16 @@ export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
     .refine((r) => new Set(r.map((x) => x.diaSemana)).size === r.length, 'Hay dos reuniones el mismo día.'),
   ministerios: z.array(z.strictObject({
     nombre: texto(20, 'el nombre'),
-    color: z.enum(['jov', 'ado', 'dan', 'eva', 'nin']),
+    color: z.string().regex(/^(jov|ado|dan|eva|nin|#[0-9a-f]{6})$/, 'Ese color no es válido.').transform((c) => c as Color)
+      .refine(seLee, 'Sobre ese color el texto no se lee bien. Elige otro.'),
     lado: z.enum(['izq', 'der', 'aba', 'arr']),
     descripcion: texto(160, 'la descripción'),
     resumen: texto(110, 'el resumen').optional(),
     cita: z.strictObject({ texto: texto(120, 'el versículo'), ref: texto(40, 'la cita') }),
     encuadre: z.strictObject({ x: porcentaje, y: porcentaje }),
     medios: z.tuple([foto], medio).refine((m) => m.length <= 5, 'Cada ministerio lleva cinco como máximo.'),
-  })).length(5),
+  })).min(MIN_MINISTERIOS, `Tienen que quedar al menos ${MIN_MINISTERIOS} ministerios.`).max(MAX_MINISTERIOS, `Caben ${MAX_MINISTERIOS} ministerios como máximo.`)
+    .refine((m) => new Set(m.map((x) => x.nombre.toLowerCase())).size === m.length, 'Hay dos ministerios con el mismo nombre.'),
   familia: z.strictObject({ grande: foto, pequena: foto }),
   fe: z.strictObject({ foto, valores: lista, credo: lista, principios: lista }),
 });
@@ -65,6 +70,6 @@ export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
 /** El primer problema, en palabras que entienda quien edita. */
 export function primerError(error: z.ZodError): string {
   const { path, message } = error.issues[0];
-  const zona: Record<string, string> = { muro: 'Portada', frase: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
+  const zona: Record<string, string> = { muro: 'Portada', frase: 'Frase', frases: 'Frase', paneles: 'Invitaciones', reuniones: 'Reuniones', ministerios: 'Ministerios', familia: 'Familia', fe: 'Nuestra fe' };
   return `${zona[String(path[0])] ?? 'Contenido'}: ${message}`;
 }

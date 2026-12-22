@@ -1,3 +1,5 @@
+import type { Color } from './colores';
+
 /* La forma del contenido que el panel podrá cambiar. Los componentes solo conocen estos tipos. */
 
 export type Foto = {
@@ -18,6 +20,9 @@ export type Cita = { texto: string; ref: string };
 /** Un versículo, o una frase sin cita. */
 export type Frase = { texto: string; ref?: string };
 
+/** Las del texto grande de la portada. "destaca" es la parte que va en azul. */
+export type FraseWeb = Frase & { destaca?: string };
+
 export type Reunion = {
   dia: string;
   /** 0 = domingo. */
@@ -31,8 +36,7 @@ export type Reunion = {
 
 export type Ministerio = {
   nombre: string;
-  /** Color: clase c-* de inicio.css. */
-  color: 'jov' | 'ado' | 'dan' | 'eva' | 'nin';
+  color: Color;
   /** Dónde va el texto en el visor. */
   lado: 'izq' | 'der' | 'aba' | 'arr';
   descripcion: string;
@@ -44,12 +48,17 @@ export type Ministerio = {
   medios: [Foto, ...Medio[]];
 };
 
+/** Con menos se ve vacío; con más, las tarjetas cerradas no caben. */
+export const MIN_MINISTERIOS = 3, MAX_MINISTERIOS = 8;
+
 export type Panel = { titulo: string; texto: string; ref: string; foto: Foto };
 
 export type Contenido = {
   /** Tres columnas; en celular se ven las dos primeras. */
   muro: Medio[][];
-  /** Una palabra para ti, debajo de la portada. Sin ella, ese espacio no aparece. */
+  /** Al entrar sale una al azar. Sin este campo se usa la de siempre (frases.ts). */
+  frases?: FraseWeb[];
+  /** La que pone la reserva: se suma a las demás. */
   frase?: Frase;
   paneles: Panel[];
   reuniones: Reunion[];

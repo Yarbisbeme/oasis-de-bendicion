@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { Efectos } from '@/components/Efectos';
 import { FotoWeb } from '@/components/FotoWeb';
 import { Menu } from '@/components/Menu';
+import { Frases } from '@/components/Frases';
+import { frasesDe } from '@/contenido/frases';
 import { Ministerios } from '@/components/Ministerios';
 import { Palabras, Titulo } from '@/components/Palabras';
 import { Pie } from '@/components/Pie';
@@ -69,7 +71,7 @@ const MARQUESINA = ['Esperanza', 'Perdón', 'Familia', 'Palabra', 'Adoración', 
 const flecha = <span className="arrow">↗</span>;
 
 export default async function Inicio() {
-  const { muro, frase, paneles, reuniones, ministerios, familia } = await leerContenido();
+  const contenido = await leerContenido(), { muro, paneles, reuniones, ministerios, familia } = contenido;
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosBuscadores(reuniones)).replace(/</g, '\\u003c') }} />
@@ -90,25 +92,9 @@ export default async function Inicio() {
           <div aria-hidden="true">{[...MARQUESINA, ...MARQUESINA].map((p, i) => <span key={i}>{p}</span>)}</div>
         </div>
 
-        {frase && (
-          <section className="palabra">
-            <div className="wrap">
-              <h2>Una palabra para ti</h2>
-              <figure data-reveal="">
-                <blockquote className="scripture">{frase.ref ? `“${frase.texto.replace(/^["“]|["”]$/g, '')}”` : frase.texto}</blockquote>
-                {frase.ref && <figcaption className="ref">{frase.ref}</figcaption>}
-              </figure>
-            </div>
-          </section>
-        )}
-
         <section className="band statement" id="nosotros">
           <div className="wrap">
-            <p data-light="">
-              <Palabras efecto="luz" texto="No tienes que arreglar tu vida para venir. " />
-              <em><Palabras efecto="luz" texto="Ven, y deja que Dios la restaure." /></em>
-              <Palabras efecto="luz" texto=" Todos aquí llegamos con una historia, y Jesús nos encontró en medio de ella." />
-            </p>
+            <Frases frases={frasesDe(contenido)} />
             <span className="rule" aria-hidden="true" />
           </div>
         </section>
