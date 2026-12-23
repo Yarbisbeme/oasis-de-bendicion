@@ -7,9 +7,11 @@ import { EN_CELULAR, useAlLado } from './AlLado';
 import { Suave } from './Suave';
 import type { Aviso } from './Vista';
 
-/** Las pantallas en que se enseña: un celular y una computadora corriente. */
-const PANTALLAS = [{ id: 'celular', nombre: 'Celular', ancho: 390, alto: 844 }, { id: 'computadora', nombre: 'Computadora', ancho: 1440, alto: 900 }] as const;
-const CLAVE = 'vista-al-lado';
+/** Las pantallas en que se enseña: un celular, una tableta y una computadora corriente. */
+const PANTALLAS = [{ id: 'celular', nombre: 'Celular', en: 'un celular', ancho: 390, alto: 844 }, { id: 'tableta', nombre: 'Tableta', en: 'una tableta', ancho: 820, alto: 1180 }, { id: 'computadora', nombre: 'Computadora', en: 'una computadora', ancho: 1440, alto: 900 }] as const;
+type Pantalla = (typeof PANTALLAS)[number]['id'];
+const CLAVE = 'vista-al-lado', CLAVE_PANTALLA = 'vista-pantalla';
+const ultimaPantalla = (): Pantalla => { try { return PANTALLAS.find((p) => p.id === localStorage.getItem(CLAVE_PANTALLA))?.id ?? 'celular'; } catch { return 'celular'; } };
 
 /** El botón que la abre y la cierra. Se recuerda en este navegador. */
 export function AbrirVista() {
@@ -29,7 +31,10 @@ export function VistaPrevia({ c, zona }: { c: Contenido; zona: Zona }) {
 }
 
 function Panel({ c, zona, cerrar }: { c: Contenido; zona: Zona; cerrar: () => void }) {
-  const [medida, setMedida] = useState({ ancho: 0, alto: 0 }), [pantalla, setPantalla] = useState<(typeof PANTALLAS)[number]['id']>('celular');
+  const [medida, setMedida] = useState({ ancho: 0, alto: 0 }), [pantalla, setPantalla] = useState(ultimaPantalla);
+  // cada pantalla es la web entera: se carga al elegirla y ya se queda
+  const [cargadas, setCargadas] = useState<Pantalla[]>([pantalla]);
+  const elegir = (id: Pantalla) => { setPantalla(id); setCargadas((v) => (v.includes(id) ? v : [...v, id])); try { localStorage.setItem(CLAVE_PANTALLA, id); } catch { /* no se recuerda */ } };
   const caja = useRef<HTMLDivElement>(null), marcos = useRef<(HTMLIFrameElement | null)[]>([]), ultimo = useRef({ c, zona }), alCerrar = useRef(cerrar);
   ultimo.current = { c, zona }; alCerrar.current = cerrar;
   const pagina = zona === 'fe' ? '/panel/vista/fe' : '/panel/vista';
@@ -77,15 +82,16 @@ function Panel({ c, zona, cerrar }: { c: Contenido; zona: Zona; cerrar: () => vo
         <button type="button" onClick={cerrar}>Cerrar</button>
       </header>
       <div className="pestanas" role="group" aria-label="Pantalla">
-        {PANTALLAS.map((p) => <button key={p.id} type="button" aria-pressed={pantalla === p.id} onClick={() => setPantalla(p.id)}>{p.nombre}</button>)}
+        {PANTALLAS.map((p) => <button key={p.id} type="button" aria-pressed={pantalla === p.id} onClick={() => elegir(p.id)}>{p.nombre}</button>)}
       </div>
       <div ref={caja} className="previa-pantallas">
         {!enWeb && <p className="nota">Esta parte se ve en Google y en WhatsApp, no en la web.</p>}
         {enWeb && medida.ancho > 0 && PANTALLAS.map((p, i) => {
+          if (!cargadas.includes(p.id)) return null;
           const k = Math.min(medida.ancho / p.ancho, medida.alto / p.alto);
           return (
             <div key={`${p.id}${pagina}`} className={pantalla === p.id ? 'previa-marco' : 'previa-marco otra'} inert={pantalla !== p.id} style={{ width: p.ancho * k, height: p.alto * k }}>
-              <iframe ref={(e) => { marcos.current[i] = e; }} id={`previa-${p.id}`} title={`Así se ve en ${p.id === 'celular' ? 'un celular' : 'una computadora'}`} src={`${pagina}?marco`} tabIndex={-1} style={{ width: p.ancho, height: p.alto, transform: `scale(${k})` }} />
+              <iframe ref={(e) => { marcos.current[i] = e; }} id={`previa-${p.id}`} title={`Así se ve en ${p.en}`} src={`${pagina}?marco`} tabIndex={-1} style={{ width: p.ancho, height: p.alto, transform: `scale(${k})` }} />
             </div>
           );
         })}
