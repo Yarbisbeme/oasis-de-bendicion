@@ -17,7 +17,7 @@ export type Estilo = 'portada' | 'titulo' | 'subtitulo' | 'luz' | 'lead' | 'vers
 type Resalta = { texto?: string; color: 'oro' | 'azul'; cambiar: (parte: string | undefined, todo: string) => void };
 /** Qué ayuda da la IA según la letra. Lo que no está aquí (citas, etiquetas, nombres, dirección, enlaces) son datos: la IA no los toca. */
 const CLASE: Partial<Record<Estilo, Clase>> = {
-  portada: 'titulo', titulo: 'titulo', subtitulo: 'titulo', luz: 'titulo', gigante: 'titulo', lead: 'texto', texto: 'texto', verso: 'verso', 'g-titulo': 'google', 'g-texto': 'google',
+  portada: 'titulo', titulo: 'titulo', subtitulo: 'titulo', luz: 'frase', gigante: 'titulo', lead: 'texto', texto: 'texto', verso: 'verso', 'g-titulo': 'google', 'g-texto': 'google',
 };
 type Props = {
   /** Solo si no es la de su letra. null: sin IA. */
@@ -88,13 +88,14 @@ export function Vivo({ como, nombre, valor, max, ayuda, ejemplo, corto, comillas
         onFocus={acomodar} onBlur={() => { setElegido(''); alSalir?.(); }}
         onKeyDown={(e) => { tecla?.(e); if (e.key === 'Enter') e.preventDefault(); if (e.key === 'Escape') e.currentTarget.blur(); }} />
       <span className="pista" ref={pista}>
-        <span id={id}><b>{nombre}</b>{ayuda && ` ${ayuda}`}{resalta && !elegido && !resalta.texto && ` Selecciona unas palabras para ponerlas en ${color}.`}{quedan <= Math.max(5, max * 0.2) && ` Quedan ${quedan} letras.`}</span>
+        <span id={id}><b>{nombre}</b>{ayuda && ` ${ayuda}`}{resalta && !elegido && valor && ` Selecciona ${corte < 0 ? 'unas' : 'otras'} palabras para ponerlas en ${color}.`}{quedan <= Math.max(5, max * 0.2) && ` Quedan ${quedan} letras.`}</span>
         {resalta && (elegido || corte >= 0) && (
           <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => resalta.cambiar(elegido && elegido !== resalta.texto ? elegido : undefined, valor)}>
             {elegido && elegido !== resalta.texto ? `Poner en ${color}` : `Quitar el ${color}`}
           </button>
         )}
-        {ia && <Retoque campo={campo} clase={comillas ? 'verso' : ia} nombre={nombre} max={max} valor={valor} foto={foto} />}
+        {ia && <Retoque campo={campo} clase={comillas ? 'verso' : ia} nombre={nombre} max={max} valor={valor} foto={foto}
+          color={resalta && { nombre: color, tiene: resalta.texto, cambiar: (parte) => resalta.cambiar(parte, valor) }} />}
       </span>
     </span>
   );

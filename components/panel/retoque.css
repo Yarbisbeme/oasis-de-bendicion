@@ -6,6 +6,7 @@
 .r-menu{display:grid;min-width:230px;padding:4px}
 :is(.r-barra,.r-menu)>button{min-height:40px;padding:0 14px;border:0;border-radius:5px;background:none;color:inherit;font-size:15px;font-weight:500;text-align:left;white-space:nowrap}
 :is(.r-barra,.r-menu)>button:hover{background:var(--plaster)}
+.r-menu>p{padding:9px 14px 7px;color:var(--soft);font-size:14px}
 .r-pedir,.r-versiones{width:380px;padding:16px}
 .r-pedir form,.r-versiones{display:grid;gap:12px}
 .r-pedir label,.r-versiones>b{font-weight:600}

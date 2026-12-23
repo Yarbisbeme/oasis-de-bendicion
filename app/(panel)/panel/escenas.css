@@ -10,7 +10,8 @@
 .espejo.sin{opacity:.6}
 .espejo em{font-style:normal}
 .espejo .oro{color:var(--gold)}
-.espejo .azul{color:var(--blue)}
+/* el mismo degradado de la web (inicio.css), renglón por renglón */
+.espejo .azul{background:linear-gradient(180deg,#0587b7 15%,var(--blue) 85%);-webkit-background-clip:text;background-clip:text;-webkit-box-decoration-break:clone;box-decoration-break:clone;color:transparent}
 .panel-app .vivo textarea{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0 0 .14em;border:0;border-radius:0;background:none;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--caret,var(--blue));resize:none;overflow:hidden;outline:0;cursor:text}
 .vivo textarea::selection{background:rgba(6,155,210,.35)}
 /* al escribir, el globito de ayuda también queda a la vista */
@@ -25,7 +26,8 @@
 .vivo.comillas::before{content:"“";position:absolute;left:0;top:0;text-indent:0}
 .vivo.comillas>:is(.espejo,textarea){text-indent:var(--comilla)}
 .pista{display:none;position:absolute;z-index:10;top:calc(100% + 12px);left:0;width:max-content;max-width:min(340px,calc(100vw - 32px));padding:9px 13px;border-radius:var(--r);background:var(--paper);color:var(--soft);box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.28);font:400 14px/1.4 var(--title);letter-spacing:0;text-align:left;white-space:normal}
-.vivo:focus-within .pista{display:grid;gap:8px;justify-items:start}
+.vivo:focus-within .pista{display:flex;flex-wrap:wrap;gap:8px}
+.pista>span{flex:0 0 100%}
 .pista b{font-weight:600;color:var(--ink)}
 .pista button{min-height:40px;padding:0 14px;border:0;border-radius:var(--r);background:var(--ink);color:#fff;font-size:14px;font-weight:500}
 

@@ -5,7 +5,7 @@ import { MAX_TEXTO } from './instagram';
 /* Lo que la IA puede hacer con un texto del panel sin salir de él: el menú que sale al seleccionar, con clic derecho o con «Usar IA».
    Cada campo dice de qué clase es, y la clase dice qué se le ofrece. Los que no tienen clase (dirección, nombres, enlaces) no tienen IA. */
 
-export type Clase = 'titulo' | 'texto' | 'instagram' | 'google' | 'verso';
+export type Clase = 'titulo' | 'frase' | 'texto' | 'instagram' | 'google' | 'verso';
 
 type Opcion = {
   nombre: string;
@@ -36,6 +36,8 @@ export const opcion = (r: Retoque): Opcion => RETOQUES[r];
 /** Lo que se ofrece en cada clase. Los tres primeros salen en la barra al seleccionar. */
 const OFRECE: Record<Clase, Retoque[]> = {
   titulo: ['reescribir', 'corto', 'ideas', 'calido', 'corregir', 'otra'],
+  // en su sitio puede ir una frase propia o un versículo
+  frase: ['reescribir', 'corto', 'ideas', 'calido', 'corregir', 'citas', 'otra'],
   texto: ['reescribir', 'corto', 'ideas', 'calido', 'largo', 'corregir', 'otra'],
   instagram: ['reescribir', 'corto', 'ideas', 'gancho', 'cierre', 'etiquetas', 'calido', 'largo', 'corregir', 'otra'],
   google: ['claro', 'corto', 'ideas', 'corregir', 'otra'],
