@@ -1,20 +1,12 @@
 'use server';
 
-import { esquemaPedido, esquemaPerfil, perfilDe, type Perfil, type Tarjeta, type TipoPedido } from '@/contenido/asistente';
-import { preguntar, type Respuesta } from '@/servidor/asistente';
+import { esquemaPerfil, perfilDe, type Perfil } from '@/contenido/asistente';
 import { conPermiso } from '@/servidor/sesion';
 import { clienteSesion } from '@/servidor/supabase';
 
 /* Como las demás acciones del panel: cada una comprueba quién llama y qué manda. */
 
 const SIN_SESION = 'Tu sesión terminó o no tienes permiso. Entra otra vez.';
-
-export async function pedirAlAsistente(tipo: TipoPedido, texto: string, tarjeta?: Tarjeta): Promise<Respuesta> {
-  if (!(await conPermiso('editor'))) return { ok: false, error: SIN_SESION };
-  const leido = esquemaPedido.safeParse({ tipo, texto, tarjeta });
-  if (!leido.success) return { ok: false, error: leido.error.issues[0].message };
-  return preguntar(leido.data.tipo, leido.data.texto, leido.data.tarjeta);
-}
 
 /** Si otra persona guardó antes, devuelve lo suyo para juntarlo: nadie pierde lo que escribió. */
 type Guardado = { ok: true; revision: number } | { ok: false; error: string; otro?: { perfil: Perfil; revision: number } };

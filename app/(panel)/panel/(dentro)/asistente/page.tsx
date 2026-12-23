@@ -3,9 +3,6 @@ import { Cabeza, Vacio } from '@/components/panel/Cabeza';
 import { conClave, leerAsistente } from '@/servidor/asistente';
 import { exigirEquipo } from '@/servidor/sesion';
 
-/** Alcanza para probar los tres modelos si los primeros no responden. El reparto está en servidor/asistente.ts. */
-export const maxDuration = 120;
-
 export default async function PaginaAsistente() {
   await exigirEquipo();
   const datos = await leerAsistente();
