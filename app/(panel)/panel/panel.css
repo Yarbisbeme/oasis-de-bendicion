@@ -539,10 +539,15 @@ html.sin-scroll{overflow:hidden}
 .dialogo p.error{color:var(--mal)}
 .ig-cuando{display:grid;grid-template-columns:1.1fr 1fr;gap:8px}
 .ig-cuando .campo input{padding-inline:10px}
+.ig-fb{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.ig-fb input{flex:none;width:20px;height:20px;accent-color:var(--ink)}
 .ig-hechas{align-items:start;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:18px 10px}
 .ig-hechas li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px}
 .ig-hechas img{grid-column:1/-1;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:4px}
 .ig-hechas a{display:inline-flex;align-items:center;gap:4px;min-height:36px;font-size:14px;font-weight:500}
+/* con los dos enlaces, cada cosa va en su renglón */
+.ig-hechas li:has(a+a)>*{grid-column:1/-1}
+.ig-hechas li:has(a+a) a{justify-self:start}
 .ig-esq{width:100%;aspect-ratio:4/6}
 @media(min-width:900px){
   .ig{grid-template-columns:400px minmax(0,1fr);gap:64px}

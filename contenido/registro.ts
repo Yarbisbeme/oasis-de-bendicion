@@ -105,7 +105,7 @@ export function contar(f: Fila, c?: Pick<Contenido, 'nombres'>): Contado | null 
     return z ? { donde: nombreZona(c, z), que: que!, cambios: diferencias(a ?? DE_SIEMPRE[f.campo], d ?? DE_SIEMPRE[f.campo]) } : null;
   }
   if (f.area === 'instagram') {
-    const que = { nueva: 'Preparó una publicación', cambio: 'Cambió una publicación', quitada: 'Quitó una publicación', enviada: 'Publicó en la cuenta', programada: 'Programó una publicación', sin_hora: 'Le quitó la hora a una publicación' }[f.campo];
+    const que = { nueva: 'Preparó una publicación', cambio: 'Cambió una publicación', quitada: 'Quitó una publicación', enviada: 'Publicó en la cuenta', programada: 'Programó una publicación', sin_hora: 'Le quitó la hora a una publicación', en_facebook: 'Publicó en Facebook', sin_facebook: 'Dejó una publicación solo en Instagram' }[f.campo];
     if (!que) return null;
     const cambios = f.campo === 'cambio' ? [...diferencias(texto(da.texto), texto(dd.texto), 'Texto'), ...(dd.medios ? [{ que: 'Fotos, video o diseño' }] : [])]
       : [{ que: 'Texto', ...(f.campo === 'quitada' ? { antes: texto(da.texto) || 'Sin texto' } : { despues: texto(dd.texto) || 'Sin texto' }) }];
