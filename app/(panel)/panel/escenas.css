@@ -149,7 +149,8 @@
 .rumbo .papel{box-shadow:inset 0 0 0 1px var(--line)}
 .menu-web.escena{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:16px 26px;padding-block:16px}
 .menu-web>*{width:auto!important}
-.menu-web img{height:46px;width:auto;filter:brightness(0) invert(1)}
+.menu-web img{height:46px;width:auto}
+.menu-web .tenido{filter:brightness(0) invert(1)}
 .menu-web .pildora{margin-left:auto;min-height:44px}
 .pie .v-gigante>*{white-space:nowrap!important}.pie .v-lead{--t-lead:calc(23*var(--u));max-width:44ch}
 .pie-tres{display:grid;gap:24px;padding-top:24px;border-top:1px solid rgba(255,255,255,.18)}
@@ -229,7 +230,10 @@
 
 .pie-redes{display:flex;flex-wrap:wrap;gap:12px 24px}
 .derechos{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px}
+.derechos .logos{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0}
+.derechos .logos b{font-weight:400;font-size:22px;color:#8b8983}
 .derechos img{height:60px;width:auto;max-width:200px;object-fit:contain}
+.derechos .miob{height:42px}
 .derechos>.vivo{flex:1 1 220px;width:auto}
 .menu-web img{max-width:180px;object-fit:contain}
 

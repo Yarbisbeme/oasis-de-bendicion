@@ -1,3 +1,4 @@
+import { LOGO } from '@/contenido/logo';
 import type { ReactNode } from 'react';
 
 /** Entrar, Mi clave y errores: la barra de la web, el formulario en primer plano y un versículo al final, como cierra cada bloque de la web. */
@@ -5,7 +6,7 @@ export function Puerta({ titulo, intro, salida, children }: { titulo: ReactNode;
   return (
     <div className="umbral">
       <header className="umbral-barra">
-        <a href="/" className="umbral-logo"><img src="/img/w/logo-m.webp" width={190} height={180} alt="Oasis de Bendición, volver a la web" /></a>
+        <a href="/" className="umbral-logo"><img src={LOGO.src} width={LOGO.ancho} height={LOGO.alto} alt="Oasis de Bendición, volver a la web" /></a>
         {salida ?? <a className="volver" href="/">Volver a la web</a>}
       </header>
       <main className="umbral-cuerpo">

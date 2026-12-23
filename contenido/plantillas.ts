@@ -68,7 +68,7 @@ export type CapaFoto = Caja & { tipo: 'foto'; src: string | null; fx: number; fy
 export type CapaVelo = Caja & { tipo: 'velo'; pasos: [number, number][]; /** 1: como viene; 0: no se ve. */ fuerza?: number };
 export type CapaForma = Caja & { tipo: 'forma'; color: Tinta; circulo?: boolean; radio?: number; opacidad?: number; borde?: Borde };
 export type TintaLogo = 'color' | 'blanco' | 'negro' | 'letras';
-/** Siempre es el logo de la web. cual: una de sus versiones (Menú y pie). Sin nada elegido se decide según el fondo. */
+/** Siempre es el logo de la web. cual: uno de los incluidos o de las versiones de Menú y pie (logo.ts). Sin color elegido se decide según el fondo. */
 export type CapaLogo = Caja & { tipo: 'logo'; cual?: string; version?: TintaLogo; opacidad?: number };
 export type Capa = CapaTexto | CapaFoto | CapaVelo | CapaForma | CapaLogo;
 
@@ -113,11 +113,13 @@ export const colorDeLetras = ({ fondo, relleno }: Hoja) =>
 /** Para empezar un degradado: un color de la iglesia igual de claro o de oscuro, así las letras se leen en toda la hoja. */
 export const parejaDe = (fondo: string) => COLORES.find((c) => c.hex !== fondo && tonos(c.hex).claro === tonos(fondo).claro)!.hex;
 /** Qué logo va: el elegido o, si nadie eligió, el que se lee sobre ese fondo. A color solo sobre uno muy claro. */
-export function logoPara({ cual, version }: Pick<CapaLogo, 'cual' | 'version'>, fondo: string, { principal, versiones }: Logos): { src: string; tinta: TintaLogo } {
+export function logoPara({ cual, version }: Pick<CapaLogo, 'cual' | 'version'>, fondo: string, { principal, calado, versiones }: Logos): { src: string; tinta: TintaLogo } {
   const { claro } = tonos(fondo), suya = versiones.find((v) => v.id === cual), oscura = versiones.find((v) => v.oscuro);
-  if (version || suya) return { src: suya?.src ?? principal, tinta: version ?? 'color' };
-  if (contraste(fondo, '#ffffff') < 1.35) return { src: principal, tinta: 'color' };
-  return !claro && oscura ? { src: oscura.src, tinta: 'color' } : { src: principal, tinta: claro ? 'negro' : 'blanco' };
+  const logo = suya ?? { src: principal, calado }, en = (tinta: TintaLogo) => ({ src: (tinta === 'blanco' || tinta === 'negro') && logo.calado ? logo.calado : logo.src, tinta });
+  if (version) return en(version);
+  // las que sube el equipo ya vienen en su color
+  if ((suya && !suya.calado) || contraste(fondo, '#ffffff') < 1.35) return en('color');
+  return !suya && !claro && oscura ? { src: oscura.src, tinta: 'color' } : en(claro ? 'negro' : 'blanco');
 }
 
 /* ---------- las de la iglesia ---------- */

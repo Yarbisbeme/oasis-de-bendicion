@@ -1,5 +1,6 @@
 'use client';
 
+import { LOGO } from '@/contenido/logo';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -33,7 +34,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
   const alTocar = (href: string) => () => { if (href === ruta) cerrar(); };
   return (
     <header className={abierto ? 'barra abierta' : 'barra'}>
-      <Link href="/panel" className="barra-logo" onClick={cerrar}><img src="/img/w/logo-m.webp" width={190} height={180} alt="Oasis de Bendición, panel" /></Link>
+      <Link href="/panel" className="barra-logo" onClick={cerrar}><img src={LOGO.src} width={LOGO.ancho} height={LOGO.alto} alt="Oasis de Bendición, panel" /></Link>
       <span className="barra-aqui" aria-hidden="true">{aqui}</span>
       <button type="button" className="barra-menu" aria-label="Menú" aria-expanded={abierto} aria-controls="barra-hoja" onClick={() => setAbierto(!abierto)} />
       <div className="barra-hoja" id="barra-hoja">

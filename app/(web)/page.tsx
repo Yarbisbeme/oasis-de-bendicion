@@ -40,7 +40,7 @@ const datosBuscadores = (reuniones: Reunion[], t: Textos, redes: string[] = []) 
       name: 'Iglesia Cristiana Evangélica Oasis de Bendición II',
       alternateName: [NOMBRE, 'Ministerio Oasis de Bendición'],
       url: `${SITIO}/`,
-      logo: `${SITIO}/img/icono-512.png`,
+      logo: `${SITIO}/img/icono-o-512.png`,
       image: `${SITIO}/img/compartir.jpg`,
       description:
         `Iglesia cristiana evangélica en ${t.sector}. ${detalleHorario(reuniones)}`,

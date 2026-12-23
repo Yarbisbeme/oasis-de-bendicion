@@ -145,17 +145,19 @@ export function PanelFondo({ p, fotos, tapado, dejarVer, pon, ponCapa, borrosa, 
 /* ---------- formas y logo ---------- */
 
 export function PanelElemento({ c, fondo, logos, pon }: { c: CapaForma | CapaLogo; fondo: string; logos: Logos; pon: (x: Partial<CapaForma> | Partial<CapaLogo>, grupo?: string) => void }) {
+  // mientras la web siga con el de siempre, el principal es el primero de los incluidos
+  const cual = c.tipo === 'logo' ? c.cual ?? (c.version && !logos.subido ? logos.versiones[0].id : undefined) : undefined, elegido = logos.versiones.find((v) => v.id === cual);
   return (
     <div className="ds-color">
       {c.tipo === 'logo' ? (
         <>
           <div className="ds-logos" role="group" aria-label="Qué logo">
             <button type="button" aria-pressed={!c.cual && !c.version} onClick={() => pon({ cual: undefined, version: undefined })}><span>Auto</span>Según el fondo</button>
-            <button type="button" aria-pressed={!c.cual && !!c.version} onClick={() => pon({ cual: undefined, version: c.version ?? 'color' })}><span><img src={logos.principal} alt="" /></span>Principal</button>
-            {logos.versiones.map((v) => <button key={v.id} type="button" aria-pressed={c.cual === v.id} onClick={() => pon({ cual: v.id, version: undefined })}><span className={v.oscuro ? 'noche' : undefined}><img src={v.src} alt="" /></span>{v.nombre}</button>)}
+            {logos.subido && <button type="button" aria-pressed={!cual && !!c.version} onClick={() => pon({ cual: undefined, version: c.version ?? 'color' })}><span><img src={logos.principal} alt="" /></span>El de la web</button>}
+            {logos.versiones.map((v) => <button key={v.id} type="button" aria-pressed={cual === v.id} onClick={() => pon({ cual: v.id, version: undefined })}><span className={v.oscuro ? 'noche' : undefined}><img src={v.src} alt="" /></span>{v.nombre}</button>)}
           </div>
-          <Opciones nombre="Color del logo" valor={c.version ?? (c.cual ? 'color' : '')} lista={[['color', 'A color'], ['blanco', 'Blanco'], ['negro', 'Negro'], ['letras', 'Letras']] as [string, string][]} pon={(v) => pon({ version: v as CapaLogo['version'] })} />
-          <small>{logos.subido ? 'Es el logo de la web. Se cambia, o se le agregan versiones, en Contenido, Menú y pie.' : 'La web todavía usa el logo de siempre. Sube el tuyo en Contenido, Menú y pie, para tenerlo aquí en buena calidad.'}</small>
+          <Opciones nombre="Color del logo" valor={c.version ?? (elegido && !elegido.calado ? 'color' : '')} lista={[['color', 'A color'], ['blanco', 'Blanco'], ['negro', 'Negro'], ['letras', 'Letras']] as [string, string][]} pon={(v) => pon({ version: v as CapaLogo['version'] })} />
+          <small>Si no eliges color, va el que se lee sobre el fondo. Puedes agregar otras versiones en Contenido, Menú y pie.</small>
         </>
       ) : (
         <>

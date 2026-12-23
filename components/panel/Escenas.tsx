@@ -4,12 +4,13 @@ import type { CSSProperties } from 'react';
 import { conHorario, DIAS } from '@/contenido/horario';
 import { SITIO } from '@/contenido/iglesia';
 import { escalaPara, MAX_SUBTITULO, MAX_TITULO, portadaDe, renglones } from '@/contenido/portada';
-import { logoDe } from '@/contenido/logo';
+import { blancoDe, logoDe } from '@/contenido/logo';
 import { nombreRed } from '@/contenido/redes';
 import { nombreZona, renglonesDe, TEXTOS, textosDe, ZONAS, type Zona } from '@/contenido/textos';
 import { esVideo, type TextoPortada } from '@/contenido/tipos';
 import { Campo } from './Campo';
 import { Hueco, HuecoFoto } from './Hueco';
+import { LogosPie } from '../LogosPie';
 import { Logo, Redes } from './LogoRedes';
 import { Items, ponTexto, T, Vivo, type Parte } from './Vivo';
 
@@ -178,11 +179,11 @@ export function Fe(p: Parte) {
 }
 
 export function MenuPie(p: Parte) {
-  const { c, cambiar } = p, t = textosDe(c), logo = logoDe(c);
+  const { c, cambiar } = p, t = textosDe(c), logo = logoDe(c), blanco = blancoDe(logo) ?? logo;
   return (
     <>
       <div className="escena noche menu-web" role="group" aria-label="Menú">
-        <img src={logo.src} width={logo.ancho} height={logo.alto} alt="" />
+        <img src={blanco.src} width={blanco.ancho} height={blanco.alto} alt="" className={blanco === logo ? 'tenido' : undefined} />
         <T {...p} k="menuReuniones" como="enlace" corto /><T {...p} k="menuNosotros" como="enlace" corto /><T {...p} k="menuActividades" como="enlace" corto /><T {...p} k="menuMinisterios" como="enlace" corto /><T {...p} k="menuFe" como="enlace" corto />
         <span className="pildora fuerte"><T {...p} k="menuVisita" como="enlace" corto />{flecha}</span>
       </div>
@@ -196,7 +197,7 @@ export function MenuPie(p: Parte) {
           <div><T {...p} k="pieCuando" como="rotulo" />{c.reuniones.map((r) => <p key={r.dia}>{r.dia} {r.nombre}, {r.hora}</p>)}</div>
           <div><T {...p} k="escribenos" como="rotulo" /><T {...p} k="piePregunta" como="texto" /><div className="pie-redes"><span className="ir"><T {...p} k="pieInstagram" como="enlace" corto />{flecha}</span>{c.redes?.map((u) => <span className="ir" key={u}>{nombreRed(u)}{flecha}</span>)}</div></div>
         </div>
-        <div className="papel derechos"><img src={logo.src} width={logo.ancho} height={logo.alto} alt="" /><T {...p} k="pieDerechos" como="ref" /></div>
+        <div className="papel derechos"><LogosPie logo={logo} /><T {...p} k="pieDerechos" como="ref" /></div>
       </div>
       <Logo {...p} />
       <Redes {...p} />
