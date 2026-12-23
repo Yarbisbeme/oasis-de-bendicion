@@ -33,11 +33,12 @@
 .panel-app details:not(.yo)[open]::details-content{block-size:auto}
 .yo summary::after{transition:transform var(--paso) linear,margin-top var(--paso) linear}
 
-/* el menú del celular */
+/* lo que sube de la barra del celular */
 @media(max-width:899px){
-  .barra-hoja{opacity:0;transition:opacity var(--paso) linear,display var(--paso) allow-discrete}
-  .barra.abierta .barra-hoja{opacity:1}
-  @starting-style{.barra.abierta .barra-hoja{opacity:0}}
+  .hoja-baja,.fondo-bajo{opacity:0;transition:opacity var(--paso) linear,translate var(--paso) linear,display var(--paso) allow-discrete}
+  .hoja-baja{translate:0 12px}
+  .barra.abierta>:is(.hoja-baja,.fondo-bajo),:is(.hoja-baja,.fondo-bajo):is(.abierta,.abierto){opacity:1;translate:0}
+  @starting-style{.barra.abierta>:is(.hoja-baja,.fondo-bajo),:is(.hoja-baja,.fondo-bajo):is(.abierta,.abierto){opacity:0}.barra.abierta>.hoja-baja,.hoja-baja.abierta{translate:0 12px}}
 }
 
 /* el asistente entra desde su lado, y la página le hace sitio al mismo ritmo */

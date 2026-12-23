@@ -14,6 +14,7 @@ import { Cabeza } from './Cabeza';
 import { Fe, Google, Invitaciones, MenuPie, Muro, NombreZona, Pasos, Pastores, Reuniones, Versiculo } from './Escenas';
 import { FrasesWeb } from './FrasesWeb';
 import { Ministerios } from './Ministerios';
+import { Partes } from './Partes';
 import { Suave } from './Suave';
 import { Publicar, type Fase } from './Publicar';
 import { ConIA, type Pruebas } from './Retoque';
@@ -38,6 +39,12 @@ function donde(c: Contenido, z: Zona) {
     google: 'Lo que sale al buscar la iglesia y al compartir la web. Google tarda unos días en actualizarlo.',
   }[z];
 }
+/** Lo mismo en pocas palabras, para la lista de partes del celular. */
+const BREVE: Record<Zona, string> = {
+  muro: 'Título, subtítulo y fotos de entrada', frase: 'El texto grande bajo la portada', paneles: 'Los tres paneles con foto', reuniones: 'Horarios y dirección',
+  versiculo: 'El que acompaña a la Biblia en 3D', familia: 'Sus fotos y lo que dice al lado', actividades: 'Retiros, vigilias y campañas', ministerios: 'Las tarjetas y lo que abren',
+  pasos: 'Los cuatro cuadros del final', fe: 'La página de lo que creemos', menu: 'Lo que se repite en todas las páginas', google: 'Cómo sale al buscar y al compartir',
+};
 const ESCENAS: Record<Zona, (p: Parte) => ReactNode> = {
   muro: Muro, frase: FrasesWeb, paneles: Invitaciones, reuniones: Reuniones, versiculo: Versiculo, familia: Pastores,
   actividades: Actividades, ministerios: Ministerios, pasos: Pasos, fe: Fe, menu: MenuPie, google: Google,
@@ -196,6 +203,8 @@ export function Editor({ inicial, revision, publicado, admin, conIA, aviso: avis
         </section>
       </div>
       <VistaPrevia c={c} zona={zona} />
+      <Partes etiqueta="Partes de la web" items={zonas.map((z) => ({ clave: z, nombre: nombreZona(c, z), breve: BREVE[z], cambio: cambiadas.includes(z) }))} actual={zona} elegir={(z) => setZona(z as Zona)}
+        acciones={<><AbrirVista icono />{conIA && <AbrirAsistente icono />}</>} />
 
       <div className="flota">
         <Suave>{error && (
