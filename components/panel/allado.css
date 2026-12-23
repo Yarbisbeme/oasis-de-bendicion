@@ -43,6 +43,8 @@
 .panel-app textarea[data-destino]{outline:2px solid var(--sky);outline-offset:4px;border-radius:2px}
 @media(min-width:900px){.lado{top:71px}}
 @media(min-width:1200px){
+  /* con algo al lado la explicación ocupa dos renglones: el sitio ya está, y lo que se edita no baja */
+  .zona-cabeza>p{min-height:2lh}
   .dentro:has(.suave:not(.se-va)>.lado) .hoja{margin-right:max(var(--lado),calc(50vw - 660px - var(--pad)))}
   .dentro:has(.suave:not(.se-va)>.lado) .flota{right:calc(max(var(--lado),50vw - 660px - var(--pad)) + var(--pad))}
 }
@@ -54,7 +56,7 @@
 @media(max-width:759px){
   .lado{z-index:35;top:auto;left:0;width:auto;bottom:var(--teclado,0px);height:min(62dvh,calc(var(--alto,100dvh) - 12px));border:0;border-radius:12px 12px 0 0;box-shadow:0 0 0 1px var(--line),0 -14px 40px rgba(0,0,0,.24)}
   .lado form .acciones small{font-size:12px}
-  .lado.previa{height:min(84dvh,calc(100dvh - 72px))}
+  .lado.previa{height:min(84dvh,calc(100dvh - 72px));grid-template-rows:auto minmax(0,1fr)}
   .previa .pestanas{display:none}
   /* lo que se pone queda a la vista por encima de la hoja */
   .panel-app textarea[data-destino]{scroll-margin-top:130px}
