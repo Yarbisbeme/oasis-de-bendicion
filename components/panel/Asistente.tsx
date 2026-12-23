@@ -1,139 +1,161 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
 import { guardarPerfil } from '@/app/(panel)/panel/(dentro)/asistente/acciones';
-import { CAMPOS, MAX_PEDIDO, PEDIDOS, tiposPedido, type CampoPerfil, type Perfil, type TipoPedido } from '@/contenido/asistente';
+import { CAMPOS, type CampoPerfil, type Perfil } from '@/contenido/asistente';
 import type { leerAsistente } from '@/servidor/asistente';
+import { BotonEmpieza, ConversacionPagina } from './AlLado';
 import { Cabeza } from './Cabeza';
 import { Campo } from './Campo';
-import { escribir } from './escribir';
+import { Partes } from './Partes';
 import './asistente.css';
 
 type Props = NonNullable<Awaited<ReturnType<typeof leerAsistente>>> & { conClave: boolean };
+type Ver = 'conversar' | 'sabe';
+type Ultimo = { cuando: string; autor: string | null } | null;
 
 /** Primero lo que cambia cada semana; lo que casi nunca se toca, al final. */
 const ORDEN: CampoPerfil[] = ['ahora', 'fechas', 'voz', 'publico', 'si', 'no', 'biblia'];
-const cuando = (iso: string) => new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'America/Santo_Domingo' }).format(new Date(iso));
+const AYUDA: Partial<Record<CampoPerfil, string>> = { fechas: 'Una por línea.', biblia: 'Si lo dejas vacío, usa la Reina-Valera 1960.' };
+/** Pasado este tiempo sin cambios, la conversación lo recuerda: lo de cada semana se queda viejo. */
+const VIEJO = 14;
+const cuando = (iso: string) => new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date(iso));
+const dias = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
 
+const Flecha = () => <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 4l5 5-5 5" /></svg>;
+
+/**
+ * Una sola conversación: la misma que se abre al lado de los textos, aquí a todo lo ancho. Lo que sabe de la iglesia es la otra parte.
+ * En el celular se pasa de una a otra con la barra de abajo; en computadora van juntas, lo que sabe en una columna a la derecha.
+ */
 export function Asistente({ perfil: inicial, revision: revInicial, actualizado, autor, conClave }: Props) {
-  const [tipo, setTipo] = useState<TipoPedido>('instagram');
-  const [pedido, setPedido] = useState('');
-  const [respuesta, setRespuesta] = useState<{ texto: string; modelo: string; cortada: boolean } | null>(null);
-  const [errorPedido, setErrorPedido] = useState('');
-  const [copiado, setCopiado] = useState<'si' | 'no' | null>(null);
-  const [pensando, empezarPedido] = useTransition();
-  /** Lo que lleva escrito, mientras escribe. */
-  const [vivo, setVivo] = useState('');
-  // si la persona se va, la IA deja de escribir
-  const corte = useRef<AbortController>(null);
-  useEffect(() => () => corte.current?.abort(), []);
-
-  const [perfil, setPerfil] = useState<Perfil>(inicial);
+  const [ver, setVer] = useState<Ver>('conversar');
+  const [abierto, setAbierto] = useState<CampoPerfil | null>(null);
   const [guardado, setGuardado] = useState<Perfil>(inicial);
   const [revision, setRevision] = useState(revInicial);
-  const [ultimo, setUltimo] = useState<{ cuando: string; autor: string | null } | null>(actualizado ? { cuando: actualizado, autor } : null);
-  const [recien, setRecien] = useState(false);
-  const [errorPerfil, setErrorPerfil] = useState('');
-  const [guardando, empezarGuardar] = useTransition();
-  const idPedido = useId();
+  const [ultimo, setUltimo] = useState<Ultimo>(actualizado ? { cuando: actualizado, autor } : null);
 
-  const cambiado = ORDEN.some((k) => (perfil[k] ?? '') !== (guardado[k] ?? ''));
-  const info = PEDIDOS[tipo];
+  const abrir = (k: CampoPerfil) => { setVer('sabe'); setAbierto(k); scrollTo({ top: 0 }); };
+  const viejo = ultimo ? dias(ultimo.cuando) : 0;
+  const recuerda = !guardado.ahora?.trim() ? { texto: <><b>Lo que está pasando ahora</b> está vacío</>, accion: 'Agregar' }
+    : viejo >= VIEJO ? { texto: <><b>Lo que sabe</b> se cambió hace {viejo} días</>, accion: 'Revisar' } : null;
+
+  const empezar = (
+    <div className="c-empieza">
+      {recuerda && <p className="c-recuerda"><span>{recuerda.texto}</span><button type="button" className="texto" onClick={() => abrir('ahora')}>{recuerda.accion}</button></p>}
+      <h2>¿Qué escribimos hoy?</h2>
+      <div className="c-opciones">
+        <BotonEmpieza texto="" deja="Un texto para Instagram sobre ">Texto para una publicación<Flecha /></BotonEmpieza>
+        <BotonEmpieza texto="Ideas para publicar esta semana">Ideas para esta semana<Flecha /></BotonEmpieza>
+        <BotonEmpieza texto="" deja="Etiquetas para una publicación sobre ">Etiquetas para una publicación<Flecha /></BotonEmpieza>
+        <BotonEmpieza texto="Un mensaje para la próxima fecha especial">Un mensaje para la próxima fecha especial<Flecha /></BotonEmpieza>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      <Cabeza titulo="Asistente" />
+      {!conClave && <p className="aviso">Falta la clave de la IA. En Vercel tiene que estar también para Preview si quieres probarlo en una vista previa.</p>}
+      <div className="asistente" data-ver={ver}>
+        <ConversacionPagina empezar={empezar} />
+        <LoQueSabe guardado={guardado} revision={revision} ultimo={ultimo} abierto={abierto} setAbierto={setAbierto}
+          alGuardar={(p, r) => { setGuardado(p); setRevision(r); setUltimo({ cuando: new Date().toISOString(), autor: null }); }}
+          alCambiarOtro={(p, r) => { setGuardado(p); setRevision(r); setUltimo(null); }} />
+      </div>
+      <Partes etiqueta="Asistente" actual={ver} elegir={(v) => setVer(v as Ver)} items={[
+        { clave: 'conversar', nombre: 'Conversar', breve: 'Textos, ideas y etiquetas' },
+        { clave: 'sabe', nombre: 'Lo que sabe', breve: 'Lo que la web no dice de la iglesia' },
+      ]} />
+    </>
+  );
+}
+
+type PropsSabe = {
+  guardado: Perfil; revision: number; ultimo: Ultimo;
+  abierto: CampoPerfil | null; setAbierto: (k: CampoPerfil | null) => void;
+  alGuardar: (p: Perfil, revision: number) => void; alCambiarOtro: (p: Perfil, revision: number) => void;
+};
+
+/** Cada cosa en una fila con lo que dice; se abre una a la vez para cambiarla. Lo que no se guardó se queda escrito al pasar a otra. */
+function LoQueSabe({ guardado, revision, ultimo, abierto, setAbierto, alGuardar, alCambiarOtro }: PropsSabe) {
+  const [borradores, setBorradores] = useState<Perfil>({});
+  const [error, setError] = useState(''), [recien, setRecien] = useState(false);
+  const [guardando, empezarGuardar] = useTransition();
+  const fila = useRef<HTMLFormElement>(null);
+  const valor = (k: CampoPerfil) => borradores[k] ?? guardado[k] ?? '';
+  const cambiado = (k: CampoPerfil) => borradores[k] !== undefined && borradores[k] !== (guardado[k] ?? '');
+  const sinGuardar = ORDEN.some(cambiado);
 
   // lo escrito se pierde al cerrar la pestaña: el navegador pregunta antes
   useEffect(() => {
-    if (!cambiado) return;
+    if (!sinGuardar) return;
     const antes = (e: BeforeUnloadEvent) => e.preventDefault();
     addEventListener('beforeunload', antes);
     return () => removeEventListener('beforeunload', antes);
-  }, [cambiado]);
+  }, [sinGuardar]);
 
-  const pedir = (e?: FormEvent) => {
-    e?.preventDefault();
-    setCopiado(null); setErrorPedido('');
-    empezarPedido(async () => {
-      corte.current = new AbortController();
-      const r = await escribir({ tipo, texto: pedido }, setVivo, corte.current.signal);
-      setVivo('');
-      if (r.ok) setRespuesta(r); else setErrorPedido(r.error);
-    });
+  // en el celular el teclado taparía la lista: solo se pone el cursor con ratón y teclado
+  useEffect(() => {
+    if (abierto && !matchMedia('(pointer:coarse)').matches) fila.current?.querySelector<HTMLElement>('textarea, input')?.focus({ preventScroll: true });
+  }, [abierto]);
+
+  const cerrar = (k: CampoPerfil) => {
+    setBorradores((b) => { const c = { ...b }; delete c[k]; return c; });
+    setAbierto(null); setError('');
   };
 
-  const copiar = async () => {
-    if (!respuesta) return;
-    try { await navigator.clipboard.writeText(respuesta.texto); setCopiado('si'); } catch { setCopiado('no'); }
-  };
-
-  /** Otra persona guardó antes: lo suyo entra en los campos que aquí no se tocaron. Se guarda con otro toque, después de verlo. */
-  const juntar = (otro: { perfil: Perfil; revision: number }) => {
-    const v = (p: Perfil, k: CampoPerfil) => p[k] ?? '', mio = (k: CampoPerfil) => v(perfil, k) !== v(guardado, k);
-    const choques = ORDEN.filter((k) => mio(k) && v(otro.perfil, k) !== v(guardado, k) && v(otro.perfil, k) !== v(perfil, k));
-    setPerfil((p) => Object.fromEntries(ORDEN.map((k) => [k, v(p, k) !== v(guardado, k) ? v(p, k) : v(otro.perfil, k)])));
-    setGuardado(otro.perfil); setRevision(otro.revision); setUltimo(null); setRecien(false);
-    setErrorPerfil(`Otra persona guardó cambios mientras editabas. Ya están aquí junto con los tuyos: revísalos y guarda otra vez.${choques.length ? ` Los dos cambiaron ${choques.map((k) => `«${CAMPOS[k].nombre}»`).join(' y ')}: se quedó lo que escribiste tú, y esto es lo suyo:\n${choques.map((k) => v(otro.perfil, k) || '(lo dejó vacío)').join('\n')}` : ''}`);
-  };
-
-  const guardar = (e: FormEvent) => {
+  /** Se guarda solo esta fila. Si otra persona guardó antes, lo suyo se queda en las demás y esta se vuelve a mandar. */
+  const guardar = (k: CampoPerfil) => (e: FormEvent) => {
     e.preventDefault();
+    const mio = valor(k);
     empezarGuardar(async () => {
       try {
-        const r = await guardarPerfil(perfil, revision);
-        if (!r.ok) { if (r.otro) juntar(r.otro); else setErrorPerfil(r.error); return; }
-        setErrorPerfil(''); setRevision(r.revision); setGuardado(perfil); setUltimo(null); setRecien(true);
-      } catch { setErrorPerfil('No hay conexión. Inténtalo otra vez.'); }
+        let base = guardado, rev = revision;
+        for (let intento = 0; intento < 2; intento++) {
+          const nuevo = { ...base, [k]: mio }, r = await guardarPerfil(nuevo, rev);
+          if (r.ok) { alGuardar(nuevo, r.revision); cerrar(k); setRecien(true); return; }
+          if (!r.otro) { setError(r.error); return; }
+          const suyo = r.otro.perfil[k] ?? '';
+          alCambiarOtro(r.otro.perfil, r.otro.revision);
+          // si los dos cambiaron esta misma, se enseña lo suyo antes de pisarlo
+          if (suyo !== (base[k] ?? '') && suyo !== mio) {
+            setError(`Otra persona cambió esto mientras escribías. Lo suyo:\n${suyo || '(lo dejó vacío)'}\nSi guardas, queda lo tuyo.`);
+            return;
+          }
+          base = r.otro.perfil; rev = r.otro.revision;
+        }
+        setError('No se pudo guardar. Inténtalo otra vez.');
+      } catch { setError('No hay conexión. Inténtalo otra vez.'); }
     });
   };
 
   return (
-    <>
-      <Cabeza titulo="Asistente" meta="Escribe con la voz de la iglesia. Ya conoce lo publicado en la web y las últimas publicaciones de Instagram." />
-
-      <section className="bloque as-pedir" aria-label="Pedir al asistente">
-        {!conClave && <p className="aviso">Falta la clave de la IA en este entorno. En Vercel tiene que estar marcada también para Preview si quieres probarlo en una vista previa.</p>}
-        <div className="pestanas" role="group" aria-label="Qué necesitas">
-          {tiposPedido.map((t) => <button key={t} type="button" aria-pressed={t === tipo} onClick={() => setTipo(t)}>{PEDIDOS[t].nombre}</button>)}
-        </div>
-        <form className="as-form" onSubmit={pedir}>
-          <div className="campo">
-            <label htmlFor={idPedido}>{info.pista}</label>
-            <textarea id={idPedido} rows={3} maxLength={MAX_PEDIDO} placeholder={info.ejemplo} value={pedido} onChange={(e) => setPedido(e.target.value)} />
-          </div>
-          <div className="acciones">
-            <button className="boton fuerte" disabled={pensando || !conClave || (tipo !== 'ideas' && !pedido.trim())} aria-busy={pensando}>{pensando ? 'Escribiendo…' : 'Escribir'}</button>
-            <small>No escribas datos personales de nadie: el servicio de IA puede guardar lo que recibe.</small>
-          </div>
-        </form>
-        <p className="error" role="alert">{errorPedido}</p>
-        <div role="status" aria-live="polite" aria-busy={pensando}>
-          {(vivo || respuesta) && (
-            <div className={pensando && !vivo ? 'as-respuesta viejo' : 'as-respuesta'}>
-              <p>{vivo || respuesta?.texto}</p>
-              {respuesta && !vivo && <div className="acciones">
-                <button type="button" className="boton" onClick={copiar}>{copiado === 'si' ? 'Copiado' : 'Copiar'}</button>
-                <button type="button" className="texto" disabled={pensando} onClick={() => pedir()}>Otra versión</button>
-                <small>{copiado === 'no' && 'No se pudo copiar: selecciona el texto y cópialo a mano. '}{respuesta.cortada && 'Salió cortado: pide otra versión. '}Revísalo antes de publicar.{respuesta.modelo && ` Respondió ${respuesta.modelo.split('/').pop()}.`}</small>
-              </div>}
+    <section className="sabe" aria-labelledby="sabe-titulo">
+      <h2 id="sabe-titulo">Lo que sabe</h2>
+      <p className="sabe-intro">Lo que la web no dice. Lo demás lo lee solo.</p>
+      <div className="sabe-filas">
+        {ORDEN.map((k) => abierto === k ? (
+          <form key={k} ref={fila} className="sabe-abierta" onSubmit={guardar(k)}>
+            <Campo texto={CAMPOS[k].nombre} valor={valor(k)} max={CAMPOS[k].max} largo={k !== 'biblia'} ejemplo={CAMPOS[k].ejemplo} ayuda={AYUDA[k]}
+              cambiar={(v) => { setBorradores((b) => ({ ...b, [k]: v })); setRecien(false); }} />
+            <div className="acciones">
+              <button className="boton fuerte" disabled={guardando || !cambiado(k)} aria-busy={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+              <button type="button" className="texto" disabled={guardando} onClick={() => cerrar(k)}>{cambiado(k) ? 'Descartar' : 'Cerrar'}</button>
             </div>
-          )}
-        </div>
-      </section>
-
-      <section className="bloque" aria-labelledby="as-sabe">
-        <h2 id="as-sabe">Lo que sabe de la iglesia</h2>
-        <p className="nota">La misión, la visión, los valores, lo que creemos, los horarios, los ministerios y las actividades los toma solo de lo publicado, junto con las fechas especiales de los próximos días. Aquí va lo que la web no dice.</p>
-        <form className="as-perfil" onSubmit={guardar}>
-          {ORDEN.map((k) => (
-            <Campo key={k} texto={CAMPOS[k].nombre} valor={perfil[k] ?? ''} max={CAMPOS[k].max} largo={k !== 'biblia'} ejemplo={CAMPOS[k].ejemplo}
-              ayuda={k === 'ahora' ? 'Cámbialo cada semana: temas, campañas, lo que les gusta a los jóvenes.' : k === 'fechas' ? 'Una por línea.' : k === 'biblia' ? 'Si lo dejas vacío, usa la Reina-Valera 1960.' : undefined}
-              cambiar={(v) => setPerfil((p) => ({ ...p, [k]: v }))} />
-          ))}
-          <div className="acciones as-guardar">
-            <button className="boton fuerte" disabled={guardando || !cambiado} aria-busy={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
-            <small role="status">{cambiado ? 'Hay cambios sin guardar.' : recien ? 'Guardado. El próximo pedido ya lo usa.' : ultimo ? `Lo cambió ${ultimo.autor ?? 'alguien del equipo'} el ${cuando(ultimo.cuando)}.` : ''}</small>
-          </div>
-          <p className="error" role="alert">{errorPerfil}</p>
-        </form>
-      </section>
-    </>
+            <p className="error" role="alert">{error}</p>
+          </form>
+        ) : (
+          <button key={k} type="button" className="sabe-fila" onClick={() => { setAbierto(k); setError(''); }}>
+            <span>
+              <b>{CAMPOS[k].nombre}{cambiado(k) && <i>Sin guardar</i>}</b>
+              <span className={valor(k).trim() ? undefined : 'vacia'}>{valor(k).trim().split('\n')[0] || 'Vacío'}</span>
+            </span>
+            <Flecha />
+          </button>
+        ))}
+      </div>
+      <small role="status">{recien ? 'Guardado. El próximo pedido ya lo usa.' : ultimo?.autor && !sinGuardar ? `Lo cambió ${ultimo.autor} el ${cuando(ultimo.cuando)}.` : ''}</small>
+    </section>
   );
 }
