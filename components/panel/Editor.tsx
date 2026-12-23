@@ -17,7 +17,7 @@ import { Ministerios } from './Ministerios';
 import { Suave } from './Suave';
 import { Publicar, type Fase } from './Publicar';
 import { ConIA, type Pruebas } from './Retoque';
-import { VistaPrevia } from './VistaPrevia';
+import { AbrirVista, VistaPrevia } from './VistaPrevia';
 import type { Parte } from './Vivo';
 
 /** Dónde se ve cada parte, para que nadie tenga que adivinar qué está cambiando. */
@@ -185,19 +185,17 @@ export function Editor({ inicial, revision, publicado, admin, conIA, aviso: avis
             </button>
           ))}
         </div>
-        <div className="zona-y-vista">
-        <VistaPrevia c={c} zona={zona} />
         <section id="zona" className="zona" role="tabpanel" aria-labelledby={`z-${zona}`} key={zona}>
           <header className="zona-cabeza">
             <h2 className="oculto">{nombreZona(c, zona)}</h2>
             <p>{donde(c, zona)} Toca un texto para cambiarlo.</p>
-            {conIA && <AbrirAsistente />}
+            <div className="acciones"><AbrirVista />{conIA && <AbrirAsistente />}</div>
           </header>
           <ConIA value={conIA ? pruebas : null}><Escena c={c} cambiar={cambiar} /></ConIA>
           <NombreZona c={c} cambiar={cambiar} zona={zona} />
         </section>
-        </div>
       </div>
+      <VistaPrevia c={c} zona={zona} />
 
       <div className="flota">
         <Suave>{error && (
