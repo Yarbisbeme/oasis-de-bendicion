@@ -49,7 +49,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
       </div>
       <a className="barra-web" href="/" target="_blank" rel="noopener">Ver la web <span aria-hidden="true">↗</span></a>
       <details className="yo">
-        <summary>{nombre.split(' ')[0]}</summary>
+        <summary>{nombre.split(' ')[0]}{!admin && <small>Editor</small>}</summary>
         <div>
           <p><b>{nombre}</b><span>{admin ? 'Administrador' : 'Editor'}</span></p>
           <Link href="/panel/clave">Mi clave<Llegando /></Link>
