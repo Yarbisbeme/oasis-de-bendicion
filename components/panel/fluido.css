@@ -17,7 +17,16 @@
 .suave.se-va{animation:cierra var(--paso) linear forwards}
 .suave.encima{display:contents}
 /* páginas, partes y piezas nuevas */
-.hoja>*,#zona,.persona,.indice .cambio,.act-una,.lado .l-yo,.lado .l-ia,.ig-avance,.as-respuesta,.panel-app :is(.error,.aviso,.vacio):not(.suave *){animation:llega var(--paso) linear}
+.hoja>*,#zona,.persona,.indice .cambio,.act-una,:is(.lado,.charla) :is(.l-yo,.l-ia),.ig-avance,.as-respuesta,.panel-app :is(.error,.aviso,.vacio):not(.suave *){animation:llega var(--paso) linear}
+/* volver como en las apps del celular: lo nuevo entra por la derecha y, al ir atrás, lo de antes entra por la izquierda.
+   La dirección la pone paso.ts en <html> justo antes de cambiar. Lo que tiene partes se mueve por dentro, no entero. */
+@keyframes entra-adelante{from{opacity:0;translate:36px 0}}
+@keyframes entra-atras{from{opacity:0;translate:-36px 0}}
+@media(max-width:899px){
+  .dentro{overflow-x:clip}
+  html[data-paso=adelante] :is(.hoja>:not(.editor,.asistente),#zona,.asistente>*){animation:entra-adelante .3s var(--ease)}
+  html[data-paso=atras] :is(.hoja>:not(.editor,.asistente),#zona,.asistente>*){animation:entra-atras .3s var(--ease)}
+}
 /* la espera entra sin empujar */
 @keyframes giro-llega{from{width:0;margin-right:0;opacity:0}}
 .panel-app button[aria-busy=true]::before{animation:gira .7s linear infinite,giro-llega var(--paso) linear}

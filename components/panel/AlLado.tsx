@@ -32,6 +32,10 @@ type Cual = 'asistente' | 'vista' | null;
 const ConCual = createContext<{ cual: Cual; poner: (c: Cual) => void }>({ cual: null, poner: () => {} });
 export const useAlLado = () => useContext(ConCual);
 
+/** La conversación es una sola: la misma al lado de un texto y en la página Asistente. */
+type Conversacion = { lado: Lado; charla: Mensaje[]; setCharla: (f: (v: Mensaje[]) => Mensaje[]) => void };
+const ConCharla = createContext<Conversacion | null>(null);
+
 /** Lo que se lee en esa parte de la web, tal como está ahora mismo. */
 export const alrededorDe = (campo: Element | null) => (campo?.closest<HTMLElement>('.escena') ?? document.getElementById('zona'))?.innerText.replace(/\s*\n\s*/g, '\n').trim().slice(0, MAX_ALREDEDOR) || undefined;
 
@@ -62,12 +66,21 @@ export function AlLado({ children }: { children: ReactNode }) {
   const [cual, poner] = useState<Cual>(null), [lado] = useState(() => crearLado(() => poner('asistente')));
   const alLado = useMemo(() => ({ cual, poner }), [cual]);
   const [charla, setCharla] = useState<Mensaje[]>([]);
+  const conversacion = useMemo(() => ({ lado, charla, setCharla }), [lado, charla]);
   return (
-    <ConLado value={lado}><ConCual value={alLado}>
+    <ConLado value={lado}><ConCual value={alLado}><ConCharla value={conversacion}>
       {children}
       <Suave encima>{cual === 'asistente' && <Charla lado={lado} charla={charla} setCharla={setCharla} cerrar={() => poner(null)} />}</Suave>
-    </ConCual></ConLado>
+    </ConCharla></ConCual></ConLado>
   );
+}
+
+/** En la página Asistente se conversa a todo lo ancho. Es la misma conversación que se abre al lado: si estaba abierta allí, se cierra. */
+export function ConversacionPagina({ empezar }: { empezar: ReactNode }) {
+  const conversacion = useContext(ConCharla), { cual, poner } = useAlLado();
+  useEffect(() => { if (cual === 'asistente') poner(null); }, [cual, poner]);
+  if (!conversacion) return null;
+  return <Charla {...conversacion} enPagina={empezar} cerrar={() => {}} />;
 }
 
 /** Para abrirlo sin haber elegido un texto. En la barra del celular es un icono. */
@@ -77,14 +90,23 @@ export function AbrirAsistente({ icono = false }: { icono?: boolean }) {
   return <button type="button" className="texto" aria-expanded={abierto} onClick={() => poner(abierto ? null : 'asistente')}>Asistente</button>;
 }
 
-type PropsCharla = { lado: Lado; charla: Mensaje[]; setCharla: (f: (v: Mensaje[]) => Mensaje[]) => void; cerrar: () => void };
+/** enPagina: en la página Asistente, con lo que se ofrece para empezar. Ahí no hay texto al que poner lo escrito. */
+type PropsCharla = Conversacion & { cerrar: () => void; enPagina?: ReactNode };
 
-function Charla({ lado, charla, setCharla, cerrar }: PropsCharla) {
+/** Para empezar desde la página: lo que solo pide un tema deja el principio escrito; lo demás se envía. */
+export type Empieza = { texto: string; deja?: string };
+const ConEmpieza = createContext<(e: Empieza) => void>(() => {});
+export function BotonEmpieza({ texto, deja, children }: Empieza & { children: ReactNode }) {
+  const empezar = useContext(ConEmpieza);
+  return <button type="button" onClick={() => empezar({ texto, deja })}>{children}</button>;
+}
+
+function Charla({ lado, charla, setCharla, cerrar, enPagina }: PropsCharla) {
   const destino = useSyncExternalStore(lado.oir, lado.destino, NADIE);
   const [mensaje, setMensaje] = useState(''), [vivo, setVivo] = useState<string | null>(null), [error, setError] = useState('');
   const [copiado, setCopiado] = useState(''), [parte, setParte] = useState('');
   const caja = useRef<HTMLElement>(null), lista = useRef<HTMLDivElement>(null), entrada = useRef<HTMLTextAreaElement>(null), corte = useRef<AbortController>(null);
-  const enInstagram = usePathname().startsWith('/panel/instagram');
+  const ruta = usePathname(), enInstagram = ruta.startsWith('/panel/instagram') || !!enPagina;
   const manos = destino?.manos, pensando = vivo !== null, valor = destino?.valor;
   const clase = destino && claseDe(destino.clase, destino.valor);
 
@@ -94,8 +116,14 @@ function Charla({ lado, charla, setCharla, cerrar }: PropsCharla) {
     return () => corte.current?.abort();
   }, []);
 
-  // lo último siempre a la vista
-  useEffect(() => { lista.current?.scrollTo({ top: lista.current.scrollHeight }); }, [charla, vivo, error]);
+  // lo último siempre a la vista. En la página se mueve la página entera, que en el celular no tiene otra barra de desplazamiento
+  const pagina = !!enPagina;
+  useEffect(() => {
+    const l = lista.current;
+    if (!l) return;
+    if (!pagina) { l.scrollTo({ top: l.scrollHeight }); return; }
+    [...l.children].filter((e) => e.matches('.l-yo, .l-ia')).at(-1)?.scrollIntoView({ block: 'end' });
+  }, [charla, vivo, error, pagina]);
 
   // el texto al que va lo que escriba la IA se marca, y se sabe qué palabras tiene seleccionadas
   useEffect(() => {
@@ -110,6 +138,7 @@ function Charla({ lado, charla, setCharla, cerrar }: PropsCharla) {
   }, [manos]);
 
   // en el celular es una hoja que sube con el teclado, y se quita al tocar un texto de la página
+  // en la página solo se mide el teclado, para que lo que se escribe suba con él
   useEffect(() => {
     const vv = window.visualViewport;
     const medir = () => {
@@ -117,7 +146,7 @@ function Charla({ lado, charla, setCharla, cerrar }: PropsCharla) {
       caja.current.style.setProperty('--teclado', `${Math.max(0, innerHeight - vv.height - vv.offsetTop)}px`);
       caja.current.style.setProperty('--alto', `${vv.height}px`);
     };
-    const fuera = (e: FocusEvent) => { if (matchMedia(EN_CELULAR).matches && (e.target as Element).matches('main :is(textarea,input,select)')) cerrar(); };
+    const fuera = (e: FocusEvent) => { if (!pagina && matchMedia(EN_CELULAR).matches && (e.target as Element).matches('main :is(textarea,input,select)')) cerrar(); };
     medir();
     vv?.addEventListener('resize', medir); vv?.addEventListener('scroll', medir); document.addEventListener('focusin', fuera);
     return () => { vv?.removeEventListener('resize', medir); vv?.removeEventListener('scroll', medir); document.removeEventListener('focusin', fuera); };
@@ -150,6 +179,12 @@ function Charla({ lado, charla, setCharla, cerrar }: PropsCharla) {
     manos!.current.poner(t);
     if (matchMedia(EN_CELULAR).matches) manos!.current.campo?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
+  const empezar = ({ texto, deja }: Empieza) => {
+    if (!deja) return enviar(texto);
+    setMensaje(deja);
+    const t = entrada.current;
+    if (t) { t.focus(); requestAnimationFrame(() => t.setSelectionRange(deja.length, deja.length)); }
+  };
   const copiar = async (t: string) => { try { await navigator.clipboard.writeText(t); setCopiado(t); } catch { setError('No se pudo copiar: selecciona el texto y cópialo a mano.'); } };
 
   const pinta = (m: string, listo: boolean) => trozosDe(m).map((x, i) => {
@@ -172,32 +207,47 @@ function Charla({ lado, charla, setCharla, cerrar }: PropsCharla) {
   });
 
   const sinRespuesta = !pensando && charla.at(-1)?.de === 'yo';
-  return (
-    <aside ref={caja} className="lado" aria-label="Asistente" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); manos?.current.campo?.focus(); } }}>
-      <header>
-        <h2>Asistente</h2>
-        {charla.length > 0 && <button type="button" onClick={() => { corte.current?.abort(); setCharla(() => []); setError(''); }} disabled={pensando}>Empezar de nuevo</button>}
-        <button type="button" onClick={cerrar}>Cerrar</button>
-      </header>
+  const deNuevo = charla.length > 0 && <button type="button" onClick={() => { corte.current?.abort(); setCharla(() => []); setError(''); }} disabled={pensando}>{enPagina ? 'Nueva conversación' : 'Empezar de nuevo'}</button>;
+  const cuerpo = (
+    <>
       <div ref={lista} className="l-charla" role="log" aria-busy={pensando} tabIndex={-1}>
-        {!charla.length && <div className="l-empieza">
-          <p>Pídele lo que necesites y sigue conversando hasta que quede bien.</p>
-          {EMPIEZA[clase === 'verso' ? 'verso' : destino ? 'texto' : 'nada'].map((t) => <button key={t} type="button" onClick={() => enviar(t)}>{t}</button>)}
-        </div>}
+        {!charla.length && (enPagina
+          ? <ConEmpieza value={empezar}>{enPagina}</ConEmpieza>
+          : <div className="l-empieza">
+            <p>Pídele lo que necesites y sigue conversando hasta que quede bien.</p>
+            {EMPIEZA[clase === 'verso' ? 'verso' : destino ? 'texto' : 'nada'].map((t) => <button key={t} type="button" onClick={() => enviar(t)}>{t}</button>)}
+          </div>)}
         {charla.map((m, i) => (m.de === 'yo' ? <p key={i} className="l-yo">{m.texto}</p> : <div key={i} className="l-ia">{pinta(m.texto, true)}</div>))}
         {pensando && <div className="l-ia">{vivo ? pinta(vivo, false) : <p className="l-espera">Escribiendo…</p>}</div>}
         <p className="error" role="alert">{error}</p>
         {sinRespuesta && <button type="button" className="texto" onClick={() => preguntar(charla)}>Reintentar</button>}
       </div>
       <form onSubmit={(e: FormEvent) => { e.preventDefault(); enviar(mensaje); }}>
-        <p className="l-destino">{destino ? <>Para «{destino.nombre}»{seleccion && <>, en especial «{seleccion.length > 40 ? `${seleccion.slice(0, 40)}…` : seleccion}»</>}</> : 'Toca un texto de la página para trabajar en él.'}</p>
-        <textarea ref={entrada} rows={2} maxLength={MAX_MENSAJE} aria-label="Mensaje para el asistente" placeholder="¿Qué necesitas?" value={mensaje} onChange={(e) => setMensaje(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); enviar(mensaje); } }} />
-        <div className="acciones">
-          {pensando ? <button type="button" className="boton" onClick={() => corte.current?.abort()}>Detener</button> : <button className="boton fuerte" disabled={!mensaje.trim()}>Enviar</button>}
-          <small>No escribas datos personales de nadie: el servicio de IA puede guardar lo que recibe.</small>
+        {!enPagina && <p className="l-destino">{destino ? <>Para «{destino.nombre}»{seleccion && <>, en especial «{seleccion.length > 40 ? `${seleccion.slice(0, 40)}…` : seleccion}»</>}</> : 'Toca un texto de la página para trabajar en él.'}</p>}
+        <div className="l-escribe">
+          <textarea ref={entrada} rows={enPagina ? 1 : 2} maxLength={MAX_MENSAJE} aria-label="Mensaje para el asistente" placeholder={enPagina ? (charla.length ? 'Pide un cambio' : 'O escribe lo que necesitas') : '¿Qué necesitas?'} value={mensaje} onChange={(e) => setMensaje(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); enviar(mensaje); } }} />
+          {enPagina && (pensando
+            ? <button type="button" className="l-enviar" aria-label="Detener" onClick={() => corte.current?.abort()}><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="1" /></svg></button>
+            : <button className="l-enviar" aria-label="Enviar" disabled={!mensaje.trim()}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5" /></svg></button>)}
         </div>
+        {!enPagina && (
+          <div className="acciones">
+            {pensando ? <button type="button" className="boton" onClick={() => corte.current?.abort()}>Detener</button> : <button className="boton fuerte" disabled={!mensaje.trim()}>Enviar</button>}
+          </div>
+        )}
       </form>
+    </>
+  );
+  if (enPagina) return <section ref={caja} className="charla" aria-label="Conversar">{deNuevo && <header>{deNuevo}</header>}{cuerpo}</section>;
+  return (
+    <aside ref={caja} className="lado" aria-label="Asistente" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); manos?.current.campo?.focus(); } }}>
+      <header>
+        <h2>Asistente</h2>
+        {deNuevo}
+        <button type="button" onClick={cerrar}>Cerrar</button>
+      </header>
+      {cuerpo}
     </aside>
   );
 }

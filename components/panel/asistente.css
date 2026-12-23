@@ -1,16 +1,61 @@
-/* Asistente: un pedido arriba y lo que sabe debajo. Sin cajas: líneas finas y la respuesta marcada con el oro de la web. */
-.as-pedir{gap:18px}
-.as-form{display:grid;gap:12px;max-width:720px}
-.as-form textarea{min-height:88px}
-.as-form .acciones small{max-width:44ch;line-height:1.4}
-.as-respuesta{display:grid;gap:14px;max-width:720px;padding-left:16px;border-left:2px solid var(--gold);transition:opacity .2s}
-.as-respuesta.viejo{opacity:.45}
-.as-respuesta>p{white-space:pre-wrap;font-size:17px;line-height:1.55;letter-spacing:-.005em;overflow-wrap:anywhere}
-.as-perfil{display:grid;gap:18px;max-width:720px}
-.as-guardar small{line-height:1.4}
-@media (min-width:1024px){
-  .as-perfil{grid-template-columns:1fr 1fr;max-width:1100px;gap:22px 32px;align-items:start}
-  .as-perfil>.campo:first-child,.as-perfil>.campo:nth-child(2),.as-guardar,.as-perfil>.error{grid-column:1/-1}
-  .as-perfil>.campo:first-child,.as-perfil>.campo:nth-child(2){max-width:720px}
+/* Asistente: una sola conversación, a todo lo ancho, y lo que sabe de la iglesia. Sin cajas: líneas finas.
+   En el celular cada una es una parte de la barra de abajo; en computadora van juntas, lo que sabe a la derecha. */
+.asistente{display:grid;gap:32px;align-items:start}
+@media(max-width:899px){
+  .asistente[data-ver=conversar]>.sabe,.asistente[data-ver=sabe]>.charla{display:none}
+  .hoja:has(>.asistente){padding-bottom:var(--bajo)}
 }
-.as-perfil>.error{white-space:pre-line;max-width:720px}
+
+/* la conversación: lo que se escribe queda abajo, sobre la barra, y sube con el teclado */
+.charla{display:flex;flex-direction:column;width:100%;max-width:720px;min-height:calc(100dvh - var(--bajo) - 16px)}
+.charla>header{display:flex;justify-content:flex-end}
+.charla .l-charla{flex:1;padding:0 0 24px;overflow:visible}
+.charla .l-charla>:is(.l-yo,.l-ia){scroll-margin-bottom:140px}
+.charla .l-ia>p,.charla .l-usar>p{font-size:17px;line-height:1.55;letter-spacing:-.005em}
+.charla form{position:sticky;bottom:var(--bajo);z-index:5;display:grid;gap:6px;margin-inline:calc(-1*var(--pad));padding:10px var(--pad) 12px;background:var(--bg);border-top:1px solid var(--line)}
+.dentro:has(.charla textarea:focus) .charla form{bottom:var(--teclado,0px)}
+.charla form small{font-size:12px}
+.l-escribe{display:flex;align-items:flex-end;gap:8px}
+.charla .l-escribe textarea{flex:1;min-height:48px}
+.l-enviar{flex:none;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:var(--r);background:var(--blue);color:#fff}
+.l-enviar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.l-enviar rect{fill:currentColor;stroke:none}
+
+/* para empezar: una pregunta grande y unas filas */
+.c-empieza{display:grid;gap:20px;padding-top:8px}
+.panel-app .c-empieza h2{margin-top:20px;font-size:clamp(38px,4.6vw,56px);line-height:.95;letter-spacing:-.055em}
+.c-opciones{display:grid}
+.c-opciones button>span{display:grid}
+.c-opciones button small{font-weight:400;font-size:14px;letter-spacing:0;color:var(--soft)}
+.c-opciones button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;font-weight:500;font-size:17px;letter-spacing:-.015em;text-align:left}
+:is(.c-opciones,.sabe-fila) svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--soft);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* lo que sabe: cada cosa en una fila, con lo que dice; se abre una a la vez */
+.sabe{display:grid;gap:12px;align-content:start}
+.sabe-intro{font-size:14px;color:var(--soft)}
+.sabe-filas{display:grid;border-top:1px solid var(--line)}
+.sabe-fila{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.sabe-fila>span{flex:1;display:grid;min-width:0}
+.sabe-fila b{display:flex;align-items:baseline;gap:10px;font-weight:600;font-size:16px;letter-spacing:-.015em}
+.sabe-fila i{font-style:normal;font-size:12px;font-weight:600;color:var(--goldink)}
+.sabe-fila b+span{font-size:14px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sabe-fila .vacia{font-style:italic}
+.sabe-abierta{display:grid;gap:10px;padding:14px 0 16px;border-bottom:1px solid var(--line)}
+.sabe-abierta .campo label{font-weight:600;font-size:16px;letter-spacing:-.015em}
+.sabe-abierta .error{white-space:pre-line}
+.sabe>small{line-height:1.4}
+.sabe>small:empty{display:none}
+@media(max-width:899px){.sabe>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+
+@media(min-width:900px){
+  .asistente{grid-template-columns:minmax(0,1fr) 380px;gap:56px}
+  /* la conversación se queda a la vista y lo que dice se desplaza dentro */
+  .charla{position:sticky;top:112px;height:calc(100dvh - 144px);min-height:420px}
+  .charla .l-charla{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:8px}
+  .charla form{position:static;margin:0;padding:12px 0 0}
+  .c-opciones{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .c-opciones button{min-height:64px;padding:0 18px;border:1px solid var(--line);border-radius:var(--r);transition:border-color .2s}
+  .c-opciones button:hover{border-color:var(--ink)}
+  .sabe{padding-left:32px;border-left:1px solid var(--line)}
+  .sabe-fila:hover b{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+}

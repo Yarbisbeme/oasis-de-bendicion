@@ -6,8 +6,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, type MouseEvent, type TouchEvent } from 'react';
 import { BotonEnvio, Llegando } from './Espera';
 import { AvisosBarra, Insignia, ListaAvisos, useBandeja } from './Bandeja';
-import { abrirHojaBaja, avisarDeslizar, hayHojaAbierta, useHojaBaja } from './HojaBaja';
+import { abrirHojaBaja, avisarDeslizar, hayHojaAbierta, hojaEnHistoria, useHojaBaja } from './HojaBaja';
 import { Instalar } from './Instalar';
+import { marcarPaso } from './paso';
 
 /** La O del logo: en el celular es el botón que abre las secciones. */
 const O = { src: '/img/logo/o-color.webp', ancho: 407, alto: 1204 };
@@ -50,6 +51,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
     else if (Math.abs(dy) > 32 && Math.abs(dy) > 1.5 * Math.abs(dx)) {
       // hacia arriba la siguiente sección, hacia abajo la anterior; de la última se vuelve a la primera
       const i = Math.max(0, secciones.findIndex(([href]) => href === ruta)), n = secciones.length;
+      marcarPaso('adelante');
       router.push(secciones[(i + (dy < 0 ? 1 : -1) + n) % n][0]);
     } else return;
     deslizo.current = true;
@@ -58,7 +60,18 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
   // lo que se toca al terminar de deslizar no cuenta como toque
   const sinToque = (e: MouseEvent) => { if (deslizo.current) { e.preventDefault(); e.stopPropagation(); } };
   // al tocar otra sección el menú sigue abierto, con su aviso de carga, y se cierra cuando la página responde
-  const alTocar = (href: string) => () => { if (href === ruta) cerrar(); };
+  // la sección elegida en la hoja ocupa la entrada que dejó la hoja: «atrás» vuelve directo a donde estabas
+  const alTocar = (href: string) => (e: MouseEvent) => {
+    if (href.split('#')[0] === ruta) return cerrar();
+    marcarPaso('adelante');
+    if (hojaEnHistoria()) { e.preventDefault(); router.replace(href); }
+  };
+  // «atrás», con el botón, el gesto del celular o el del navegador: lo de antes entra desde la izquierda
+  useEffect(() => {
+    const volver = () => marcarPaso('atras');
+    addEventListener('popstate', volver);
+    return () => removeEventListener('popstate', volver);
+  }, []);
   return (
     <header className={abierto ? 'barra abierta' : 'barra'} onTouchStart={alEmpezar} onTouchEnd={alSoltar} onClickCapture={sinToque}>
       <Link href="/panel" className="barra-logo"><img src={LOGO.src} width={LOGO.ancho} height={LOGO.alto} alt="Oasis de Bendición, panel" /></Link>
@@ -72,7 +85,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
       <div className="fondo-bajo" aria-hidden="true" onClick={cerrar} />
       <div className="barra-hoja hoja-baja" id="barra-hoja" {...gestos}>
         <span className="hoja-asa" aria-hidden="true" />
-        <ListaAvisos alIr={(enlace, fuera) => { if (fuera || enlace.split('#')[0] === ruta) cerrar(); }} />
+        <ListaAvisos alIr={(enlace, fuera, e) => (fuera ? cerrar() : alTocar(enlace)(e))} />
         <nav aria-label="Panel">
           {secciones.map(([href, texto, breve]) => (
             <Link key={href} href={href} aria-current={ruta === href ? 'page' : undefined} onClick={alTocar(href)}>

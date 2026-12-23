@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { marcarLeidos } from '@/app/(panel)/panel/acciones';
 import { accion, esFuera, pideAlgo, urgente, type Notificacion } from '@/contenido/avisos';
 import type { AvisoPendiente } from '@/servidor/avisos';
@@ -78,7 +78,7 @@ export function Bandeja({ inicial, pendientes: iniciales, clave, children }: { i
   return <Contexto value={valor}>{children}</Contexto>;
 }
 
-function Aviso({ n, abrir }: { n: Notificacion; abrir: () => void }) {
+function Aviso({ n, abrir }: { n: Notificacion; abrir: (e: MouseEvent) => void }) {
   const fuera = esFuera(n.enlace), contenido = (
     <>
       <b>{n.titulo}</b>
@@ -95,13 +95,13 @@ function Aviso({ n, abrir }: { n: Notificacion; abrir: () => void }) {
 }
 
 /** La lista: en el celular arriba de las secciones, en la computadora al tocar «Avisos». alIr: se tocó algo que lleva a esa dirección. */
-export function ListaAvisos({ alIr }: { alIr?: (enlace: string, fuera: boolean) => void }) {
+export function ListaAvisos({ alIr }: { alIr?: (enlace: string, fuera: boolean, e: MouseEvent) => void }) {
   const { bandeja, marcar, clave } = useBandeja(), { estado } = useTelefono(clave);
   const [todos, setTodos] = useState(false);
   if (!bandeja) return null;
   const { lista, nuevas } = bandeja;
   const visibles = todos ? lista : lista.filter((n, i) => !n.leido || i < CORTA).slice(0, Math.max(CORTA, nuevas));
-  const abrir = (n: Notificacion) => () => { if (!n.leido) marcar([n.id]); alIr?.(n.enlace, esFuera(n.enlace)); };
+  const abrir = (n: Notificacion) => (e: MouseEvent) => { if (!n.leido) marcar([n.id]); alIr?.(n.enlace, esFuera(n.enlace), e); };
   return (
     <section className="lista-avisos" aria-labelledby="avisos-titulo">
       <div className="avisos-cabeza">
@@ -110,7 +110,7 @@ export function ListaAvisos({ alIr }: { alIr?: (enlace: string, fuera: boolean) 
       </div>
       {lista.length ? <ul>{visibles.map((n) => <Aviso key={n.id} n={n} abrir={abrir(n)} />)}</ul> : <p className="avisos-vacio">Nada por ahora. Aquí te llega lo que te toca saber del panel.</p>}
       {visibles.length < lista.length && <button type="button" className="texto avisos-mas" onClick={() => setTodos(true)}>Ver los anteriores</button>}
-      <Link href="/panel/que-me-llega" className="avisos-ajustes" onClick={() => alIr?.('/panel/que-me-llega', false)}>
+      <Link href="/panel/que-me-llega" className="avisos-ajustes" onClick={(e) => alIr?.('/panel/que-me-llega', false, e)}>
         {estado === 'apagado' || estado === 'instalar' ? 'Recibir avisos en este aparato' : 'Qué me llega y cuándo'}<span aria-hidden="true">›</span>
       </Link>
     </section>

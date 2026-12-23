@@ -15,6 +15,7 @@ import { Fe, Google, Invitaciones, MenuPie, Muro, NombreZona, Pasos, Pastores, R
 import { FrasesWeb } from './FrasesWeb';
 import { Ministerios } from './Ministerios';
 import { Partes } from './Partes';
+import { useParte } from './paso';
 import { Suave } from './Suave';
 import { Publicar, type Fase } from './Publicar';
 import { ConIA, type Pruebas } from './Retoque';
@@ -69,7 +70,8 @@ export type Cambia = (f: (c: Contenido) => void) => void;
 
 export function Editor({ inicial, revision, publicado, admin, conIA, aviso: avisoInicial }: Props) {
   const [c, setC] = useState(inicial);
-  const [zona, setZona] = useState<Zona>('muro');
+  // la parte va en la dirección: «atrás» vuelve a la de antes
+  const [zona, setZona] = useParte<Zona>('parte', zonas, 'muro');
   const [estado, setEstado] = useState<Estado>('guardado');
   const [error, setError] = useState('');
   const [enWeb, setEnWeb] = useState(publicado);
@@ -188,7 +190,7 @@ export function Editor({ inicial, revision, publicado, admin, conIA, aviso: avis
           {zonas.map((z) => (
             <button key={z} type="button" role="tab" id={`z-${z}`} aria-selected={zona === z} aria-controls="zona" onClick={() => setZona(z)}>
               <span className="nombre">{nombreZona(c, z)}</span>
-              {cambiadas.includes(z) && <span className="cambio"><span className="oculto">, con cambios sin publicar</span></span>}
+              {cambiadas.includes(z) && <small className="cambio"><span className="oculto">, con cambios </span>Sin publicar</small>}
             </button>
           ))}
         </div>
@@ -203,7 +205,7 @@ export function Editor({ inicial, revision, publicado, admin, conIA, aviso: avis
         </section>
       </div>
       <VistaPrevia c={c} zona={zona} />
-      <Partes etiqueta="Partes de la web" items={zonas.map((z) => ({ clave: z, nombre: nombreZona(c, z), breve: BREVE[z], cambio: cambiadas.includes(z) }))} actual={zona} elegir={(z) => setZona(z as Zona)}
+      <Partes etiqueta="Partes de la web" items={zonas.map((z) => ({ clave: z, nombre: nombreZona(c, z), breve: BREVE[z], cambio: cambiadas.includes(z) }))} actual={zona} elegir={(z, reemplazar) => setZona(z as Zona, reemplazar)}
         acciones={<><AbrirVista icono />{conIA && <AbrirAsistente icono />}</>} />
 
       <div className="flota">

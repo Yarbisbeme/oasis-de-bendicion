@@ -26,6 +26,8 @@ export function useDeslizar(alDeslizar: (paso: 1 | -1) => void) {
 /** Si hay una entrada en el historial puesta por una hoja abierta: «atrás» la quita y cierra la hoja en vez de salir de la página.
     Es una sola para las dos hojas: pasar de una a otra no añade otra. */
 let enHistoria = false;
+/** Si una hoja abierta dejó su entrada: lo que se elige en ella la sustituye, para que «atrás» no tenga que pasar dos veces. */
+export const hojaEnHistoria = () => enHistoria;
 
 /** Si la hoja de ese nombre está abierta, cómo cerrarla y lo que necesita para cerrarse deslizándola hacia abajo. */
 export function useHojaBaja(nombre: string) {
