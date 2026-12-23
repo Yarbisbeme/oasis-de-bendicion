@@ -97,7 +97,7 @@ const DATOS = {
   escribenos: { zona: 'menu', nombre: 'Invitación a escribir', de: 'Escríbenos', max: 20, ayuda: 'Sale en el pie y en el botón de Reuniones.' },
   piePregunta: { zona: 'menu', nombre: 'Texto', de: '¿Tienes preguntas o necesitas oración?', max: 80, opcional: true },
   pieInstagram: { zona: 'menu', nombre: 'Enlace', de: 'Instagram', max: 20 },
-  instagram: { zona: 'menu', nombre: 'Dirección de Instagram', de: 'https://www.instagram.com/oasisdebendicionministerio/', max: 120, ayuda: 'Cópiala completa, desde https://' },
+  instagram: { zona: 'menu', nombre: 'Dirección de Instagram', de: 'https://www.instagram.com/miob_rd/', max: 120, ayuda: 'Cópiala completa, desde https://' },
 
   googleTitulo: { zona: 'google', nombre: 'Título', de: 'Oasis de Bendición II · Iglesia en Sabana Toro, San Cristóbal', max: 70 },
   googleCompartir: { zona: 'google', nombre: 'Texto al compartir el enlace', de: 'Iglesia Oasis de Bendición II · Calle Principal 3B, Sabana Toro, San Cristóbal.', max: 160 },
