@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { esArchivoPropio, esquemaDiseno } from '@/contenido/esquema';
 import { esHistoria, esVideoIG, MAX_ALT, MAX_FOTOS, problema, type FotoIG, type MedioIG } from '@/contenido/instagram';
+import { SITIO } from '@/contenido/iglesia';
 import { diceHora } from '@/contenido/programar';
 import { conPermiso } from './sesion';
 import { clienteServidor, clienteSesion } from './supabase';
@@ -165,10 +166,15 @@ async function preparar(cuenta: string, token: string, texto: string, medios: Me
   return crear(cuenta, token, { media_type: 'CAROUSEL', children: hijos.join(','), caption: texto });
 }
 
+/** Le dice al reloj de la base a dónde avisar. Así la dirección de la web se escribe en un solo lugar. */
+const conectarReloj = (db: SupabaseClient) => db.rpc('conectar_reloj', { p_direccion: `${SITIO}/automatico/instagram` });
+
 /** Le pone hora a la revisión que el administrador tenía delante, o se la quita con null. */
 export async function ponerHora(id: number, revision: number, hora: Date | null): Promise<string | null> {
   const db = clienteServidor();
   if (!db || !permiso()) return 'Falta conectar la cuenta de Instagram.';
+  // sin reloj quedaría esperando para siempre
+  if (hora && (await conectarReloj(db)).error) return 'No se pudo guardar la hora. Inténtalo otra vez.';
   // sin "enviado" el reloj no la confunde con un intento anterior
   const { data, error } = await db.from('instagram').update({ programada: hora?.toISOString() ?? null, enviado: null, fallo: null })
     .eq('id', id).eq('estado', 'pendiente').eq('revision', revision).select('id');
@@ -180,7 +186,8 @@ export async function ponerHora(id: number, revision: number, hora: Date | null)
 export async function publicarProgramadas() {
   const db = clienteServidor();
   if (!db) return;
-  await retomar(db);
+  // la tarea diaria también pasa por aquí: si cambia el dominio, el reloj se entera
+  await Promise.all([retomar(db), conectarReloj(db)]);
   const { data, error } = await db.from('instagram').select('id, revision, programada, enviado').eq('estado', 'pendiente').lte('programada', new Date().toISOString()).order('programada').limit(10);
   if (error) return anotar('leer las programadas', error);
   await Promise.all(data.map(async (f) => {
