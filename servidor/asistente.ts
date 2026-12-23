@@ -1,7 +1,7 @@
 import 'server-only';
 import { leerPublicado } from '@/contenido';
 import { cuando, detalle, hoy, partes, vigentes } from '@/contenido/actividades';
-import { BIBLIA, perfilDe, type Perfil, type Tarjeta, type TipoPedido } from '@/contenido/asistente';
+import { BIBLIA, perfilDe, type Perfil, type Tarjeta, type TipoPedido, type Trozo } from '@/contenido/asistente';
 import { escrita, proximas } from '@/contenido/calendario';
 import { conHorario, detalleHorario } from '@/contenido/horario';
 import { NOMBRE } from '@/contenido/iglesia';
@@ -36,7 +36,7 @@ function opciones(): Opcion[] {
   });
 }
 
-/** Lo que se espera a cada modelo y a todos juntos. La página permite 120 segundos: siempre alcanza para contestar algo. */
+/** Lo que se espera a cada modelo sin que escriba nada, y a todos juntos. La ruta permite 120 segundos: siempre alcanza para contestar algo. */
 const ESPERA = 20000, PLAZO = 80000;
 /** Un texto usa unos 500. El resto es para los modelos que piensan antes de escribir. */
 const MAX_TOKENS = 3000;
@@ -114,18 +114,41 @@ function deLaTarjeta({ formato, fotos }: Tarjeta) {
   ].filter(Boolean).join('\n');
 }
 
-export type Respuesta = { ok: true; texto: string; modelo: string; cortada: boolean } | { ok: false; error: string };
+/** Quita el razonamiento de los modelos que piensan en voz alta y las marcas de formato, que en Instagram se verían tal cual. Sirve también
+    con el texto a medias. Las etiquetas (#Fe) no llevan espacio y se quedan. */
+const limpio = (t: string) => t.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^\s*<(?:t(?:h(?:i(?:n(?:k(?:>[\s\S]*)?)?)?)?)?)?$/i, '')
+  .replaceAll('**', '').replace(/^#{1,6}[ \t]+/gm, '').trim();
 
-/** Quita el razonamiento de los modelos que piensan en voz alta y las marcas de formato, que en Instagram se verían tal cual. Las etiquetas (#Fe) no llevan espacio y se quedan. */
-const limpio = (t: string) => t.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^\s*<think>[\s\S]*$/i, '')
-  .replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#{1,6}[ \t]+/gm, '').trim();
+type Parte = { error?: unknown; choices?: { finish_reason?: string | null; delta?: { content?: string | null } }[] };
 
-type Salida = { choices?: { finish_reason?: string | null; message?: { content?: string | null } }[] };
+/** Lee lo que manda la IA según llega. Al final devuelve si terminó bien o se quedó a medias. */
+async function* leer(cuerpo: ReadableStream<Uint8Array>): AsyncGenerator<string, boolean> {
+  let resto = '', razon: string | null = null;
+  for await (const pedazo of cuerpo.pipeThrough(new TextDecoderStream() as ReadableWritablePair<string, Uint8Array>) as unknown as AsyncIterable<string>) {
+    const renglones = (resto + pedazo).split('\n');
+    resto = renglones.pop()!;
+    for (const r of renglones) {
+      if (!r.startsWith('data:')) continue;
+      const dato = r.slice(5).trim();
+      if (dato === '[DONE]') return razon !== 'length';
+      const p = JSON.parse(dato) as Parte, parte = p.choices?.[0];
+      if (p.error) throw new Error('error a mitad');
+      razon = parte?.finish_reason ?? razon;
+      if (parte?.delta?.content) yield parte.delta.content;
+    }
+  }
+  return razon !== null && razon !== 'length';
+}
 
-/** Lo que devuelve la IA. Quien llama ya comprobó que es del equipo. */
-export async function preguntar(tipo: TipoPedido, texto: string, tarjeta?: Tarjeta): Promise<Respuesta> {
-  const quienes = opciones(), limite = Date.now() + PLAZO;
-  if (!quienes.length) return { ok: false, error: 'Falta la clave de la IA en Vercel. El README dice cuál.' };
+const no = (error: string): Trozo => ({ fin: { ok: false, error } });
+
+type Preparado = { messages: { role: string; content: string }[]; tardo: number };
+
+/** Junta lo que la IA necesita saber. Quien llama ya comprobó que es del equipo. Va aparte de escribir porque usa la sesión, y Next solo la deja
+    leer antes de empezar a responder. */
+export async function preparar(tipo: TipoPedido, texto: string, tarjeta?: Tarjeta): Promise<Preparado | { error: string }> {
+  const inicio = Date.now();
+  if (!conClave()) return { error: 'Falta la clave de la IA en Vercel. El README dice cuál.' };
   const base = await clienteSesion();
   const [contenido, perfil, publicadas] = await Promise.all([
     leerPublicado(),
@@ -133,7 +156,7 @@ export async function preguntar(tipo: TipoPedido, texto: string, tarjeta?: Tarje
     base.from('instagram').select('texto').eq('estado', 'publicada').neq('texto', '').order('publicado', { ascending: false }).limit(EJEMPLOS),
   ]);
   // sin el perfil escribiría con otra voz y sin lo que hay que evitar: mejor avisar
-  if (perfil.error) return { ok: false, error: 'No se pudo leer lo que sabe de la iglesia. Inténtalo otra vez.' };
+  if (perfil.error) return { error: 'No se pudo leer lo que sabe de la iglesia. Inténtalo otra vez.' };
   const datos = perfilDe(perfil.data.perfil);
   // sin publicaciones todavía, o sin la tabla de Instagram, sigue igual
   const ejemplos = (publicadas.data ?? []).map((x) => (x.texto as string).trim()).filter(Boolean);
@@ -142,38 +165,62 @@ export async function preguntar(tipo: TipoPedido, texto: string, tarjeta?: Tarje
     { role: 'user', content: [INSTRUCCION[tipo](texto), tarjeta && deLaTarjeta(tarjeta)].filter(Boolean).join('\n\n') },
   ];
 
-  let ocupado = false, cortada: Respuesta | null = null;
+  return { messages, tardo: Date.now() - inicio };
+}
+
+/** Lo que va escribiendo la IA. "corte" avisa si la persona se fue. */
+export async function* escribir({ messages, tardo }: Preparado, corte: AbortSignal): AsyncGenerator<Trozo, void> {
+  const quienes = opciones(), limite = Date.now() + PLAZO;
+  let ocupado = false, cortada: Trozo | null = null;
   // servicios que no aceptaron la clave: no se les vuelve a preguntar
   const cerrados = new Set<string>();
   for (const { modelo, url, clave } of quienes) {
     if (cerrados.has(url)) continue;
-    const queda = limite - Date.now();
-    if (queda < 5000) break;
-    let r: Response, json: Salida | null = null;
+    const empieza = Date.now();
+    if (limite - empieza < 5000) break;
+    // el reloj cuenta hasta la primera palabra y vuelve a empezar con cada una: escribir un texto largo no es estar colgado
+    const colgado = new AbortController();
+    let reloj: ReturnType<typeof setTimeout> | undefined;
+    const esperar = () => { clearTimeout(reloj); reloj = setTimeout(() => colgado.abort(new DOMException('', 'TimeoutError')), Math.max(0, Math.min(ESPERA, limite - Date.now()))); };
+    esperar();
+    let crudo = '', visto = '', primera = 0, entero = false;
     try {
-      r = await fetch(`${url}/chat/completions`, {
+      const r = await fetch(`${url}/chat/completions`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ model: modelo, messages, temperature: 0.7, top_p: 0.9, max_tokens: MAX_TOKENS, stream: false, ...AJUSTES[modelo] }),
-        cache: 'no-store', signal: AbortSignal.timeout(Math.min(ESPERA, queda)),
+        headers: { Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+        body: JSON.stringify({ model: modelo, messages, temperature: 0.7, top_p: 0.9, max_tokens: MAX_TOKENS, stream: true, ...AJUSTES[modelo] }),
+        cache: 'no-store', signal: AbortSignal.any([corte, colgado.signal]),
       });
-      if (r.ok) json = await r.json();
+      if (!r.ok || !r.body) {
+        if (r.status === 429) ocupado = true;
+        if (r.status === 401 || r.status === 403) cerrados.add(url);
+        console.warn('La IA rechazó el pedido:', modelo, r.status);
+        continue;
+      }
+      const partes = leer(r.body);
+      for (;;) {
+        const p = await partes.next();
+        if (p.done) { entero = p.value; break; }
+        crudo += p.value;
+        const va = limpio(crudo);
+        if (!va || va === visto) continue;
+        primera ||= Date.now();
+        esperar();
+        visto = va;
+        yield { va };
+      }
     } catch (e) {
+      if (corte.aborted) return;
       console.warn('La IA no respondió:', modelo, e instanceof Error ? e.name : 'desconocido');
-      continue;
-    }
-    if (!r.ok) {
-      if (r.status === 429) ocupado = true;
-      if (r.status === 401 || r.status === 403) cerrados.add(url);
-      console.warn('La IA rechazó el pedido:', modelo, r.status);
-      continue;
-    }
-    const parte = json?.choices?.[0], salida = limpio(parte?.message?.content ?? '');
-    if (salida && parte?.finish_reason !== 'length') return { ok: true, texto: salida, modelo, cortada: false };
+    } finally { clearTimeout(reloj); }
+    // solo tiempos: lo que se pide y lo que se escribe no va a los registros
+    if (visto) console.info(`Asistente: ${modelo}, ${tardo} ms leyendo la web, ${primera - empieza} ms hasta la primera palabra, ${Date.now() - primera} ms escribiendo, ${visto.length} letras${entero ? '' : ', a medias'}`);
+    if (visto && entero) return yield { fin: { ok: true, texto: visto, modelo, cortada: false } };
     // a medias es mejor que nada, pero antes se prueba con los demás
-    if (salida) cortada ??= { ok: true, texto: salida, modelo, cortada: true };
-    console.warn(salida ? 'La IA cortó la respuesta:' : 'La IA devolvió una respuesta vacía:', modelo);
+    if (visto) cortada ??= { fin: { ok: true, texto: visto, modelo, cortada: true } };
+    else if (entero) console.warn('La IA devolvió una respuesta vacía:', modelo);
   }
-  if (!cortada && quienes.every((q) => cerrados.has(q.url))) return { ok: false, error: 'El servicio de IA no aceptó la clave. Revísala en Vercel.' };
-  return cortada ?? { ok: false, error: ocupado ? 'Se hicieron muchos pedidos seguidos. Espera un minuto y vuelve a intentarlo.' : 'La IA no respondió. Inténtalo en un momento.' };
+  if (cortada) return yield cortada;
+  if (quienes.every((q) => cerrados.has(q.url))) return yield no('El servicio de IA no aceptó la clave. Revísala en Vercel.');
+  yield no(ocupado ? 'Se hicieron muchos pedidos seguidos. Espera un minuto y vuelve a intentarlo.' : 'La IA no respondió. Inténtalo en un momento.');
 }

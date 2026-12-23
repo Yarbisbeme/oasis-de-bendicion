@@ -251,7 +251,7 @@ function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, t
   const entrada = useRef<HTMLInputElement>(null), campo = useRef<HTMLTextAreaElement>(null), idTexto = useId(), idAlt = useId();
   const [ver, setVer] = useState(0), [avance, setAvance] = useState<number | null>(null), [error, setError] = useState('');
   const [clip, setClip] = useState<VideoAbierto | null>(null), [abriendo, setAbriendo] = useState(false);
-  // Next manda las acciones de una en una: mientras la IA escribe, subir o guardar se quedarían esperando
+  // mientras la IA escribe no se cambian las fotos ni el formato: el texto que llega es para lo que había al pedirlo
   const [escribiendo, empezarTexto] = useTransition();
   // al cerrar el editor lo empezado se queda como estaba. "cual" es la foto que se está cambiando
   const [mesa, setMesa] = useState<Mesa | null>(null), [estudio, setEstudio] = useState<{ cual: number | null; archivos: File[] } | null>(null);
