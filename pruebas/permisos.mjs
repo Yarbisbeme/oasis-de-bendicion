@@ -74,6 +74,17 @@ try {
   await raiz.from('instagram').update({ estado: 'enviando' }).eq('id', post.data.id);
   ok('nadie cambia ni quita lo que se está enviando', !(await admin.c.from('instagram').update({ texto: 'prueba-permisos' }).eq('id', post.data.id).select('id')).data?.length && !(await admin.c.from('instagram').delete().eq('id', post.data.id).select('id')).data?.length);
 
+  const pl = (c) => c.from('plantillas').insert({ nombre: 'prueba-permisos', datos: { fondo: '#121316', capas: [] } }).select('id').single();
+  for (const [quien, c] of [['el público', anon], ['una cuenta sin perfil', extrano.c], ['alguien sin acceso', inactivo.c]]) {
+    const [l, i] = await Promise.all([c.from('plantillas').select('id'), pl(c)]);
+    ok(`${quien} no ve ni guarda plantillas de diseño`, (l.error || !l.data.length) && i.error);
+  }
+  const [plSuya, plOtra] = [await pl(editor.c), await pl(admin.c)];
+  ok('un editor guarda una plantilla', !plSuya.error && !plOtra.error);
+  ok('nadie cambia una plantilla guardada', (await editor.c.from('plantillas').update({ nombre: 'otra' }).eq('id', plSuya.data.id)).error || !(await raiz.from('plantillas').select('id').eq('nombre', 'otra')).data.length);
+  ok('un editor no borra la de otro', !(await editor.c.from('plantillas').delete().eq('id', plOtra.data.id).select('id')).data?.length);
+  ok('un editor borra la suya y un administrador cualquiera', !!(await editor.c.from('plantillas').delete().eq('id', plSuya.data.id).select('id')).data?.length && !!(await admin.c.from('plantillas').delete().eq('id', plOtra.data.id).select('id')).data?.length);
+
   const sabe = (c) => c.from('asistente').select('revision').maybeSingle();
   const ensena = (c, r, x = { perfil: { voz: 'prueba-permisos' } }) => c.from('asistente').update(x).eq('id', 1).eq('revision', r).select('revision').maybeSingle();
   const va = (await sabe(raiz)).data.revision;
@@ -111,6 +122,7 @@ try {
   await raiz.from('visitas').delete().eq('dia', '2020-01-01');
   await raiz.from('reserva').delete().eq('datos->>texto', 'prueba-permisos');
   await raiz.from('instagram').delete().eq('texto', 'prueba-permisos');
+  await raiz.from('plantillas').delete().eq('nombre', 'prueba-permisos');
   if (perfilAntes) await raiz.from('asistente').update({ perfil: perfilAntes }).eq('id', 1);
   await raiz.from('versiones').delete().gt('id', tope);
   await raiz.from('borrador').update({ contenido: antes.contenido, revision: antes.revision, actualizado: antes.actualizado, actualizado_por: antes.actualizado_por }).eq('id', 1);

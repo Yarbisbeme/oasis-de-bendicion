@@ -91,6 +91,7 @@ En `/panel` el equipo de la iglesia cambia fotos, videos, horarios y textos sin 
 - En Reserva el equipo guarda fotos y frases aprobadas. Si pasan 7 días sin publicar, la web cambia sola una foto de la portada y una de las frases, que salen al azar al entrar. Lo revisa una tarea diaria de Vercel (`vercel.json`), solo en producción, y la base de datos comprueba que de verdad toca.
 - En Instagram el equipo prepara publicaciones de hasta 10 fotos o un video, y un administrador las envía a la cuenta de la iglesia. Necesita `INSTAGRAM_TOKEN`, un permiso de la [API de Instagram](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-unified-login). El panel avisa dos semanas antes si va a vencer.
 - Las publicaciones y las historias se pueden diseñar ahí mismo, con seis estilos y los textos, fotos y colores de la web. Se escribe sobre la pieza y el navegador crea la imagen final.
+- En Diseños hay un editor de flyers con plantillas ([Konva](https://konvajs.org), licencia MIT). Las plantillas se llenan solas con una actividad, una reunión o un versículo de la web, y cada texto, foto o franja se mueve, se agranda y se cambia con el dedo. Sale en JPG o PNG para la publicación, la historia, un cuadrado o una hoja carta para imprimir, y puede ir directo a Instagram. Lo que el equipo guarda como plantilla queda para todos. Las de la iglesia están en `contenido/plantillas.ts`.
 - Una vez enviada, el servidor termina la publicación aunque se cierre el panel. Si algo la interrumpe, la retoma la tarea diaria o quien abra el panel.
 - Un administrador puede programar el día y la hora. La base mira cada minuto si toca alguna (`pg_cron`) y llama a la web, que le pasa su dirección desde `SITIO` en `contenido/iglesia.ts`.
 
@@ -112,7 +113,7 @@ npm run dev
 
 ### Copia de seguridad
 
-En Historial, un administrador descarga un ZIP con el contenido, la reserva, las publicaciones de Instagram, lo que sabe el asistente, las visitas y todo lo subido desde el panel. Para restaurarlo en una base nueva:
+En Historial, un administrador descarga un ZIP con el contenido, la reserva, las publicaciones de Instagram, las plantillas de diseño, lo que sabe el asistente, las visitas y todo lo subido desde el panel. Para restaurarlo en una base nueva:
 
 1. Ejecuta en ella los archivos de `supabase/migrations/`, en orden.
 2. Pon su dirección y sus claves en `.env.local`.

@@ -1,0 +1,197 @@
+import { COLORES, tonos, type Traido } from './diseno';
+
+/* Las plantillas del editor de diseños. Cada una es una hoja de 1080 de ancho con capas (foto, texto, franjas, logo).
+   Las medidas están en píxeles de la publicación de Instagram (1080 × 1350) y cada capa dice cómo se acomoda en
+   los demás tamaños: pegada arriba, pegada abajo o estirada con la hoja. Así una misma plantilla sirve para la
+   publicación, la historia, el cuadrado y la hoja para imprimir sin dibujarla cuatro veces. */
+
+export const ANCHO = 1080, ALTO_BASE = 1350;
+
+export const FORMATOS = [
+  { id: 'post', nombre: 'Publicación', alto: 1350, salida: [1080, 1350], instagram: true },
+  { id: 'historia', nombre: 'Historia o estado', alto: 1920, salida: [1080, 1920], instagram: true },
+  { id: 'cuadro', nombre: 'Cuadrado', alto: 1080, salida: [1080, 1080], instagram: false },
+  // carta: 8.5 × 11 pulgadas a 300 puntos por pulgada
+  { id: 'hoja', nombre: 'Hoja carta para imprimir', alto: 1398, salida: [2550, 3300], instagram: false },
+] as const;
+export type Formato = (typeof FORMATOS)[number]['id'];
+export const formatoDe = (id: Formato) => FORMATOS.find((f) => f.id === id)!;
+
+/** arriba y abajo: se quedan a la misma distancia de ese borde. escala: posición y alto crecen con la hoja. sigue: solo la posición. */
+export type Ancla = 'arriba' | 'abajo' | 'escala' | 'sigue';
+/** De qué color se pinta: los dos primeros se eligen solos según el fondo para que siempre se lea. */
+export type Tinta = 'texto' | 'acento' | 'fondo' | `#${string}`;
+/** Lo que se llena con los datos de la web. */
+export type Campo = 'titulo' | 'detalle' | 'numero' | 'dia';
+
+/** Dónde va en un tamaño concreto, cuando acomodarla sola no basta (en el cuadrado no cabe lo mismo que en la historia). */
+export type Ajuste = { x?: number; y?: number; w?: number; h?: number; tam?: number };
+type Caja = { id: string; x: number; y: number; w: number; h: number; ancla: Ancla; giro?: number; por?: Partial<Record<Formato, Ajuste>> };
+export type CapaTexto = Caja & {
+  tipo: 'texto'; campo?: Campo; texto: string; tam: number; letra: 'titulo' | 'serif'; peso: 400 | 500 | 600 | 700 | 800; cursiva?: boolean;
+  /** Alto del renglón y espacio entre letras (en partes del tamaño). */
+  linea: number; espacio: number; color: Tinta; alinear: 'left' | 'center' | 'right'; vertical: 'top' | 'middle' | 'bottom';
+  /** Se achica hasta caber en su caja. */
+  ajustar?: boolean;
+  /** Se escribió a mano: al cambiar de actividad no se reemplaza. */
+  mano?: boolean;
+};
+/** La foto siempre llena su marco. fx y fy: qué punto manda (0 a 1). */
+export type CapaFoto = Caja & { tipo: 'foto'; src: string | null; fx: number; fy: number; zoom: number };
+/** Franja del color del fondo que se funde con la foto. pasos: [opacidad, dónde], de abajo hacia arriba. */
+export type CapaVelo = Caja & { tipo: 'velo'; pasos: [number, number][] };
+export type CapaForma = Caja & { tipo: 'forma'; color: Tinta };
+/** El logo de la iglesia. Sobre un fondo de color va escrito, porque el logo tiene sus propios colores. */
+export type CapaLogo = Caja & { tipo: 'logo' };
+export type Capa = CapaTexto | CapaFoto | CapaVelo | CapaForma | CapaLogo;
+
+export type Plantilla = { nombre: string; fondo: string; capas: Capa[] };
+export type Guardada = { id: number; nombre: string; plantilla: Plantilla; autor: string | null; mia: boolean };
+
+export const MAX_CAPAS = 16, MAX_TEXTO_CAPA = 300, MAX_NOMBRE = 40;
+
+/* ---------- cómo se acomoda en cada tamaño ---------- */
+
+/** En la historia, Instagram tapa arriba y abajo: el texto se aleja de esos bordes. */
+const MARGEN_HISTORIA = { arriba: 194, abajo: -216 };
+
+export function colocar(c: Caja, f: Formato) {
+  const alto = formatoDe(f).alto, k = alto / ALTO_BASE, extra = f === 'historia' ? MARGEN_HISTORIA : { arriba: 0, abajo: 0 };
+  const base = { arriba: { y: c.y + extra.arriba, h: c.h }, abajo: { y: c.y + alto - ALTO_BASE + extra.abajo, h: c.h }, escala: { y: c.y * k, h: c.h * k }, sigue: { y: c.y * k, h: c.h } }[c.ancla];
+  return { x: c.x, w: c.w, ...base, ...c.por?.[f] };
+}
+/** Lo contrario: de donde quedó en este tamaño a lo que se guarda. Si ese tamaño tiene su propio lugar, se cambia solo ese. */
+export function devolver(c: Caja, x: number, y: number, w: number, h: number, f: Formato): Partial<Caja> {
+  const propio = c.por?.[f];
+  if (propio) return { por: { ...c.por, [f]: { ...propio, x, y, w, h } } };
+  const alto = formatoDe(f).alto, k = alto / ALTO_BASE, extra = f === 'historia' ? MARGEN_HISTORIA : { arriba: 0, abajo: 0 };
+  const yh = { arriba: { y: y - extra.arriba, h }, abajo: { y: y - alto + ALTO_BASE - extra.abajo, h }, escala: { y: y / k, h: h / k }, sigue: { y: y / k, h } }[c.ancla];
+  return { x, w, ...yh };
+}
+/** El tamaño de la letra en este formato. */
+export const tamDe = (c: CapaTexto, f: Formato) => c.por?.[f]?.tam ?? c.tam;
+
+export function pintura(t: Tinta, fondo: string) {
+  if (t === 'fondo') return fondo;
+  if (t === 'texto' || t === 'acento') return tonos(fondo)[t];
+  return t;
+}
+export const conLogo = (fondo: string) => tonos(fondo).conLogo;
+
+/* ---------- las de la iglesia ---------- */
+
+const BLANCO = COLORES.find((c) => c.nombre === 'Blanco')!.hex;
+const NEGRO = '#121316', AZUL_NOCHE = '#1b2f86', AZUL_MAR = '#0a6f99', ORO = '#d9a936', VINO = '#7a1f35';
+
+const texto = (id: string, campo: Campo | undefined, valor: string, caja: Omit<Caja, 'id'>, estilo: Partial<CapaTexto>): CapaTexto => ({
+  id, tipo: 'texto', ...(campo && { campo }), texto: valor, ...caja,
+  tam: 48, letra: 'titulo', peso: 500, linea: 1.2, espacio: -0.015, color: 'texto', alinear: 'left', vertical: 'bottom', ...estilo,
+});
+const titulo = (caja: Omit<Caja, 'id'>, tam: number, estilo: Partial<CapaTexto> = {}) =>
+  texto('titulo', 'titulo', 'Campamento de jóvenes', caja, { tam, peso: 800, linea: 0.88, espacio: -0.055, ajustar: true, ...estilo });
+const detalle = (caja: Omit<Caja, 'id'>, estilo: Partial<CapaTexto> = {}) => texto('detalle', 'detalle', '14 al 16 de febrero', caja, { ajustar: true, ...estilo });
+const firma = (caja: Omit<Caja, 'id'>): CapaTexto => texto('firma', undefined, 'Oasis de\nBendición II', caja, { tam: 43, peso: 700, linea: 0.98, espacio: -0.035, alinear: 'right' });
+const foto = (caja: Omit<Caja, 'id'>): CapaFoto => ({ id: 'foto', tipo: 'foto', src: null, fx: 0.5, fy: 0.25, zoom: 1, ...caja });
+const velo = (caja: Omit<Caja, 'id'>, pasos: [number, number][]): CapaVelo => ({ id: 'velo', tipo: 'velo', pasos, ...caja });
+
+/** Los seis estilos del estudio de Instagram, más un aviso para imprimir. */
+export const DE_LA_IGLESIA: (Plantilla & { id: string })[] = [
+  {
+    id: 'grande', nombre: 'Título grande', fondo: NEGRO,
+    capas: [
+      foto({ x: 0, y: 0, w: 1080, h: 1350, ancla: 'escala' }),
+      velo({ x: 0, y: 405, w: 1080, h: 945, ancla: 'escala' }, [[0.94, 0], [0.62, 0.5], [0, 1]]),
+      titulo({ x: 76, y: 520, w: 928, h: 590, ancla: 'abajo' }, 205),
+      detalle({ x: 76, y: 1124, w: 620, h: 150, ancla: 'abajo' }),
+      firma({ x: 704, y: 1170, w: 300, h: 104, ancla: 'abajo' }),
+    ],
+  },
+  {
+    id: 'fecha', nombre: 'Fecha', fondo: AZUL_MAR,
+    capas: [
+      foto({ x: 367, y: 0, w: 713, h: 864, ancla: 'escala', por: { cuadro: { h: 560 } } }),
+      texto('numero', 'numero', '14', { x: 43, y: 76, w: 980, h: 476, ancla: 'arriba', por: { cuadro: { y: 54, h: 380, tam: 500 } } }, { tam: 626, peso: 800, linea: 0.76, espacio: -0.08, color: 'acento', vertical: 'top' }),
+      texto('dia', 'dia', 'al 16\nde febrero', { x: 76, y: 616, w: 280, h: 110, ancla: 'arriba', por: { cuadro: { y: 446 } } }, { tam: 45, peso: 600, linea: 1.08, espacio: -0.025, vertical: 'top' }),
+      titulo({ x: 76, y: 880, w: 928, h: 230, ancla: 'abajo' }, 151, { linea: 0.9 }),
+      detalle({ x: 76, y: 1124, w: 620, h: 150, ancla: 'abajo' }),
+      firma({ x: 704, y: 1170, w: 300, h: 104, ancla: 'abajo' }),
+    ],
+  },
+  {
+    id: 'verso', nombre: 'Versículo', fondo: AZUL_NOCHE,
+    capas: [
+      foto({ x: 0, y: 0, w: 1080, h: 891, ancla: 'escala' }),
+      velo({ x: 0, y: 297, w: 1080, h: 595, ancla: 'escala' }, [[1, 0.04], [0, 1]]),
+      texto('titulo', 'titulo', 'Todo lo puedo en Cristo que me fortalece.', { x: 76, y: 640, w: 928, h: 500, ancla: 'abajo' }, { tam: 114, letra: 'serif', peso: 400, cursiva: true, linea: 1.04, espacio: -0.02, ajustar: true }),
+      detalle({ x: 76, y: 1186, w: 620, h: 88, ancla: 'abajo' }, { tam: 42, color: 'acento' }),
+      firma({ x: 704, y: 1170, w: 300, h: 104, ancla: 'abajo' }),
+    ],
+  },
+  {
+    id: 'bloque', nombre: 'Bloque', fondo: AZUL_NOCHE,
+    capas: [
+      foto({ x: 0, y: 0, w: 1080, h: 810, ancla: 'escala' }),
+      velo({ x: 0, y: 486, w: 1080, h: 325, ancla: 'escala' }, [[1, 0], [0, 1]]),
+      titulo({ x: 76, y: 715, w: 928, h: 400, ancla: 'sigue' }, 227, { vertical: 'top' }),
+      detalle({ x: 76, y: 1124, w: 620, h: 150, ancla: 'abajo' }),
+      firma({ x: 704, y: 1170, w: 300, h: 104, ancla: 'abajo' }),
+    ],
+  },
+  {
+    id: 'letras', nombre: 'Solo letras', fondo: ORO,
+    capas: [
+      titulo({ x: 76, y: 76, w: 928, h: 960, ancla: 'arriba' }, 270, { linea: 0.86, vertical: 'top' }),
+      detalle({ x: 76, y: 1124, w: 620, h: 150, ancla: 'abajo' }),
+      firma({ x: 704, y: 1170, w: 300, h: 104, ancla: 'abajo' }),
+    ],
+  },
+  {
+    id: 'marco', nombre: 'Marco', fondo: BLANCO,
+    capas: [
+      foto({ x: 54, y: 54, w: 972, h: 999, ancla: 'escala', por: { historia: { y: 270, h: 1075 }, cuadro: { h: 720 } } }),
+      titulo({ x: 54, y: 1072, w: 972, h: 118, ancla: 'abajo' }, 91, { linea: 0.95, espacio: -0.045, vertical: 'top' }),
+      detalle({ x: 54, y: 1200, w: 700, h: 86, ancla: 'abajo' }, { tam: 39 }),
+      { id: 'logo', tipo: 'logo', x: 896, y: 1150, w: 130, h: 123, ancla: 'abajo' },
+    ],
+  },
+  {
+    id: 'aviso', nombre: 'Aviso', fondo: VINO,
+    capas: [
+      { id: 'raya', tipo: 'forma', color: 'acento', x: 76, y: 76, w: 928, h: 8, ancla: 'arriba' },
+      texto('nota', undefined, 'Te esperamos', { x: 76, y: 112, w: 928, h: 60, ancla: 'arriba' }, { tam: 44, peso: 600, color: 'acento', vertical: 'top' }),
+      titulo({ x: 76, y: 196, w: 928, h: 640, ancla: 'arriba' }, 190, { linea: 0.9, vertical: 'top' }),
+      detalle({ x: 76, y: 1010, w: 700, h: 264, ancla: 'abajo' }, { tam: 52, linea: 1.25 }),
+      firma({ x: 704, y: 1170, w: 300, h: 104, ancla: 'abajo' }),
+    ],
+  },
+];
+
+/* ---------- llenar con lo que ya está en la web ---------- */
+
+/** Pone en la plantilla el título, el detalle, la fecha y la foto de algo de la web. Lo escrito a mano se queda. */
+export function llenar(p: Plantilla, t: Traido | null, hoy: { numero: string; dia: string }): Plantilla {
+  const valores: Record<Campo, string | undefined> = t
+    ? { titulo: t.pone.titulo, detalle: t.pone.detalle, numero: (t.pone.fecha ?? hoy).numero, dia: (t.pone.fecha ?? hoy).dia }
+    : { titulo: undefined, detalle: undefined, numero: hoy.numero, dia: hoy.dia };
+  return {
+    ...p,
+    capas: p.capas.map((c) => {
+      if (c.tipo === 'texto' && c.campo && !c.mano && valores[c.campo] !== undefined) return { ...c, texto: valores[c.campo]! };
+      if (c.tipo === 'foto' && t?.foto) return { ...c, src: t.foto, fx: 0.5, fy: 0.25, zoom: 1 };
+      return c;
+    }),
+  };
+}
+
+/** Pone una foto en todos los marcos que no tienen. */
+export const conFoto = (p: Plantilla, src: string | null): Plantilla => ({ ...p, capas: p.capas.map((c) => (c.tipo === 'foto' && !c.src ? { ...c, src } : c)) });
+
+/** Lo que Instagram le lee a las personas ciegas: lo escrito en la imagen. */
+export function leidoDe(p: Plantilla, max: number) {
+  const s = p.capas.filter((c): c is CapaTexto => c.tipo === 'texto' && c.id !== 'firma').map((c) => c.texto.replace(/\s+/g, ' ').trim()).filter(Boolean).join('. ');
+  return s.length <= max ? s : `${s.slice(0, s.lastIndexOf(' ', max - 1))}…`;
+}
+
+export const nombreCapa = (c: Capa) =>
+  c.tipo === 'foto' ? 'Foto' : c.tipo === 'velo' ? 'Franja de color' : c.tipo === 'forma' ? 'Raya' : c.tipo === 'logo' ? 'Logo'
+    : ({ titulo: 'Título', detalle: 'Detalle', numero: 'Número del día', dia: 'Día y mes' } as const)[c.campo!] ?? (c.id === 'firma' ? 'Nombre de la iglesia' : 'Texto');
