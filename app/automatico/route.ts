@@ -4,8 +4,10 @@ import { ETIQUETA, leerPublicado } from '@/contenido';
 import { terminoAyer } from '@/contenido/actividades';
 import { publicarProgramadas } from '@/servidor/instagram';
 import { barrer } from '@/servidor/medios';
+import { recordar } from '@/servidor/recordatorios';
 import { actualizarSola } from '@/servidor/reserva';
 import { clienteServidor } from '@/servidor/supabase';
+import { repartir } from '@/servidor/telefono';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -23,6 +25,11 @@ export async function GET() {
     const cambio = await actualizarSola(db);
     // una actividad que terminó ayer sale de la página guardada aunque nadie publique
     if (cambio || terminoAyer((await leerPublicado()).actividades)) revalidateTag(ETIQUETA, { expire: 0 });
+    // los avisos de la mañana: actividades que se acercan, permisos por vencer y la Reserva
+    after(async () => {
+      await recordar(db, await leerPublicado(), cambio).catch((e) => console.error('Avisos de la mañana:', e instanceof Error ? e.message : e));
+      await repartir(db);
+    });
     return responde(cambio);
   } catch (e) {
     console.error('Cambio automático:', e instanceof Error ? e.message : e);

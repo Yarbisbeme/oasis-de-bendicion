@@ -54,3 +54,63 @@
 .registro dd img{display:block;height:88px;width:auto;max-width:100%;border-radius:var(--r)}
 .registro dl>div:has(img){align-items:start}
 @media(min-width:900px){.registro li{grid-template-columns:200px 1fr;gap:6px 32px}.registro li>p:first-child{flex-direction:column}}
+
+/* ---------- los avisos de cada quien: en la hoja de la O y, en la computadora, en «Avisos» ---------- */
+.barra-menu{position:relative}
+.insignia{min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--gold);color:var(--ink);font-size:12px;font-weight:700;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
+.barra-menu .insignia{position:absolute;top:-4px;right:-6px;box-shadow:0 0 0 2px var(--bg)}
+.lista-avisos{display:grid}
+.avisos-cabeza{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:4px;border-bottom:1px solid var(--ink)}
+.avisos-cabeza h2{font-size:28px;font-weight:600;letter-spacing:-.04em;line-height:1.1}
+.avisos-cabeza h2 span{font-size:15px;font-weight:500;letter-spacing:0;color:var(--goldink)}
+.avisos-cabeza .texto{color:var(--soft)}
+.lista-avisos ul{list-style:none;margin:0;padding:0}
+.aviso a{position:relative;display:grid;gap:3px;padding:13px 0 13px 14px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.aviso:not(.leido) a::before{content:"";position:absolute;left:0;top:17px;width:3px;height:15px;background:var(--gold)}
+.aviso b{font-weight:600;font-size:16px;line-height:1.3;letter-spacing:-.01em}
+.aviso.urgente:not(.leido) a::before{background:var(--mal)}
+.aviso.urgente:not(.leido) b{color:var(--mal)}
+.aviso.leido b{font-weight:500;color:var(--soft)}
+.aviso-texto{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.aviso time{font-size:13px;color:var(--soft)}
+.aviso-accion{justify-self:start;margin-top:5px;color:var(--blue);font-size:15px;font-weight:500;line-height:1.3}
+.aviso-accion.fuerte{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:var(--r);background:var(--blue);color:#fff}
+@media(hover:hover){.aviso a:hover b{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}.aviso a:hover .aviso-accion.fuerte{background:var(--blue2)}}
+.avisos-vacio{padding:14px 0;color:var(--soft);font-size:14px;border-bottom:1px solid var(--line)}
+.avisos-mas{justify-self:start;color:var(--soft)}
+.avisos-ajustes{display:flex;align-items:center;justify-content:space-between;min-height:52px;border-bottom:1px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:500;font-size:15px}
+.avisos-barra{display:none}
+@media(min-width:900px){
+  .barra-hoja>.lista-avisos{display:none}
+  .avisos-barra{display:block;position:relative}
+  .avisos-barra summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none;font-weight:600;font-size:15px}
+  .avisos-barra summary::-webkit-details-marker{display:none}
+  .avisos-barra[open] summary{box-shadow:inset 0 -2px 0 var(--ink)}
+  .avisos-barra>div{position:absolute;right:-20px;top:calc(100% + 6px);z-index:5;width:420px;max-height:calc(100dvh - 110px);overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 0;background:var(--paper);border-radius:var(--r);box-shadow:0 0 0 1px var(--line),0 18px 44px rgba(18,19,22,.18)}
+  .avisos-barra .avisos-cabeza{padding-top:8px;border-color:var(--line)}
+  .avisos-barra .avisos-cabeza h2{font-size:20px}
+  .avisos-barra .avisos-ajustes{border-bottom:0}
+  .aviso b{font-size:15px}
+}
+
+/* ---------- qué me llega ---------- */
+.que-llega{display:grid;gap:4px;max-width:640px}
+.que-llega section{display:grid}
+.que-llega h2{margin:18px 0 2px;font-size:13px;font-weight:600;color:var(--goldink)}
+.ql-fila{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding:6px 0;border-bottom:1px solid var(--line);font-size:16px;line-height:1.35}
+.ql-fila>span{display:grid;gap:2px}
+.ql-fila small{font-size:13px;color:var(--soft)}
+.ql-fila .texto{flex:none}
+.interruptor{appearance:none;flex:none;position:relative;width:46px;height:28px;margin:0;border-radius:14px;background:rgba(20,21,24,.22);cursor:pointer}
+.interruptor::before{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--paper);box-shadow:0 1px 3px rgba(18,19,22,.25);transition:left var(--paso) var(--ease)}
+.interruptor:checked{background:var(--blue)}
+.interruptor:checked::before{left:21px}
+.interruptor:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.interruptor:disabled{opacity:.5;cursor:progress}
+.ql-horas{justify-content:flex-start;gap:20px}
+.ql-horas label{display:flex;align-items:center;gap:8px}
+.ql-horas select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);font:inherit;font-size:15px;font-weight:500}
+.ql-nota{padding:10px 0;color:var(--soft);font-size:14px;max-width:60ch}
+.ql-pasos{display:grid;gap:10px;padding:10px 0;max-width:60ch}
+.ql-pasos ol{margin:0;padding-left:20px;display:grid;gap:6px}
+.ql-pasos .boton{justify-self:start}

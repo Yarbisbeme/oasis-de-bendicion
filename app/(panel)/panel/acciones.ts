@@ -17,9 +17,11 @@ import { EN_MARCHA, publicarEnFacebook, tomarFacebook } from '@/servidor/faceboo
 import { enviar, esquemaPublicacion, ponerHora, seguir, vigilar } from '@/servidor/instagram';
 import { borrarDe } from '@/servidor/medios';
 import { conPermiso, quienEs } from '@/servidor/sesion';
+import { repartir } from '@/servidor/telefono';
 import { clienteServidor, clienteSesion, configurado } from '@/servidor/supabase';
 import type { Aviso } from '@/servidor/avisos';
 import { nombreZona, zonas, type Zona } from '@/contenido/textos';
+import { GRUPOS, type Grupo } from '@/contenido/avisos';
 
 /* Cada acción es una puerta pública: todas comprueban quién llama y qué manda. */
 
@@ -30,6 +32,8 @@ export type EstadoForm = { error?: string; clave?: string; para?: string } | nul
 const fallo = (error: string, conflicto?: boolean): Fallo => ({ ok: false, error, conflicto });
 const SIN_SESION = 'Tu sesión terminó o no tienes permiso. Entra otra vez.';
 const CONFLICTO = 'Otra persona guardó cambios mientras editabas. Vuelve a cargar la página para ver lo último.';
+/** Lo que acaba de pasar puede haber dejado avisos para el teléfono: salen ya, sin esperar al reloj de la base. */
+const sonar = () => after(() => repartir());
 
 /* ---------- acceso ---------- */
 
@@ -105,6 +109,7 @@ export async function publicar(revision: number): Promise<Hecho> {
   const { error } = await (await clienteSesion()).rpc('publicar', { p_revision: z.number().int().parse(revision) });
   if (error) return error.message === 'conflicto' ? fallo(CONFLICTO, true) : fallo('No se pudo publicar. La web sigue como estaba.');
   updateTag(ETIQUETA);
+  sonar();
   return { ok: true };
 }
 
@@ -116,6 +121,7 @@ export async function avisar(cuales: Zona[]): Promise<Hecho<{ aviso: Aviso }>> {
   const { data: b } = await supabase.from('borrador').select('nombres:contenido->nombres').single();
   const nombres = partes.map((p) => nombreZona({ nombres: b?.nombres as Contenido['nombres'] }, p));
   const { data, error } = await supabase.rpc('avisar', { p_partes: nombres.join(', ').replace(/, ([^,]*)$/, ' y $1').slice(0, 400) });
+  if (!error) sonar();
   if (error) return fallo(error.message === 'sin_cambios' ? 'Ya no hay cambios por publicar. Vuelve a cargar la página.' : error.code === 'PGRST202' ? 'Los avisos todavía no están instalados. Avísale tú a un administrador.' : 'No se pudo avisar. Revisa tu conexión.');
   return { ok: true, aviso: { creado: data.creado, revision: data.revision, atendido: false, publicado: false } };
 }
@@ -124,6 +130,7 @@ export async function avisar(cuales: Zona[]): Promise<Hecho<{ aviso: Aviso }>> {
 export async function quitarAviso(id: number): Promise<Hecho> {
   if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede quitarlo.');
   const { error } = await (await clienteSesion()).rpc('quitar_aviso', { p_id: z.number().int().parse(id) });
+  if (!error) sonar();
   return error ? fallo('No se pudo quitar el aviso. Inténtalo otra vez.') : { ok: true };
 }
 
@@ -176,6 +183,7 @@ export async function agregarPieza(pieza: { tipo: 'foto'; datos: Foto } | { tipo
   if (!leido.success) return fallo(leido.error.issues[0].message);
   const { error } = await (await clienteSesion()).from('reserva').insert({ ...leido.data, aprobado: yo.rol === 'admin' });
   if (error) return fallo('No se pudo agregar a la reserva.');
+  sonar();
   refresh();
   return { ok: true };
 }
@@ -184,6 +192,7 @@ export async function aprobarPieza(id: number): Promise<Hecho> {
   if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede aprobar.');
   const { data, error } = await (await clienteSesion()).from('reserva').update({ aprobado: true }).eq('id', z.number().int().parse(id)).select('id');
   if (error || !data.length) return fallo('No se pudo aprobar.');
+  sonar();
   refresh();
   return { ok: true };
 }
@@ -218,6 +227,7 @@ export async function guardarInstagram(id: number | null, publicacion: { texto: 
   // lo que tenía antes y ya no usa
   const db = antes && clienteServidor();
   if (db) after(() => borrarDe(db, antes.medios));
+  sonar();
   refresh();
   return { ok: true, ...data[0] };
 }
@@ -251,7 +261,8 @@ export async function enviarInstagram(id: number, revision: number, facebook?: b
   const mal = await enviar(z.number().int().parse(id), z.number().int().parse(revision), { facebook: siFacebook.parse(facebook) });
   if (!mal) {
     after(() => anotarInstagram(yo, 'enviada', id));
-    after(() => vigilar(id));
+    // al terminar, a quien la preparó le llega que salió
+    after(async () => { await vigilar(id); await repartir(); });
   }
   refresh();
   return mal ? fallo(mal) : { ok: true };
@@ -264,7 +275,7 @@ export async function programarInstagram(id: number, revision: number, cuando: {
   const c = z.object({ fecha: z.string(), hora: z.string() }).nullable().parse(cuando), mal = c && problemaHora(c.fecha, c.hora);
   if (mal) return fallo(mal);
   const no = await ponerHora(z.number().int().parse(id), z.number().int().parse(revision), c && aInstante(c.fecha, c.hora), siFacebook.parse(facebook));
-  if (!no) after(() => anotarInstagram(yo, c ? 'programada' : 'sin_hora', id));
+  if (!no) { after(() => anotarInstagram(yo, c ? 'programada' : 'sin_hora', id)); sonar(); }
   refresh();
   return no ? fallo(no) : { ok: true };
 }
@@ -311,6 +322,71 @@ export async function seguirFacebook(id: number): Promise<boolean> {
   if (error || EN_MARCHA.includes(data?.facebook)) return false;
   refresh();
   return true;
+}
+
+/* ---------- avisos ---------- */
+
+/** Sin ids, todos los suyos. Cada quien solo marca los suyos: lo comprueba la base. */
+export async function marcarLeidos(ids?: number[]): Promise<Hecho> {
+  if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
+  const cuales = z.array(z.number().int()).max(100).optional().parse(ids);
+  const q = (await clienteSesion()).from('notificaciones').update({ leido: new Date().toISOString() }).is('leido', null);
+  const { error } = await (cuales ? q.in('id', cuales) : q);
+  return error ? fallo('No se pudieron marcar. Inténtalo otra vez.') : { ok: true };
+}
+
+const esquemaAjustes = z.strictObject({
+  telefono: z.strictObject(Object.fromEntries(GRUPOS.map((g) => [g.id, z.boolean()])) as Record<Grupo, z.ZodBoolean>),
+  desde: z.number().int().min(0).max(23), hasta: z.number().int().min(0).max(23),
+});
+
+export async function guardarAjustesAvisos(ajustes: z.infer<typeof esquemaAjustes>): Promise<Hecho> {
+  const yo = await conPermiso('editor');
+  if (!yo) return fallo(SIN_SESION);
+  const leido = esquemaAjustes.safeParse(ajustes);
+  if (!leido.success) return fallo('No se pudo guardar.');
+  const { telefono, desde, hasta } = leido.data;
+  const { error } = await (await clienteSesion()).from('ajustes_avisos').upsert({ quien: yo.id, telefono, silencio_desde: desde, silencio_hasta: hasta });
+  return error ? fallo('No se pudo guardar. Revisa tu conexión.') : { ok: true };
+}
+
+/** Lo que da el navegador al aceptar el permiso. Solo sirve para mandarle avisos a ese aparato. */
+const esquemaAparato = z.object({
+  endpoint: z.url().startsWith('https://').max(1000),
+  keys: z.object({ p256dh: z.string().regex(/^[\w-]{20,200}$/), auth: z.string().regex(/^[\w-]{10,100}$/) }),
+});
+
+export async function guardarAparato(suscripcion: unknown, nombre: string): Promise<Hecho<{ id: number }>> {
+  const yo = await conPermiso('editor');
+  if (!yo) return fallo(SIN_SESION);
+  const leido = esquemaAparato.safeParse(suscripcion), cual = z.string().trim().min(1).max(60).safeParse(nombre);
+  if (!leido.success || !cual.success) return fallo('Este navegador no dio lo necesario para avisarte.');
+  const db = clienteServidor();
+  if (!db) return fallo('Falta SUPABASE_SECRET_KEY en el servidor.');
+  // si otra persona lo usaba en este mismo navegador, ahora es de quien lo activó
+  const { data, error } = await db.from('aparatos').upsert({ quien: yo.id, endpoint: leido.data.endpoint, p256dh: leido.data.keys.p256dh, auth: leido.data.keys.auth, nombre: cual.data }, { onConflict: 'endpoint' }).select('id').single();
+  if (error) return fallo(error.code === 'PGRST205' ? 'Los avisos todavía no están instalados en la base de datos.' : 'No se pudo guardar este aparato. Inténtalo otra vez.');
+  refresh();
+  return { ok: true, id: data.id };
+}
+
+export async function quitarAparato(id: number): Promise<Hecho> {
+  if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
+  const { data, error } = await (await clienteSesion()).from('aparatos').delete().eq('id', z.number().int().parse(id)).select('id');
+  if (error || !data.length) return fallo('No se pudo quitar.');
+  refresh();
+  return { ok: true };
+}
+
+export async function probarAvisos(): Promise<Hecho> {
+  const yo = await conPermiso('editor');
+  if (!yo) return fallo(SIN_SESION);
+  const db = clienteServidor();
+  if (!db) return fallo('Falta SUPABASE_SECRET_KEY en el servidor.');
+  const { error } = await db.rpc('notificar_prueba', { p_para: yo.id });
+  if (error) return fallo('No se pudo mandar. Inténtalo otra vez.');
+  await repartir(db);
+  return { ok: true };
 }
 
 /* ---------- equipo ---------- */

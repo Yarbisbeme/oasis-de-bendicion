@@ -158,7 +158,7 @@ html.sin-scroll{overflow:hidden}
 .yo>div :is(a,button){display:block;width:100%;padding:11px 16px;border:0;background:none;color:inherit;text-align:left;text-decoration:none;font-weight:500;font-size:15px}
 .yo>div :is(a,button):hover{background:var(--night2)}
 @media(min-width:900px){
-  .barra{position:sticky;inset:auto;top:0;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;column-gap:32px;height:auto;min-height:72px;padding:0 var(--pad);border-top:0;border-bottom:1px solid var(--line)}
+  .barra{position:sticky;inset:auto;top:0;display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:center;column-gap:32px;height:auto;min-height:72px;padding:0 var(--pad);border-top:0;border-bottom:1px solid var(--line)}
   .barra-logo{display:block;padding:8px 0}
   .barra-logo img{display:block;height:54px;width:auto}
   .barra-menu,.barra-pagina,.barra-aqui,.fondo-bajo,.hoja-cuenta,.hoja-asa,.barra .seccion small{display:none!important}

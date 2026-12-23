@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, type MouseEvent, type TouchEvent } from 'react';
 import { BotonEnvio, Llegando } from './Espera';
+import { AvisosBarra, Insignia, ListaAvisos, useBandeja } from './Bandeja';
 import { abrirHojaBaja, avisarDeslizar, hayHojaAbierta, useHojaBaja } from './HojaBaja';
 import { Instalar } from './Instalar';
 
@@ -13,7 +14,7 @@ const O = { src: '/img/logo/o-color.webp', ancho: 407, alto: 1204 };
 
 /**
  * La misma barra de la web. En computadora: logo, secciones en texto, "Ver la web" y el menú de la persona.
- * En el celular va abajo, al alcance del pulgar: la O abre las secciones y la cuenta, y en el medio cada página pone lo suyo
+ * En el celular va abajo, al alcance del pulgar: la O, con el número de avisos sin leer, abre los avisos, las secciones y la cuenta, y en el medio cada página pone lo suyo
  * (en Contenido, sus partes con las flechas, la vista previa y el asistente). Si la página no pone nada, se ve su nombre.
  * Deslizar sobre la barra: a los lados pasa de parte, hacia arriba o hacia abajo pasa de sección. Solo cuenta si el dedo
  * empieza en la barra, que no mueve la página, así que no choca con subir y bajar por el contenido.
@@ -27,7 +28,8 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
     ['/panel/reserva', 'Reserva', 'Lo que sale si nadie publica'], ['/panel/historial', 'Historial', 'Publicaciones y cambios'], ['/panel/metricas', 'Métricas', 'Visitas a la web'],
     ...(admin ? [['/panel/equipo', 'Equipo', 'Quién entra al panel'] as [string, string, string]] : []),
   ];
-  const aqui = secciones.find(([href]) => href === ruta)?.[1] ?? '';
+  const aqui = secciones.find(([href]) => href === ruta)?.[1] ?? (ruta === '/panel/que-me-llega' ? 'Qué me llega' : '');
+  const nuevas = useBandeja().bandeja?.nuevas ?? 0;
 
   // ir a otra página cierra la hoja; esa página ya ocupa el sitio en el historial
   useEffect(() => setAbierto(false, true), [ruta, setAbierto]);
@@ -60,8 +62,9 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
   return (
     <header className={abierto ? 'barra abierta' : 'barra'} onTouchStart={alEmpezar} onTouchEnd={alSoltar} onClickCapture={sinToque}>
       <Link href="/panel" className="barra-logo"><img src={LOGO.src} width={LOGO.ancho} height={LOGO.alto} alt="Oasis de Bendición, panel" /></Link>
-      <button type="button" className="barra-menu" aria-label="Secciones del panel" aria-expanded={abierto} aria-controls="barra-hoja" onClick={() => (abierto ? cerrar() : abrirHojaBaja('secciones'))}>
+      <button type="button" className="barra-menu" aria-label={nuevas ? `Secciones del panel y avisos, ${nuevas} sin leer` : 'Secciones del panel y avisos'} aria-expanded={abierto} aria-controls="barra-hoja" onClick={() => (abierto ? cerrar() : abrirHojaBaja('secciones'))}>
         <img src={O.src} width={O.ancho} height={O.alto} alt="" />
+        <Insignia />
       </button>
       {/* aquí pone cada página lo suyo; vacío, se ve el nombre de la sección */}
       <div className="barra-pagina" id="barra-pagina" />
@@ -69,6 +72,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
       <div className="fondo-bajo" aria-hidden="true" onClick={cerrar} />
       <div className="barra-hoja hoja-baja" id="barra-hoja" {...gestos}>
         <span className="hoja-asa" aria-hidden="true" />
+        <ListaAvisos alIr={(enlace, fuera) => { if (fuera || enlace.split('#')[0] === ruta) cerrar(); }} />
         <nav aria-label="Panel">
           {secciones.map(([href, texto, breve]) => (
             <Link key={href} href={href} aria-current={ruta === href ? 'page' : undefined} onClick={alTocar(href)}>
@@ -85,6 +89,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
         </div>
       </div>
       <a className="barra-web" href="/" target="_blank" rel="noopener">Ver la web <span aria-hidden="true">↗</span></a>
+      <AvisosBarra />
       <details className="yo">
         <summary>{nombre.split(' ')[0]}{!admin && <small>Editor</small>}</summary>
         <div>
