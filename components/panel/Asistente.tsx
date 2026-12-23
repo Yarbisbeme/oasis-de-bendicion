@@ -67,7 +67,7 @@ export function Asistente({ perfil: inicial, revision: revInicial, actualizado, 
           alGuardar={(p, r) => { setGuardado(p); setRevision(r); setUltimo({ cuando: new Date().toISOString(), autor: null }); }}
           alCambiarOtro={(p, r) => { setGuardado(p); setRevision(r); setUltimo(null); }} />
       </div>
-      <Partes etiqueta="Asistente" actual={ver} elegir={(v, reemplazar) => setVer(v as Ver, reemplazar)} items={[
+      <Partes etiqueta="Asistente" actual={ver} elegir={(v, reemplazar, paso) => setVer(v as Ver, reemplazar, paso)} items={[
         { clave: 'conversar', nombre: 'Conversar', breve: 'Textos, ideas y etiquetas' },
         { clave: 'sabe', nombre: 'Lo que sabe', breve: 'Lo que la web no dice de la iglesia' },
       ]} />
