@@ -2,9 +2,11 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
-import { enviarInstagram, guardarInstagram, quitarInstagram, seguirInstagram, type Fallo } from '@/app/(panel)/panel/acciones';
+import { enviarInstagram, guardarInstagram, programarInstagram, quitarInstagram, seguirInstagram, type Fallo } from '@/app/(panel)/panel/acciones';
 import { disenoInicial, leido, type Diseno, type FotoWeb, type Traido } from '@/contenido/diseno';
 import { esHistoria, esVideoIG, MAX_ALT, MAX_FOTOS, MAX_TEXTO, problema, RAZON_FOTO, RAZON_VIDEO, SEGUNDOS_VIDEO, type MedioIG } from '@/contenido/instagram';
+import { hoy, sumarDias } from '@/contenido/actividades';
+import { aInstante, deInstante, diceHora, MAX_DIAS_PROGRAMADA, problemaHora } from '@/contenido/programar';
 import type { leerInstagram, Publicacion } from '@/servidor/instagram';
 import { Cabeza } from './Cabeza';
 import type { Mesa } from './Estudio';
@@ -28,12 +30,13 @@ const resumen = (p: Publicacion) => {
 /** Instagram quita las historias a las 24 horas: después el enlace no lleva a nada. */
 const sigueAhi = (p: Publicacion) => !esHistoria(p.medios) || Date.now() - Date.parse(p.publicado!) < 86400000;
 
-export function Instagram({ cuenta, abiertas, publicadas, admin, web }: Props) {
+export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }: Props) {
   const [texto, setTexto] = useState(''), [medios, setMedios] = useState<MedioIG[]>([]);
   // la pendiente que se está cambiando, o null si es nueva
   const [editando, setEditando] = useState<number | null>(null);
   const [error, setError] = useState(''), [aviso, setAviso] = useState('');
-  const [confirmar, setConfirmar] = useState(false), [subiendo, setSubiendo] = useState(false);
+  // "nueva" es la de la tarjeta; si no, una de la lista a la que se le cambia la hora
+  const [confirmar, setConfirmar] = useState(false), [horario, setHorario] = useState<Publicacion | 'nueva' | null>(null), [subiendo, setSubiendo] = useState(false);
   const [ocupado, empezar] = useTransition(), [cual, setCual] = useState('');
   const esperando = (id: string) => ocupado && cual === id;
   const tarjeta = useRef<HTMLDivElement>(null);
@@ -66,6 +69,18 @@ export function Instagram({ cuenta, abiertas, publicadas, admin, web }: Props) {
       return e.ok ? 'Va en camino a Instagram.' : e;
     });
   };
+  const programar = (cuando: Cuando | null) => {
+    const cual = horario!;
+    setHorario(null);
+    hacer(cual === 'nueva' ? 'programar' : `hora${cual.id}`, async () => {
+      const r = cual === 'nueva' ? await guardarInstagram(editando, { texto, medios }) : { ok: true as const, id: cual.id, revision: cual.revision };
+      if (!r.ok) return r;
+      if (cual === 'nueva') limpiar();
+      const e = await programarInstagram(r.id, r.revision, cuando);
+      return e.ok ? (cuando ? `Sale sola ${enTexto(aInstante(cuando.fecha, cuando.hora).toISOString())}` : 'Ya no tiene hora. Quedó en Por publicar.') : e;
+    });
+  };
+  const abierta = abiertas.find((p) => p.id === editando);
   const abrir = (p: Publicacion) => {
     setTexto(p.texto); setMedios(p.medios); setEditando(p.id); setError(''); setAviso('');
     tarjeta.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
@@ -89,9 +104,11 @@ export function Instagram({ cuenta, abiertas, publicadas, admin, web }: Props) {
           <Tarjeta key={editando ?? 'nueva'} cuenta={cuenta} texto={texto} setTexto={setTexto} medios={medios} setMedios={setMedios} trabado={ocupado} setSubiendo={setSubiendo} web={web} />
           <p className="error" role="alert">{error}</p>
           <p className="nota" role="status">{aviso}</p>
+          {abierta?.programada && <p className="nota">{admin ? 'Si la guardas con cambios, pierde la hora hasta que la programes otra vez.' : 'Si la cambias pierde la hora. Un administrador tiene que programarla otra vez.'}</p>}
           {!vacia && falta && medios.length > 0 && <p className="error">{falta}</p>}
           <div className="acciones">
             {admin && <button type="button" className="boton fuerte" disabled={ocupado || subiendo || !!falta || !cuenta.lista} aria-busy={esperando('publicar')} onClick={() => setConfirmar(true)}>{esperando('publicar') ? 'Enviando…' : 'Publicar en Instagram'}</button>}
+            {admin && conReloj && <button type="button" className="boton" disabled={ocupado || subiendo || !!falta || !cuenta.lista} aria-busy={esperando('programar')} onClick={() => setHorario('nueva')}>{esperando('programar') ? 'Programando…' : 'Programar'}</button>}
             <button type="button" className={admin ? 'boton' : 'boton fuerte'} disabled={ocupado || subiendo || !!falta} aria-busy={esperando('guardar')} onClick={guardar}>{esperando('guardar') ? 'Guardando…' : admin ? 'Guardar para después' : 'Enviar para aprobar'}</button>
             {editando !== null && <button type="button" className="texto" disabled={ocupado || subiendo} onClick={() => { limpiar(); setError(''); }}>Dejarla como estaba</button>}
           </div>
@@ -108,11 +125,13 @@ export function Instagram({ cuenta, abiertas, publicadas, admin, web }: Props) {
                     <div>
                       <b>{resumen(p)}</b>
                       {p.estado === 'enviando' ? <Siguiendo id={p.id} admin={admin} /> : <span>{esHistoria(p.medios) && 'Historia. '}{editando === p.id ? 'La estás cambiando' : `La preparó ${p.autor}`}</span>}
+                      {p.estado === 'pendiente' && p.programada && <strong>Sale {enTexto(p.programada)}</strong>}
                       {p.estado === 'pendiente' && p.fallo && <span className="error">{p.fallo}</span>}
                       {p.estado === 'pendiente' && editando !== p.id && (
                         <div className="acciones chicas">
                           {/* para no perder lo que hay a medias en la tarjeta */}
-                          <button type="button" disabled={ocupado || subiendo || !vacia} title={vacia ? undefined : 'Primero guarda o publica la que estás armando'} aria-label={`Abrir: ${resumen(p)}`} onClick={() => abrir(p)}>{admin ? 'Revisar y publicar' : 'Cambiar'}</button>
+                          <button type="button" disabled={ocupado || subiendo || !vacia} title={vacia ? undefined : 'Primero guarda o publica la que estás armando'} aria-label={`Abrir: ${resumen(p)}`} onClick={() => abrir(p)}>{admin && !p.programada ? 'Revisar y publicar' : 'Cambiar'}</button>
+                          {admin && p.programada && <button type="button" disabled={ocupado} aria-busy={esperando(`hora${p.id}`)} aria-label={`Cambiar la hora: ${resumen(p)}`} onClick={() => setHorario(p)}>{esperando(`hora${p.id}`) ? 'Guardando…' : 'Cambiar la hora'}</button>}
                           {(admin || p.mia) && <button type="button" disabled={ocupado} aria-busy={esperando(`no${p.id}`)} aria-label={`Quitar: ${resumen(p)}`} onClick={() => hacer(`no${p.id}`, async () => { const r = await quitarInstagram(p.id); return r.ok ? 'Se quitó.' : r; })}>{esperando(`no${p.id}`) ? 'Quitando…' : 'Quitar'}</button>}
                         </div>
                       )}
@@ -139,6 +158,7 @@ export function Instagram({ cuenta, abiertas, publicadas, admin, web }: Props) {
         </div>
       </div>
       {confirmar && <Confirmar historia={esHistoria(medios)} usuario={cuenta.usuario} si={publicar} no={() => setConfirmar(false)} />}
+      {horario && <Horario usuario={cuenta.usuario} antes={(horario === 'nueva' ? abierta : horario)?.programada ?? null} puesta={horario !== 'nueva'} otras={abiertas.filter((p) => p.programada && p.id !== (horario === 'nueva' ? editando : horario.id)).map((p) => p.programada!)} si={programar} no={() => setHorario(null)} />}
     </>
   );
 }
@@ -158,6 +178,33 @@ function Siguiendo({ id, admin }: { id: number; admin: boolean }) {
     return () => { vivo = false; clearTimeout(reloj); };
   }, [id, admin]);
   return <span role="status">Publicando… Puedes cerrar el panel: sigue sola.</span>;
+}
+
+type Cuando = { fecha: string; hora: string };
+/** "hoy a las…" se lee solo; un día con nombre lleva "el". */
+const enTexto = (iso: string) => { const t = diceHora(iso); return /^(hoy|mañana)/.test(t) ? t : `el ${t}`; };
+
+function Horario({ usuario, antes, puesta, otras, si, no }: { usuario: string | null; antes: string | null; puesta: boolean; otras: string[]; si: (c: Cuando | null) => void; no: () => void }) {
+  const dialogo = useRef<HTMLDialogElement>(null);
+  // las 7 de la noche, cuando más gente está en el celular; se cambia con un toque
+  const [c, setC] = useState<Cuando>(() => (antes ? deInstante(antes) : { fecha: sumarDias(hoy(), 1), hora: '19:00' })), [tocado, setTocado] = useState(false);
+  useEffect(() => { dialogo.current?.showModal(); }, []);
+  const mal = problemaHora(c.fecha, c.hora), cerca = mal ? undefined : otras.find((o) => deInstante(o).fecha === c.fecha);
+  return (
+    <dialog ref={dialogo} className="dialogo" aria-labelledby="ig-hora" onCancel={(e) => { e.preventDefault(); no(); }}>
+      <form onSubmit={(e) => { e.preventDefault(); setTocado(true); if (!problemaHora(c.fecha, c.hora)) si(c); }} noValidate>
+        <h2 id="ig-hora">¿Cuándo sale?</h2>
+        <div className="ig-cuando">
+          <div className="campo"><label htmlFor="ig-dia">Día</label><input id="ig-dia" type="date" required min={hoy()} max={sumarDias(hoy(), MAX_DIAS_PROGRAMADA)} value={c.fecha} onChange={(e) => { setTocado(true); setC({ ...c, fecha: e.target.value }); }} /></div>
+          <div className="campo"><label htmlFor="ig-min">Hora</label><input id="ig-min" type="time" required value={c.hora} onChange={(e) => { setTocado(true); setC({ ...c, hora: e.target.value }); }} /></div>
+        </div>
+        <p role="status" className={mal && tocado ? 'error' : undefined}>{mal ? tocado && mal : <>Sale {enTexto(aInstante(c.fecha, c.hora).toISOString())} en <b>@{usuario}</b>, aunque nadie tenga el panel abierto.{cerca && ` Ese día ya hay otra, ${enTexto(cerca).replace(/^.* a la/, 'a la')}`}</>}</p>
+        {!puesta && <p>Revisa que las personas que salen estén de acuerdo, y con los niños, sus padres.</p>}
+        <div className="acciones"><button type="button" className="boton" onClick={no}>Volver</button><button type="submit" className="boton fuerte">{puesta ? 'Guardar' : 'Programar'}</button></div>
+        {puesta && <button type="button" className="texto" onClick={() => si(null)}>Quitarle la hora</button>}
+      </form>
+    </dialog>
+  );
 }
 
 function Confirmar({ usuario, historia, si, no }: { usuario: string | null; historia: boolean; si: () => void; no: () => void }) {
