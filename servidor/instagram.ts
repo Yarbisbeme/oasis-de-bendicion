@@ -1,8 +1,10 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { esArchivoPropio } from '@/contenido/esquema';
-import { esVideoIG, MAX_ALT, MAX_FOTOS, problema, type MedioIG } from '@/contenido/instagram';
+import { esArchivoPropio, esquemaDiseno } from '@/contenido/esquema';
+import { esHistoria, esVideoIG, MAX_ALT, MAX_FOTOS, problema, type FotoIG, type MedioIG } from '@/contenido/instagram';
+import { SITIO } from '@/contenido/iglesia';
+import { diceHora } from '@/contenido/programar';
 import { conPermiso } from './sesion';
 import { clienteServidor, clienteSesion } from './supabase';
 
@@ -15,8 +17,16 @@ const API = process.env.INSTAGRAM_API ?? 'https://graph.facebook.com', VERSION =
 const DIA = 86400000, AVISAR_A = 14;
 /** Código nuestro, no de Meta: el permiso sirve pero no tiene ninguna cuenta. */
 const SIN_CUENTA = -77;
+/** Quien publica anota la hora en "enviado" antes de cada paso. Mientras sea reciente, nadie más toca esa publicación. */
+const TURNO = 120000;
+/** Lo que se queda mirando el servidor después de pulsar Publicar. La página permite 300 segundos en total. */
+const VIGILIA = 230000;
 /** Si en este tiempo no quedó anotado el contenedor, el envío se cortó antes de llegar a Instagram. */
 const CORTADO = 3 * 60000;
+/** A una programada que falla por algo pasajero se le da otra oportunidad cada 5 minutos, durante media hora. */
+const REPETIR = 5 * 60000, INSISTIR = 30 * 60000;
+/** Más tarde que esto ya no sale: un "hoy te esperamos" al día siguiente confunde. */
+const TARDE = 2 * 3600000;
 
 class ErrorIG extends Error {
   constructor(readonly codigo: number, readonly sub: number) { super(`Instagram respondió con el error ${codigo}/${sub}.`); }
@@ -51,7 +61,9 @@ function explicar(e: unknown): string | undefined {
   if (e.codigo === 10 || (e.codigo >= 200 && e.codigo < 300)) return 'El permiso de Instagram no deja publicar. Al generarlo hay que aceptar la opción de publicar contenido.';
   if (e.codigo === 9 || e.codigo === 4 || e.codigo === 17 || e.codigo === 32) return 'Instagram pidió esperar un poco. Inténtalo más tarde.';
 }
-const NO_SALIO = 'Instagram no pudo preparar la publicación. Inténtalo otra vez.';
+const NO_SALIO = 'Instagram no pudo preparar la publicación. Inténtalo otra vez.', SE_CORTO = 'El envío se cortó antes de llegar a Instagram. Inténtalo otra vez.';
+/** Los que suelen arreglarse solos. */
+const PASAJEROS = [2207003, 2207052].map((sub) => explicar(new ErrorIG(0, sub))!).concat(NO_SALIO, SE_CORTO);
 const anotar = (que: string, e: unknown) => console.error(`Instagram, ${que}:`, e instanceof ErrorIG ? e.message : e instanceof Error ? e.name : 'desconocido');
 
 /** Instagram descarga los archivos por su cuenta: tienen que estar en el almacén, y las fotos en JPG. */
@@ -59,7 +71,7 @@ const subido = (tipo: string) => z.string().max(500).refine((r) => r.startsWith(
 const poster = z.string().max(500).refine(esArchivoPropio, 'Ese archivo no es de la web.');
 
 const esquemaMediosIG = z.array(z.union([
-  z.strictObject({ foto: subido('.jpg'), alt: z.string().trim().max(MAX_ALT, `La descripción de la foto pasa de ${MAX_ALT} letras.`) }),
+  z.strictObject({ foto: subido('.jpg'), alt: z.string().trim().max(MAX_ALT, `La descripción de la foto pasa de ${MAX_ALT} letras.`), historia: z.literal(true).optional(), diseno: esquemaDiseno.optional() }),
   z.strictObject({ video: subido('.mp4'), poster }),
 ])).min(1).max(MAX_FOTOS);
 
@@ -102,6 +114,8 @@ async function conexion(): Promise<Conexion> {
 export type Publicacion = {
   id: number; texto: string; medios: MedioIG[]; estado: 'pendiente' | 'enviando' | 'publicada'; revision: number;
   enlace: string | null; publicado: string | null; fallo: string | null; autor: string; mia: boolean;
+  /** Cuándo sale sola. null: no tiene hora. */
+  programada: string | null;
 };
 
 /** Para la página del panel. null: falta instalar sus tablas en la base de datos. */
@@ -110,27 +124,41 @@ export async function leerInstagram() {
   if (!yo) throw new Error('Sin permiso.');
   const db = await clienteSesion();
   const campos = 'id, texto, medios, estado, revision, enlace, publicado, fallo, creado_por, perfiles(nombre)';
-  const [abiertas, hechas, cuenta] = await Promise.all([
+  const [abiertas, horas, hechas, cuenta] = await Promise.all([
     db.from('instagram').select(campos).neq('estado', 'publicada').order('id', { ascending: false }),
+    // aparte: si la base todavía no tiene la columna, lo demás sigue funcionando
+    db.from('instagram').select('id, programada').eq('estado', 'pendiente').not('programada', 'is', null),
     db.from('instagram').select(campos).eq('estado', 'publicada').order('publicado', { ascending: false }).limit(12),
     conexion(),
   ]);
   if (abiertas.error?.code === 'PGRST205') return null;
   if (abiertas.error || hechas.error) throw new Error('No se pudieron leer las publicaciones.');
+  const hora = new Map((horas.data ?? []).map((f) => [f.id as number, f.programada as string]));
   const limpiar = (filas: typeof abiertas.data) => filas.flatMap((f): Publicacion[] => {
     const medios = esquemaMediosIG.safeParse(f.medios);
-    return medios.success ? [{ id: f.id, texto: f.texto, medios: medios.data, estado: f.estado, revision: f.revision, enlace: f.enlace, publicado: f.publicado, fallo: f.fallo, mia: f.creado_por === yo.id, autor: (f.perfiles as unknown as { nombre: string } | null)?.nombre ?? 'Alguien del equipo' }] : [];
+    return medios.success ? [{ id: f.id, texto: f.texto, medios: medios.data, estado: f.estado, revision: f.revision, enlace: f.enlace, publicado: f.publicado, fallo: f.fallo, programada: hora.get(f.id) ?? null, mia: f.creado_por === yo.id, autor: (f.perfiles as unknown as { nombre: string } | null)?.nombre ?? 'Alguien del equipo' }] : [];
   });
-  return { cuenta, abiertas: limpiar(abiertas.data), publicadas: limpiar(hechas.data) };
+  // primero lo que está saliendo, después lo que tiene hora y al final lo demás
+  const orden = (p: Publicacion) => (p.estado === 'enviando' ? 0 : p.programada ? Date.parse(p.programada) : Infinity);
+  const lista = limpiar(abiertas.data).sort((a, b) => (orden(a) === orden(b) ? 0 : orden(a) - orden(b)));
+  return { cuenta, abiertas: lista, publicadas: limpiar(hechas.data), conReloj: !horas.error };
 }
 
-const soltar = (db: SupabaseClient, id: number, fallo: string) =>
-  db.from('instagram').update({ estado: 'pendiente', contenedor: null, fallo }).eq('id', id).eq('estado', 'enviando');
+/** La devuelve a pendiente con el motivo. Si tenía hora y fue algo pasajero, la conserva y el reloj la intenta otra vez. */
+async function soltar(db: SupabaseClient, id: number, fallo: string) {
+  const { data } = await db.from('instagram').select('programada').eq('id', id).maybeSingle();
+  const hora: string | null = data?.programada ?? null, insiste = !!hora && PASAJEROS.includes(fallo) && Date.now() - Date.parse(hora) < INSISTIR;
+  await db.from('instagram').update({ estado: 'pendiente', contenedor: null, ...(insiste ? { fallo: 'No salió a la primera. Se intenta otra vez en unos minutos.' } : { fallo: hora ? noSalioA(hora, fallo) : fallo, ...(hora && { programada: null }) }) })
+    .eq('id', id).eq('estado', 'enviando');
+}
+/** El día se escribe completo: se puede leer mucho después. */
+const noSalioA = (hora: string, motivo: string) => `No salió el ${diceHora(hora, null)} ${motivo}`;
 
 const crear = async (cuenta: string, token: string, datos: Record<string, string>) => (await pedir<{ id: string }>(`${cuenta}/media`, token, datos)).id;
 
 async function preparar(cuenta: string, token: string, texto: string, medios: MedioIG[]) {
   const [uno] = medios;
+  if (esHistoria(medios)) return crear(cuenta, token, { media_type: 'STORIES', image_url: (uno as FotoIG).foto });
   if (esVideoIG(uno)) return crear(cuenta, token, { media_type: 'REELS', video_url: uno.video, caption: texto, share_to_feed: 'true' });
   const foto = (m: MedioIG) => ('foto' in m ? { image_url: m.foto, ...(m.alt && { alt_text: m.alt }) } : null)!;
   if (medios.length === 1) return crear(cuenta, token, { ...foto(uno), caption: texto });
@@ -138,12 +166,47 @@ async function preparar(cuenta: string, token: string, texto: string, medios: Me
   return crear(cuenta, token, { media_type: 'CAROUSEL', children: hijos.join(','), caption: texto });
 }
 
-/** Primer paso. Solo una persona puede empezarlo, y solo con la revisión que tenía delante. */
-export async function enviar(id: number, revision: number): Promise<string | null> {
+/** Le dice al reloj de la base a dónde avisar. Así la dirección de la web se escribe en un solo lugar. */
+const conectarReloj = (db: SupabaseClient) => db.rpc('conectar_reloj', { p_direccion: `${SITIO}/automatico/instagram` });
+
+/** Le pone hora a la revisión que el administrador tenía delante, o se la quita con null. */
+export async function ponerHora(id: number, revision: number, hora: Date | null): Promise<string | null> {
+  const db = clienteServidor();
+  if (!db || !permiso()) return 'Falta conectar la cuenta de Instagram.';
+  // sin reloj quedaría esperando para siempre
+  if (hora && (await conectarReloj(db)).error) return 'No se pudo guardar la hora. Inténtalo otra vez.';
+  // sin "enviado" el reloj no la confunde con un intento anterior
+  const { data, error } = await db.from('instagram').update({ programada: hora?.toISOString() ?? null, enviado: null, fallo: null })
+    .eq('id', id).eq('estado', 'pendiente').eq('revision', revision).select('id');
+  if (error) return 'No se pudo guardar la hora. Inténtalo otra vez.';
+  return data.length ? null : 'Alguien la cambió o ya se está publicando. Vuelve a cargar la página.';
+}
+
+/** Lo que hace el reloj: publica lo que ya tiene que salir y termina lo que quedó a medias. */
+export async function publicarProgramadas() {
+  const db = clienteServidor();
+  if (!db) return;
+  // la tarea diaria también pasa por aquí: si cambia el dominio, el reloj se entera
+  await Promise.all([retomar(db), conectarReloj(db)]);
+  const { data, error } = await db.from('instagram').select('id, revision, programada, enviado').eq('estado', 'pendiente').lte('programada', new Date().toISOString()).order('programada').limit(10);
+  if (error) return anotar('leer las programadas', error);
+  await Promise.all(data.map(async (f) => {
+    if (Date.now() - Date.parse(f.programada) > TARDE) {
+      await db.from('instagram').update({ programada: null, fallo: noSalioA(f.programada, 'Pasó demasiado tiempo. Revisa si todavía sirve y publícala.') }).eq('id', f.id).eq('estado', 'pendiente').eq('programada', f.programada);
+      return;
+    }
+    if (f.enviado && Date.now() - Date.parse(f.enviado) < REPETIR) return;
+    if (!(await enviar(f.id, f.revision, f.programada))) await vigilar(f.id);
+  }));
+}
+
+/** Primer paso. Solo se puede empezar una vez, y con la revisión que el administrador tenía delante. "hora": la programada, si la envía el reloj. */
+export async function enviar(id: number, revision: number, hora?: string): Promise<string | null> {
   const db = clienteServidor(), token = permiso();
   if (!db || !token) return 'Falta conectar la cuenta de Instagram.';
-  const { data, error } = await db.from('instagram').update({ estado: 'enviando', enviado: new Date().toISOString(), contenedor: null, fallo: null })
-    .eq('id', id).eq('estado', 'pendiente').eq('revision', revision).select('texto, medios');
+  const toma = db.from('instagram').update({ estado: 'enviando', enviado: new Date().toISOString(), contenedor: null, fallo: null }).eq('id', id).eq('estado', 'pendiente').eq('revision', revision);
+  // si le cambiaron la hora entre medio, ya no toca
+  const { data, error } = await (hora ? toma.eq('programada', hora) : toma).select('texto, medios');
   if (error) return 'No se pudo empezar. Revisa tu conexión.';
   if (!data.length) return 'Alguien la cambió o ya la está publicando. Vuelve a cargar la página.';
   try {
@@ -161,24 +224,59 @@ export async function enviar(id: number, revision: number): Promise<string | nul
   }
 }
 
-/** Segundo paso. Se llama varias veces hasta que devuelve true: publicada o devuelta a pendiente. */
+/** Toma el turno. null: otro lo tomó antes o la publicación ya terminó. */
+async function tomar(db: SupabaseClient, id: number, antes: string): Promise<string | null> {
+  const { data } = await db.from('instagram').update({ enviado: new Date().toISOString() }).eq('id', id).eq('estado', 'enviando').eq('enviado', antes).select('enviado');
+  return data?.[0]?.enviado ?? null;
+}
+
+/** Segundo paso, después de responder: publica sola aunque se cierre el panel. */
+export async function vigilar(id: number) {
+  const db = clienteServidor(), token = permiso(), fin = Date.now() + VIGILIA;
+  if (!db || !token) return;
+  const { data: fila } = await db.from('instagram').select('contenedor, enviado').eq('id', id).eq('estado', 'enviando').maybeSingle();
+  if (!fila?.contenedor) return;
+  let turno: string | null = fila.enviado, espera = 2000;
+  while (Date.now() < fin) {
+    await new Promise((r) => setTimeout(r, espera));
+    turno = await tomar(db, id, turno!);
+    if (!turno || (await mirar(db, token, id, fila.contenedor))) return;
+    espera = Math.min(20000, espera * 1.5);
+  }
+}
+
+/** Por si el servidor se apagó antes de terminar. Devuelve true cuando ya no hay nada que esperar. */
 export async function seguir(id: number): Promise<boolean> {
   const db = clienteServidor(), token = permiso();
   if (!db || !token) return false;
-  const { data: fila } = await db.from('instagram').select('estado, contenedor, enviado').eq('id', id).maybeSingle();
+  const { data: fila, error } = await db.from('instagram').select('estado, contenedor, enviado').eq('id', id).maybeSingle();
+  if (error) return false;
   if (!fila || fila.estado !== 'enviando') return true;
+  const hace = Date.now() - Date.parse(fila.enviado);
   if (!fila.contenedor) {
-    if (Date.now() - Date.parse(fila.enviado) < CORTADO) return false;
-    await soltar(db, id, 'El envío se cortó antes de llegar a Instagram. Inténtalo otra vez.');
+    if (hace < CORTADO) return false;
+    await soltar(db, id, SE_CORTO);
     return true;
   }
-  const estado = async () => (await pedir<{ status_code: string }>(`${fila.contenedor}?fields=status_code`, token)).status_code;
+  if (hace < TURNO || !(await tomar(db, id, fila.enviado))) return false;
+  return mirar(db, token, id, fila.contenedor);
+}
+
+/** La tarea diaria termina las que hayan quedado a medias. */
+export async function retomar(db: SupabaseClient) {
+  const { data } = await db.from('instagram').select('id').eq('estado', 'enviando');
+  await Promise.all((data ?? []).map((f) => seguir(f.id)));
+}
+
+/** Pregunta cómo va y, si está lista, la publica. Solo lo llama quien tiene el turno. */
+async function mirar(db: SupabaseClient, token: string, id: number, contenedor: string): Promise<boolean> {
+  const estado = async () => (await pedir<{ status_code: string }>(`${contenedor}?fields=status_code`, token)).status_code;
   try {
     let como = await estado(), medio: string | null = null;
     if (como === 'FINISHED') {
       const { id: cuenta } = await quien(token);
       try {
-        medio = (await pedir<{ id: string }>(`${cuenta}/media_publish`, token, { creation_id: fila.contenedor })).id;
+        medio = (await pedir<{ id: string }>(`${cuenta}/media_publish`, token, { creation_id: contenedor })).id;
         como = 'PUBLISHED';
       } catch (e) {
         // pudo publicarse aunque la respuesta no llegara: manda lo que diga el contenedor

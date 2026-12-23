@@ -157,6 +157,17 @@ export async function subirFotoIG(foto: ImageBitmap, corte: Corte, avance: Avanc
   return (await subirTodos([blob], avance))[0];
 }
 
+/** La foto de un diseño, sin los datos ocultos del celular y con el tamaño justo para acercarla. */
+export async function prepararOriginal(foto: ImageBitmap) {
+  const ancho = Math.round(foto.width * Math.min(1, 2200 / Math.max(foto.width, foto.height)));
+  return (await lienzo(foto, { x: 0, y: 0, ancho: foto.width, alto: foto.height }, ancho, { peso: 3 * 1024 * 1024 })).blob;
+}
+/** La imagen terminada y, si es nueva, la foto con que se hizo: así el diseño se puede volver a abrir. */
+export async function subirDiseno(imagen: Blob, original: Blob | null, avance: Avance) {
+  const [final, foto] = await subirTodos(original ? [imagen, original] : [imagen], avance);
+  return { final, foto: foto ?? null };
+}
+
 const LOGO_ALTO = 240, LOGO_ANCHO = 900;
 
 /** Prepara el logo: le quita el fondo liso y los márgenes. En el menú sale en blanco, y con fondo sería un cuadro. */

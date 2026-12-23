@@ -1,10 +1,13 @@
 import { revalidateTag } from 'next/cache';
+import { after } from 'next/server';
 import { ETIQUETA, leerPublicado } from '@/contenido';
 import { terminoAyer } from '@/contenido/actividades';
+import { publicarProgramadas } from '@/servidor/instagram';
 import { actualizarSola } from '@/servidor/reserva';
 import { clienteServidor } from '@/servidor/supabase';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 
 /** Vercel la llama una vez al día (vercel.json), a las 5:00 a. m. de Santo Domingo. No lleva clave porque no hace falta: si no toca un cambio, llamarla no hace nada. */
 export async function GET() {
@@ -13,6 +16,8 @@ export async function GET() {
   if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') return responde(false);
   const db = clienteServidor();
   if (!db) return responde(false);
+  // por si el reloj de la base falló. No depende de lo demás
+  after(() => publicarProgramadas().catch(() => {}));
   try {
     const cambio = await actualizarSola(db);
     // una actividad que terminó ayer sale de la página guardada aunque nadie publique
