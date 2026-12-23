@@ -23,6 +23,7 @@ async function persona(perfil) {
 
 const antes = (await raiz.from('borrador').select('*').single()).data;
 const tope = (await raiz.from('versiones').select('id').order('id', { ascending: false }).limit(1)).data[0]?.id ?? 0;
+const perfilAntes = (await raiz.from('asistente').select('perfil').single()).data?.perfil;
 try {
   const [admin, editor, extrano, inactivo] = await Promise.all([persona({ rol: 'admin' }), persona({ rol: 'editor' }), persona(null), persona({ rol: 'admin', activo: false })]);
   const rev = async () => (await raiz.from('borrador').select('revision').single()).data.revision;
@@ -73,6 +74,14 @@ try {
   await raiz.from('instagram').update({ estado: 'enviando' }).eq('id', post.data.id);
   ok('nadie cambia ni quita lo que se está enviando', !(await admin.c.from('instagram').update({ texto: 'prueba-permisos' }).eq('id', post.data.id).select('id')).data?.length && !(await admin.c.from('instagram').delete().eq('id', post.data.id).select('id')).data?.length);
 
+  const sabe = (c) => c.from('asistente').select('revision').maybeSingle();
+  const ensena = (c, r, x = { perfil: { voz: 'prueba-permisos' } }) => c.from('asistente').update(x).eq('id', 1).eq('revision', r).select('revision').maybeSingle();
+  const va = (await sabe(raiz)).data.revision;
+  for (const [quien, c] of [['el público', anon], ['una cuenta sin perfil', extrano.c], ['alguien sin acceso', inactivo.c]]) ok(`${quien} no ve ni cambia lo que sabe el asistente`, !(await sabe(c)).data && !(await ensena(c, va)).data);
+  ok('un editor cambia lo que sabe el asistente', (await ensena(editor.c, va)).data?.revision === va + 1);
+  ok('dos personas no se pisan en el asistente', !(await ensena(admin.c, va)).data);
+  ok('nadie firma por otro en el asistente', (await ensena(editor.c, va + 1, { actualizado_por: admin.id })).error);
+
   let r = await rev();
   ok('un editor guarda el borrador', !(await guardar(editor, r, { marca: 'borrador' })).error);
   ok('no se pisa el trabajo de otro', (await guardar(admin, r)).error?.message === 'conflicto');
@@ -102,6 +111,7 @@ try {
   await raiz.from('visitas').delete().eq('dia', '2020-01-01');
   await raiz.from('reserva').delete().eq('datos->>texto', 'prueba-permisos');
   await raiz.from('instagram').delete().eq('texto', 'prueba-permisos');
+  if (perfilAntes) await raiz.from('asistente').update({ perfil: perfilAntes }).eq('id', 1);
   await raiz.from('versiones').delete().gt('id', tope);
   await raiz.from('borrador').update({ contenido: antes.contenido, revision: antes.revision, actualizado: antes.actualizado, actualizado_por: antes.actualizado_por }).eq('id', 1);
   await Promise.all(creados.map((id) => raiz.auth.admin.deleteUser(id)));

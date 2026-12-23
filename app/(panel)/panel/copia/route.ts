@@ -12,17 +12,19 @@ export async function GET() {
   if (!almacen) return no('Falta SUPABASE_SECRET_KEY en el servidor.', 500);
   const base = await clienteSesion();
 
-  const [borrador, versiones, reserva, instagram] = await Promise.all([
+  const [borrador, versiones, reserva, instagram, asistente] = await Promise.all([
     base.from('borrador').select('contenido').single(),
     base.from('versiones').select('contenido, revision, publicado').order('id', { ascending: false }).limit(20),
     base.from('reserva').select('tipo, datos, aprobado, usado, creado').order('id'),
     base.from('instagram').select('texto, medios, estado, enlace, publicado, creado').neq('estado', 'enviando').order('id'),
+    base.from('asistente').select('perfil').single(),
   ]);
   if (borrador.error || versiones.error) return no('No se pudo leer el contenido.', 502);
   // PGRST205: la reserva todavía no está instalada
   if (reserva.error && reserva.error.code !== 'PGRST205') return no('No se pudo leer la reserva.', 502);
 
   if (instagram.error && instagram.error.code !== 'PGRST205') return no('No se pudieron leer las publicaciones de Instagram.', 502);
+  if (asistente.error && asistente.error.code !== 'PGRST205') return no('No se pudo leer lo que sabe el asistente.', 502);
 
   const visitas: { dia: string; tipo: string; valor: string; total: number }[] = [];
   for (let i = 0; ;) {
@@ -50,6 +52,7 @@ export async function GET() {
     versiones: versiones.data.reverse(),
     reserva: reserva.data ?? [],
     instagram: instagram.data ?? [],
+    asistente: asistente.data?.perfil ?? null,
     visitas,
     archivos,
   });
