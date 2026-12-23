@@ -455,7 +455,7 @@ html.sin-scroll{overflow:hidden}
 .ig-armar{display:grid;gap:14px;scroll-margin-top:90px}
 .ig-armar>p:empty{display:none}
 .ig-tarjeta{display:grid;gap:12px;padding-bottom:16px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.ig-tarjeta>:is(.error,.ig-texto,.ig-ayuda,.campo,.ig-tira){margin-inline:14px}
+.ig-tarjeta>:is(.error,.ig-texto,.ig-ayuda,.campo,.ig-tira,.ig-web){margin-inline:14px}
 .ig-cuenta{display:flex;align-items:center;gap:10px;padding:12px 14px 0;font-size:15px}
 .ig-cuenta b{font-weight:600;overflow-wrap:anywhere}
 .ig-cuenta img{flex:none;width:34px;height:34px;border-radius:50%;object-fit:cover}
@@ -482,6 +482,10 @@ html.sin-scroll{overflow:hidden}
 .ig-texto{display:grid;gap:4px}
 .ig-texto textarea{width:100%;min-height:76px;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;resize:none;field-sizing:content;line-height:1.45}
 .ig-texto textarea:focus{outline:0;border-color:var(--blue)}
+.ig-web{display:grid;gap:2px}
+.ig-web label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;font-size:14px;cursor:pointer}
+.ig-web input{flex:none;width:20px;height:20px;accent-color:var(--ink)}
+.ig-web small{line-height:1.4}
 .ig-ayuda{display:grid;gap:8px}
 .ig-ayuda form{display:grid;gap:12px;justify-items:start;padding-bottom:6px}
 .ig-ayuda form>*{width:100%}.ig-ayuda form>.boton{width:auto}

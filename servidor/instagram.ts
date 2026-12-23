@@ -1,10 +1,11 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { esArchivoPropio, esquemaDiseno } from '@/contenido/esquema';
+import { esArchivoIG, esquemaDiseno } from '@/contenido/esquema';
 import { esHistoria, esVideoIG, MAX_ALT, MAX_FOTOS, problema, type MedioIG } from '@/contenido/instagram';
 import { SITIO } from '@/contenido/iglesia';
 import { diceHora } from '@/contenido/programar';
+import { borrarDe } from './medios';
 import { conPermiso } from './sesion';
 import { clienteServidor, clienteSesion } from './supabase';
 
@@ -67,12 +68,12 @@ const PASAJEROS = [2207003, 2207052].map((sub) => explicar(new ErrorIG(0, sub))!
 const anotar = (que: string, e: unknown) => console.error(`Instagram, ${que}:`, e instanceof ErrorIG ? e.message : e instanceof Error ? e.name : 'desconocido');
 
 /** Instagram descarga los archivos por su cuenta: tienen que estar en el almacén, y las fotos en JPG. */
-const subido = (tipo: string) => z.string().max(500).refine((r) => r.startsWith('http') && r.endsWith(tipo) && esArchivoPropio(r), 'Ese archivo no se subió desde el panel.');
-const poster = z.string().max(500).refine(esArchivoPropio, 'Ese archivo no es de la web.');
+const subido = (tipo: string) => z.string().max(500).refine((r) => r.startsWith('http') && r.endsWith(tipo) && esArchivoIG(r), 'Ese archivo no se subió desde el panel.');
+const imagen = z.string().max(500).refine(esArchivoIG, 'Ese archivo no es de la web.');
 
 const esquemaMediosIG = z.array(z.union([
-  z.strictObject({ foto: subido('.jpg'), alt: z.string().trim().max(MAX_ALT, `La descripción de la foto pasa de ${MAX_ALT} letras.`), historia: z.literal(true).optional(), diseno: esquemaDiseno.optional() }),
-  z.strictObject({ video: subido('.mp4'), poster, historia: z.literal(true).optional() }),
+  z.strictObject({ foto: subido('.jpg'), alt: z.string().trim().max(MAX_ALT, `La descripción de la foto pasa de ${MAX_ALT} letras.`), historia: z.literal(true).optional(), diseno: esquemaDiseno.optional(), mini: imagen.optional() }),
+  z.strictObject({ video: subido('.mp4'), poster: imagen, historia: z.literal(true).optional(), mini: imagen.optional() }),
 ])).min(1).max(MAX_FOTOS);
 
 export const esquemaPublicacion = z.strictObject({ texto: z.string().trim().max(5000), medios: esquemaMediosIG })
@@ -290,7 +291,9 @@ async function mirar(db: SupabaseClient, token: string, id: number, contenedor: 
     if (como !== 'PUBLISHED') return false;
     // sin el enlace igual queda como publicada: lo importante es no enviarla otra vez
     const enlace = medio && (await pedir<{ permalink?: string }>(`${medio}?fields=permalink`, token).then((m) => m.permalink, () => null));
-    const { error } = await db.from('instagram').update({ estado: 'publicada', publicado: new Date().toISOString(), fallo: null, enlace: enlace?.startsWith('https://www.instagram.com/') ? enlace : null }).eq('id', id).eq('estado', 'enviando');
+    const { data, error } = await db.from('instagram').update({ estado: 'publicada', publicado: new Date().toISOString(), fallo: null, enlace: enlace?.startsWith('https://www.instagram.com/') ? enlace : null }).eq('id', id).eq('estado', 'enviando').select('medios');
+    // Instagram ya tiene su copia
+    if (data?.[0]) await borrarDe(db, data[0].medios);
     return !error;
   } catch (e) {
     anotar('seguir', e);

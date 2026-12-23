@@ -2,11 +2,16 @@
 
 import type { Diseno } from './diseno';
 
-/** "historia" sale en Historias y va sola. "diseno" es con qué se hizo, para poder cambiarla. */
-export type FotoIG = { foto: string; alt: string; historia?: true; diseno?: Diseno };
-export type VideoIG = { video: string; poster: string; historia?: true };
+/** "historia" sale en Historias y va sola. "diseno" es con qué se hizo, para poder cambiarla. "mini" es lo único que queda después de publicar. */
+export type FotoIG = { foto: string; alt: string; historia?: true; diseno?: Diseno; mini?: string };
+export type VideoIG = { video: string; poster: string; historia?: true; mini?: string };
 export type MedioIG = FotoIG | VideoIG;
 export const esVideoIG = (m: MedioIG): m is VideoIG => 'video' in m;
+/** La imagen con que se reconoce en las listas. */
+export const portadaDe = (m: MedioIG) => m.mini ?? (esVideoIG(m) ? m.poster : m.foto);
+/** Los archivos de Instagram van aparte de los de la web: se borran cuando la publicación sale o se quita. */
+export const CUBO_IG = 'instagram';
+export const esTemporal = (ruta: string) => ruta.includes(`/storage/v1/object/public/${CUBO_IG}/`);
 export const esHistoria = (medios: MedioIG[]) => medios.some((m) => m.historia);
 
 export type Formato = 'publicacion' | 'historia' | 'reel';

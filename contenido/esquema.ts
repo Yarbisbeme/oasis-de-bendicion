@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { dias, esFecha } from './actividades';
 import { seLee, type Color } from './colores';
 import { ESTILOS, MAX_DETALLE, MAX_TITULO_DISENO, MAX_ZOOM } from './diseno';
+import { CUBO_IG } from './instagram';
 import { MAX_FRASES } from './frases';
 import { MAX_SUBTITULO, MAX_TITULO } from './portada';
 import { MAX_REDES, nombreRed, NOMBRES_REDES } from './redes';
@@ -10,13 +11,16 @@ import { MAX_ACTIVIDADES, MAX_DIAS_ACTIVIDAD, MAX_MINISTERIOS, MIN_MINISTERIOS, 
 
 /* Reglas del contenido. Se comprueban al guardar y también al leer: nada que no las cumpla llega a la web. */
 
-const MEDIOS = process.env.SUPABASE_URL ? `${process.env.SUPABASE_URL.replace(/\/$/, '')}/storage/v1/object/public/medios/` : null;
+const ALMACEN = process.env.SUPABASE_URL ? `${process.env.SUPABASE_URL.replace(/\/$/, '')}/storage/v1/object/public/` : null;
+const estaEn = (cubo: string, ruta: string) => !!ALMACEN && ruta.startsWith(`${ALMACEN}${cubo}/`) && /^[\w-]+\.(webp|jpg|mp4|mov|webm)$/.test(ruta.slice(ALMACEN.length + cubo.length + 1));
 
 /** Solo archivos de la propia web o subidos desde el panel. */
 export const esArchivoPropio = (ruta: string) =>
   /^\/(img|video)\/[\w./-]+$/.test(ruta) && !ruta.includes('..')
     ? true
-    : !!MEDIOS && ruta.startsWith(MEDIOS) && /^[\w-]+\.(webp|jpg|mp4|mov|webm)$/.test(ruta.slice(MEDIOS.length));
+    : estaEn('medios', ruta);
+/** También los temporales de Instagram. Nunca para el contenido de la web: esos archivos se borran. */
+export const esArchivoIG = (ruta: string) => esArchivoPropio(ruta) || estaEn(CUBO_IG, ruta);
 
 const texto = (max: number, nombre: string) =>
   z.string().trim().min(1, `Falta ${nombre}.`).max(max, `${nombre[0].toUpperCase()}${nombre.slice(1)} pasa de ${max} letras.`);
@@ -28,12 +32,12 @@ const srcSet = z.string().max(1500).refine(
 const medida = z.number().int().min(1).max(10000);
 const alt = z.string().trim().max(160, 'La descripción de la foto pasa de 160 letras.');
 
-/** Un diseño del estudio. La fecha solo la usa el estilo que la muestra. */
+/** Un diseño del estudio de Instagram. La fecha solo la usa el estilo que la muestra. */
 export const esquemaDiseno = z.strictObject({
   estilo: z.enum(ESTILOS.map((e) => e.id)), color: z.string().regex(/^#[0-9a-f]{6}$/),
   titulo: z.string().max(MAX_TITULO_DISENO), detalle: z.string().max(MAX_DETALLE),
   fecha: z.strictObject({ numero: z.string().max(2), dia: z.string().max(40) }).optional(),
-  foto: archivo.nullable(), x: z.number().min(0).max(1), y: z.number().min(0).max(1), zoom: z.number().min(0.1).max(MAX_ZOOM),
+  foto: z.string().max(500).refine(esArchivoIG, 'Ese archivo no es de la web.').nullable(), x: z.number().min(0).max(1), y: z.number().min(0).max(1), zoom: z.number().min(0.1).max(MAX_ZOOM),
 });
 
 export const esquemaFoto = z.strictObject({ src: archivo, alt, ancho: medida, alto: medida, srcSet: srcSet.optional() });

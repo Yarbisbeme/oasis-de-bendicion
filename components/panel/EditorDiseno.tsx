@@ -10,7 +10,7 @@ import { MAX_ALT } from '@/contenido/instagram';
 import { ALTO_BASE, ANCHO, FORMATOS, formatoDe, llenar, leidoDe, tamDe, MAX_CAPAS, MAX_NOMBRE, MAX_TEXTO_CAPA, nombreCapa, type Capa, type CapaFoto, type CapaTexto, type Formato, type Plantilla, type Tinta } from '@/contenido/plantillas';
 import type { Web } from './Disenos';
 import { imagenDe, Lienzo } from './HojaDiseno';
-import { abrirFoto, prepararOriginal, subirDiseno } from './subir';
+import { abrirFoto, prepararOriginal, subirDePlantilla, subirTemporales } from './subir';
 
 /* El editor: la hoja arriba, una sola barra de herramientas abajo y, encima de ella, lo de la herramienta elegida.
    Se toca para elegir, se arrastra para mover y con las asas cambia el tamaño. Escribir es en un campo de verdad,
@@ -150,8 +150,9 @@ export default function EditorDiseno({ inicial, web, cual, cerrar }: Props) {
     await navigator.share({ files: [archivo] }).catch((e) => { if ((e as Error).name !== 'AbortError') throw e; });
   });
   const aInstagram = () => hacer('Subiendo…', async () => {
-    const s = await subirDiseno(await imagenDe(escenario.current!, formato, 'jpg'), null, (a) => setOcupado(`Subiendo ${Math.round(a * 100)} %`));
-    const r = await guardarInstagram(null, { texto: '', medios: [{ foto: s.final, alt: leidoDe(p, MAX_ALT), ...(formato === 'historia' && { historia: true as const }) }] });
+    const foto = URL.createObjectURL(await imagenDe(escenario.current!, formato, 'jpg'));
+    const medios = await subirTemporales([{ foto, alt: leidoDe(p, MAX_ALT), ...(formato === 'historia' && { historia: true as const }) }], (a) => setOcupado(`Subiendo ${Math.round(a * 100)} %`)).finally(() => URL.revokeObjectURL(foto));
+    const r = await guardarInstagram(null, { texto: '', medios });
     if (!r.ok) throw new Error(r.error);
     setAviso(<>Quedó en <Link href="/panel/instagram" onClick={cerrar}>Instagram</Link>, lista para ponerle el texto y publicarla.</>);
   });
@@ -161,7 +162,7 @@ export default function EditorDiseno({ inicial, web, cual, cerrar }: Props) {
     for (const c of p.capas) {
       if (c.tipo !== 'foto' || !c.src?.startsWith('blob:')) continue;
       const propia = propias.find((x) => x.url === c.src);
-      const src = propia ? (await subirDiseno(propia.archivo, null, () => {})).final : null;
+      const src = propia ? await subirDePlantilla(propia.archivo) : null;
       capas = capas.map((x) => (x.id === c.id ? { ...x, src } as CapaFoto : x));
     }
     const r = await guardarPlantilla({ ...p, nombre: nombre.trim(), capas });

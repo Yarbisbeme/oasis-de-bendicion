@@ -3,12 +3,13 @@
 import { strToU8, Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 import { useState } from 'react';
 
-type Datos = { creada: string; medios: string; archivos: { nombre: string; peso: number }[] };
+type Datos = { creada: string; medios: string; medios_instagram: string; archivos: { nombre: string; peso: number; cubo?: string }[] };
 
 const LEEME = `Copia de seguridad de la web de Oasis de Bendición II
 
 copia.json   Textos, horarios, ministerios, las últimas publicaciones y las visitas.
 medios/      Fotos y videos subidos desde el panel.
+instagram/   Lo que falta por publicar en Instagram y las miniaturas de lo publicado.
 
 Las fotos originales de la web están en el código, no aquí. Tampoco están las cuentas del equipo ni las claves.
 Para restaurarla en una base nueva, sigue "Copia de seguridad" en el README del proyecto.
@@ -30,11 +31,11 @@ async function armar(avance: (parte: number) => void) {
   const total = datos.archivos.reduce((s, a) => s + a.peso, 0) || 1;
   let hecho = 0;
   for (const a of datos.archivos) {
-    const f = await fetch(datos.medios + a.nombre).catch(() => null);
+    const f = await fetch((a.cubo ? datos.medios_instagram : datos.medios) + a.nombre).catch(() => null);
     const bytes = f?.ok ? new Uint8Array(await f.arrayBuffer()) : null;
     // una copia incompleta es peor que ninguna: da una seguridad que no existe
     if (!bytes || bytes.length !== a.peso) throw new Error('No se pudo descargar una de las fotos o videos. La copia no se guardó; inténtalo otra vez.');
-    const e = new ZipPassThrough(`medios/${a.nombre}`);
+    const e = new ZipPassThrough(`${a.cubo ?? 'medios'}/${a.nombre}`);
     zip.add(e);
     e.push(bytes, true);
     avance((hecho += a.peso) / total);
