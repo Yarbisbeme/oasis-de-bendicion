@@ -115,7 +115,7 @@ function enviar(destino: string, blob: Blob, avance: Avance) {
 }
 
 async function subirTodos(blobs: Blob[], avance: Avance, para: Destino = 'web') {
-  const ext = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'video/mp4': 'mp4', 'video/webm': 'webm' } as const;
+  const ext = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'video/mp4': 'mp4', 'video/webm': 'webm' } as const;
   const r = await prepararSubida(blobs.map((b) => ext[b.type as keyof typeof ext]), para);
   if (!r.ok) throw new Error(r.error);
   const total = blobs.reduce((s, b) => s + b.size, 0), partes = blobs.map(() => 0);
@@ -154,7 +154,17 @@ export async function subirFoto(foto: ImageBitmap, corte: Corte, alt: string, av
 
 /** La foto de un diseño, sin los datos ocultos del celular y con el tamaño justo para acercarla. */
 export async function prepararOriginal(foto: ImageBitmap) {
-  const ancho = Math.round(foto.width * Math.min(1, 2200 / Math.max(foto.width, foto.height)));
+  const k = Math.min(1, 2200 / Math.max(foto.width, foto.height)), ancho = Math.round(foto.width * k);
+  // con partes transparentes, un JPG las pintaría de negro
+  const l = document.createElement('canvas');
+  l.width = l.height = 48;
+  const g = l.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(foto, 0, 0, 48, 48);
+  if (g.getImageData(0, 0, 48, 48).data.some((v, i) => i % 4 === 3 && v < 200)) {
+    l.width = ancho; l.height = Math.round(foto.height * k);
+    g.imageSmoothingQuality = 'high'; g.drawImage(foto, 0, 0, l.width, l.height);
+    return conAlfa(l);
+  }
   return (await lienzo(foto, { x: 0, y: 0, ancho: foto.width, alto: foto.height }, ancho, { peso: 3 * 1024 * 1024 })).blob;
 }
 /** Una plantilla se queda: sus fotos propias pasan al almacén de la web, aunque vengan de una publicación. */
@@ -208,22 +218,42 @@ export async function subirParaWeb(ruta: string, x: number, y: number, alt: stri
   } finally { foto.close(); }
 }
 
-const LOGO_ALTO = 240, LOGO_ANCHO = 900;
+/** Guarda la transparencia. Safari no sabe crear webp: ahí sale un PNG. */
+async function conAlfa(l: HTMLCanvasElement) {
+  const pedir = (tipo: string) => new Promise<Blob | null>((r) => l.toBlob(r, tipo, 0.92));
+  let b = await pedir('image/webp');
+  if (b?.type !== 'image/webp') b = await pedir('image/png');
+  if (!b) throw new Error('No se pudo preparar la imagen.');
+  return b;
+}
 
-/** Prepara el logo: le quita el fondo liso y los márgenes. En el menú sale en blanco, y con fondo sería un cuadro. */
-export async function subirLogo(archivo: File, avance: Avance): Promise<Foto> {
-  if (archivo.size > MAX_FOTO) throw new Error('El logo pasa de 50 MB.');
+/** Abre un PNG, un SVG o cualquier imagen en un lienzo, con su transparencia. */
+async function abrirEnLienzo(archivo: File, tope: number) {
   const url = URL.createObjectURL(archivo), img = new Image();
-  let l: HTMLCanvasElement;
   try {
     img.src = url;
-    await img.decode().catch(() => { throw new Error('Ese archivo no se puede abrir aquí. Guarda el logo como PNG e inténtalo otra vez.'); });
-    const W0 = img.naturalWidth || 600, H0 = img.naturalHeight || 600, svg = archivo.type === 'image/svg+xml', k = Math.min(svg ? 9 : 1, 1200 / Math.max(W0, H0));
-    l = document.createElement('canvas');
+    await img.decode().catch(() => { throw new Error('Ese archivo no se puede abrir aquí. Guárdalo como PNG e inténtalo otra vez.'); });
+    const W0 = img.naturalWidth || 600, H0 = img.naturalHeight || 600, k = Math.min(archivo.type === 'image/svg+xml' ? 9 : 1, tope / Math.max(W0, H0)), l = document.createElement('canvas');
     l.width = Math.max(1, Math.round(W0 * k)); l.height = Math.max(1, Math.round(H0 * k));
     l.getContext('2d', { willReadFrequently: true })!.drawImage(img, 0, 0, l.width, l.height);
+    return l;
   } finally { URL.revokeObjectURL(url); }
+}
 
+/** Una imagen para poner encima de un diseño: un logo, un sello, un adorno. Todavía no se sube. */
+export async function abrirImagen(archivo: File) {
+  if (archivo.size > MAX_FOTO) throw new Error('La imagen pasa de 50 MB.');
+  const l = await abrirEnLienzo(archivo, 1600);
+  return { url: urlLocal(await conAlfa(l)), ancho: l.width, alto: l.height };
+}
+
+/** El del menú, liviano, y el grande para los diseños. */
+const LOGO_ALTO = 240, LOGO_ANCHO = 900, LOGO_GRANDE = 1600;
+
+/** Prepara un logo o una de sus versiones: le quita el fondo liso y los márgenes. En el menú sale en blanco, y con fondo sería un cuadro. */
+export async function subirLogo(archivo: File, avance: Avance): Promise<Foto> {
+  if (archivo.size > MAX_FOTO) throw new Error('El logo pasa de 50 MB.');
+  const l = await abrirEnLienzo(archivo, LOGO_GRANDE);
   const W = l.width, H = l.height, g = l.getContext('2d', { willReadFrequently: true })!, datos = g.getImageData(0, 0, W, H), d = datos.data;
   let claros = 0;
   for (let i = 3; i < d.length; i += 4) if (d[i] < 128) claros++;
@@ -250,16 +280,16 @@ export async function subirLogo(archivo: File, avance: Avance): Promise<Foto> {
   if (x1 < 0) throw new Error('Ese archivo se ve vacío. Prueba con otro.');
   const ancho = x1 - x0 + 1, alto = y1 - y0 + 1;
   if (Math.max(ancho, alto) < 100) throw new Error('El logo es muy pequeño y se vería borroso. Busca uno más grande.');
-  const k = Math.min(1, LOGO_ALTO / alto, LOGO_ANCHO / ancho), sale = document.createElement('canvas');
-  sale.width = Math.max(1, Math.round(ancho * k)); sale.height = Math.max(1, Math.round(alto * k));
-  const s = sale.getContext('2d')!;
-  s.imageSmoothingQuality = 'high';
-  s.drawImage(l, x0, y0, ancho, alto, 0, 0, sale.width, sale.height);
-  const blob = await new Promise<Blob | null>((r) => sale.toBlob(r, 'image/webp', 0.92));
-  // el único formato con transparencia que acepta el almacén, y Safari no sabe crearlo
-  if (blob?.type !== 'image/webp') throw new Error('Este navegador no puede guardar un logo con fondo transparente. Cámbialo desde Chrome o Edge en una computadora.');
-  const [src] = await subirTodos([blob], avance);
-  return { src, alt: '', ancho: sale.width, alto: sale.height };
+  const k = Math.min(1, LOGO_ALTO / alto, LOGO_ANCHO / ancho), copias = (k < 0.8 ? [k, 1] : [k]).map((e) => {
+    const sale = document.createElement('canvas');
+    sale.width = Math.max(1, Math.round(ancho * e)); sale.height = Math.max(1, Math.round(alto * e));
+    const s = sale.getContext('2d')!;
+    s.imageSmoothingQuality = 'high';
+    s.drawImage(l, x0, y0, ancho, alto, 0, 0, sale.width, sale.height);
+    return sale;
+  });
+  const rutas = await subirTodos(await Promise.all(copias.map(conAlfa)), avance);
+  return { src: rutas[0], alt: '', ancho: copias[0].width, alto: copias[0].height, ...(copias.length > 1 && { srcSet: copias.map((c, i) => `${rutas[i]} ${c.width}w`).join(', ') }) };
 }
 
 /** Borra las coordenadas que el celular guarda dentro del video, sin cambiar su tamaño. Avisa si el formato solo se ve en Apple. */

@@ -5,13 +5,13 @@ import { useDeferredValue, useEffect, useId, useLayoutEffect, useRef, useState, 
 import { flushSync } from 'react-dom';
 import { borrarPlantilla, guardarPlantilla } from '@/app/(panel)/panel/(dentro)/instagram/plantillas';
 import { MAX_ZOOM, type Traido } from '@/contenido/diseno';
-import { ALTO_BASE, ANCHO, aplicar, colocar, colorDeLetras, DE_LA_IGLESIA, devolver, FORMATOS, formatoDe, fotosDe, llenar, SOLA, tituloDe, MAX_CAPAS, MAX_FOTOS_HOJA, MAX_NOMBRE, nombreCapa, type Capa, type CapaFoto, type CapaTexto, type Formato, type Guardada, type Hoja } from '@/contenido/plantillas';
+import { ALTO_BASE, ANCHO, aplicar, colocar, colorDeLetras, DE_LA_IGLESIA, devolver, esFondo, FORMATOS, formatoDe, fotosDe, HOJA_ENTERA, llenar, logoPara, SOLA, tituloDe, MAX_CAPAS, MAX_FOTOS_HOJA, MAX_NOMBRE, nombreCapa, type Capa, type CapaFoto, type CapaTexto, type Formato, type Guardada, type Hoja } from '@/contenido/plantillas';
 import { completa } from './foto';
 import type { Web } from './Instagram';
-import { imagenDe, Lienzo, listaPara, useImagen } from './Lienzo';
+import { imagenDe, Lienzo, listaPara, medidaDe, useImagen } from './Lienzo';
 import { Miniatura } from './Miniatura';
 import { PanelElemento, PanelFondo, PanelFoto, PanelTexto, Rango } from './PanelesDiseno';
-import { abrirFoto, conFotosFijas, prepararOriginal, urlLocal } from './subir';
+import { abrirFoto, abrirImagen, conFotosFijas, prepararOriginal, urlLocal } from './subir';
 import './editor.css';
 
 /* El editor de Instagram: la hoja en grande y sus herramientas, al lado o debajo en el celular.
@@ -81,7 +81,7 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
   // sumar: la foto que se toque se agrega en vez de cambiar la que hay. dentro: la que se acomoda en su marco
   const [sumar, setSumar] = useState(false), [suelta, setSuelta] = useState<Record<string, boolean>>({});
   const [error, setError] = useState(''), [aviso, setAviso] = useState<React.ReactNode>(''), [ocupado, setOcupado] = useState<string | null>(null);
-  const dialogo = useRef<HTMLDialogElement>(null), lugar = useRef<HTMLDivElement>(null), escrito = useRef<HTMLTextAreaElement>(null), entrada = useRef<HTMLInputElement>(null);
+  const dialogo = useRef<HTMLDialogElement>(null), lugar = useRef<HTMLDivElement>(null), escrito = useRef<HTMLTextAreaElement>(null), entrada = useRef<HTMLInputElement>(null), entradaImagen = useRef<HTMLInputElement>(null);
   const escenario = useRef<Konva.Stage | null>(null);
   const ancho = useMedida(lugar, formato);
 
@@ -92,8 +92,8 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
   }, []);
   const capa = p.capas.find((c) => c.id === sel) ?? null;
   const texto = capa?.tipo === 'texto' ? capa : null;
-  const marcos = p.capas.filter((c): c is CapaFoto => c.tipo === 'foto'), marco = capa?.tipo === 'foto' ? capa : marcos[0] ?? null;
-  const sola = !fotosDe(p).length && p.capas.length === 1 && marcos.length === 1;
+  const marcos = p.capas.filter((c): c is CapaFoto => c.tipo === 'foto'), marco = capa?.tipo === 'foto' ? capa : marcos.find((c) => !c.imagen && !esFondo(c)) ?? marcos.find((c) => !c.imagen) ?? null;
+  const sola = !fotosDe(p).length && p.capas.length === 1 && marcos.length === 1 && !marcos[0].imagen;
 
   const cambia = (id: string, cambio: Partial<Capa>, final = true, grupo = '') =>
     poner((v) => ({ ...v, capas: v.capas.map((c) => (c.id === id ? ({ ...c, ...cambio } as Capa) : c)) }), grupo ? { grupo } : final ? { cierra: `mover-${id}` } : { grupo: `mover-${id}` });
@@ -120,11 +120,36 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
     ['Rectángulo', () => agregar({ id: nuevoId('forma'), tipo: 'forma', color: 'acento', ...enMedio(480, 300) })],
     ['Círculo', () => agregar({ id: nuevoId('forma'), tipo: 'forma', circulo: true, color: 'acento', ...enMedio(380, 380) })],
     ['Línea', () => agregar({ id: nuevoId('forma'), tipo: 'forma', color: 'acento', ...enMedio(560, 8) })],
-    ['Logo', () => agregar({ id: nuevoId('logo'), tipo: 'logo', ...enMedio(260, 246) })],
   ];
+  /** Encima de todo, con la forma de la imagen. */
+  const cabe = ({ ancho, alto }: { ancho: number; alto: number }, largo: number) => { const k = largo / Math.max(ancho, alto); return enMedio(ancho * k, alto * k); };
+  const ponerLogo = async () => {
+    const { src } = logoPara({}, colorDeLetras(p), web.logos);
+    agregar({ id: nuevoId('logo'), tipo: 'logo', ...cabe(await medidaDe(src).catch(() => ({ ancho: 1, alto: 1 })), 340) });
+  };
+  async function elegirImagen(archivo?: File) {
+    if (!archivo) return;
+    if (marcos.length >= MAX_FOTOS_HOJA) return setError(`Caben ${MAX_FOTOS_HOJA} fotos e imágenes por diseño.`);
+    setError(''); setOcupado('Abriendo la imagen…');
+    try { const i = await abrirImagen(archivo); agregar({ id: nuevoId('imagen'), tipo: 'foto', imagen: true, src: i.url, fx: 0.5, fy: 0.5, zoom: 1, ...cabe(i, 480) }); } catch (e) { setError((e as Error).message); }
+    setOcupado(null);
+  }
+  /** Una foto detrás de todo. Empieza borrosa y con la misma del diseño. */
+  const borrosa = (si: boolean) => poner((v) => {
+    const { relleno: _, ...h } = v, src = fotosDe(v)[0]?.src ?? web.fotos[0]?.grande ?? null;
+    return si ? { ...h, capas: [{ ...HOJA_ENTERA, id: nuevoId('fondo'), tipo: 'foto', src, fx: 0.5, fy: 0.5, zoom: 1, desenfoque: 0.5, tinte: 0.35 }, ...v.capas] } : { ...v, capas: v.capas.filter((c) => !esFondo(c)) };
+  });
+  const recortar = (c: CapaFoto) => { setSel(c.id); setSuelta((v) => ({ ...v, [c.id]: !dentro(c) })); };
+  /** Que ocupe toda la hoja; "atras", además detrás de lo demás. */
+  const llenarHoja = (c: CapaFoto, atras: boolean) => {
+    const entera = { ...c, ...HOJA_ENTERA, zoom: 1, radio: undefined, borde: undefined };
+    setSuelta((v) => ({ ...v, [c.id]: true }));
+    poner((v) => ({ ...v, capas: atras ? [entera, ...v.capas.filter((x) => x.id !== c.id)] : v.capas.map((x) => (x.id === c.id ? entera : x)) }));
+  };
   function ponerFoto(src: string) {
     setError('');
-    if (marco && !sumar) return cambia(marco.id, { src, fx: 0.5, fy: 0.25, zoom: 1 });
+    // la borrosa de atrás, si era la misma foto, cambia con ella
+    if (marco && !sumar) return poner((v) => ({ ...v, capas: v.capas.map((c) => (c.id === marco.id ? { ...c, src, fx: 0.5, fy: 0.25, zoom: 1 } as CapaFoto : c.tipo === 'foto' && esFondo(c) && c.src === marco.src ? { ...c, src } : c)) }));
     if (marcos.length >= MAX_FOTOS_HOJA) return setError(`Caben ${MAX_FOTOS_HOJA} fotos por diseño.`);
     setSumar(false);
     agregar({ id: nuevoId('foto'), tipo: 'foto', src, fx: 0.5, fy: 0.25, zoom: 1, ...(marcos.length ? enMedio(460, 575) : { x: 0, y: 0, w: ANCHO, h: ALTO_BASE, ancla: 'escala' as const }) }, true);
@@ -208,7 +233,7 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
   };
   const imagen = async (como: 'jpg' | 'png' = tipo) => {
     flushSync(() => { setSel(null); setSacando(true); });
-    try { await listaPara(p, web.logo); return await imagenDe(escenario.current!, formato, como); } finally { setSacando(false); }
+    try { await listaPara(p, web.logos); return await imagenDe(escenario.current!, formato, como); } finally { setSacando(false); }
   };
   // a Instagram solo van sus dos tamaños, y al otro solo si todavía cabe
   const deInstagram = formato === propio || formato === otro;
@@ -243,11 +268,11 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
   const img = useImagen(marco?.src ?? null), caja = marco && colocar(marco, formato), entera = img && caja ? completa({ ancho: img.naturalWidth, alto: img.naturalHeight }, caja.w / caja.h) : 1;
   const muestra = (t: Hoja, id: string, nom: string, extra?: React.ReactNode) => (
     <li key={id} className="ds-mini">
-      <button type="button" id={`plantilla-${id}`} aria-label={`Usar la plantilla «${nom}»`} onClick={() => ponerPlantilla(t)}><Miniatura p={aplicar(lento, t, cual, web.hoy, cual?.foto ?? web.fotos[0]?.chica ?? null)} formato={propio} ancho={150} logo={web.logo} /></button>
+      <button type="button" id={`plantilla-${id}`} aria-label={`Usar la plantilla «${nom}»`} onClick={() => ponerPlantilla(t)}><Miniatura p={aplicar(lento, t, cual, web.hoy, cual?.foto ?? web.fotos[0]?.chica ?? null)} formato={propio} ancho={150} logos={web.logos} /></button>
       <span className="ds-nombre">{nom}{extra}</span>
     </li>
   );
-  const cubre = p.capas.find((c): c is CapaFoto => { if (c.tipo !== 'foto' || !c.src || (c.opacidad ?? 1) < 1 || c.zoom < 0.98) return false; const m = colocar(c, formato); return m.w >= ANCHO - 20 && m.h >= f.alto - 20; }), tapado = !!cubre;
+  const cubre = p.capas.find((c): c is CapaFoto => { if (c.tipo !== 'foto' || !c.src || c.imagen || esFondo(c) || (c.opacidad ?? 1) < 1 || c.zoom < 0.98) return false; const m = colocar(c, formato); return m.w >= ANCHO - 20 && m.h >= f.alto - 20; }), tapado = !!cubre;
   /** Achica el marco y deja ver lo que hay detrás. */
   const dejarVer = () => { if (cubre) cambia(cubre.id, { x: 76, y: 76, w: ANCHO - 152, h: ALTO_BASE * 0.62, ancla: 'escala', por: undefined, radio: cubre.radio ?? 0.06 }); };
   const elegirArchivos = () => entrada.current?.click(), subirDice = propio === 'historia' ? 'Subir foto o video' : caben > 1 ? 'Subir fotos' : 'Subir foto';
@@ -270,7 +295,7 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
       <div ref={lugar} className="ds-mesa">
         {ancho > 0 && (
           <div className="ds-papel" style={{ width: ancho }}>
-            <Lienzo p={p} formato={formato} ancho={ancho} logo={web.logo} escenario={escenario} editar={sacando ? undefined : { sel, elegir, cambia, escribir, dentro }} />
+            <Lienzo p={p} formato={formato} ancho={ancho} logos={web.logos} escenario={escenario} editar={sacando ? undefined : { sel, elegir, cambia, escribir, dentro, recortar }} />
             {sola && <button type="button" id="editor-subir" className="ds-subir" disabled={!!ocupado} onClick={elegirArchivos}>{subirDice}<small>O elige una de la web</small></button>}
           </div>
         )}
@@ -289,7 +314,7 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
                 <button type="button" id="capa-quitar" disabled={p.capas.length < 2} onClick={quitar}>Quitar</button>
               </div>
             )
-            : <p className={error ? 'error' : 'nota'} role="status">{error || ocupado || aviso || (sola ? '' : deInstagram ? 'Toca algo para cambiarlo. Dos toques en un texto para escribir.' : 'Este tamaño no va a Instagram desde aquí: descárgalo.')}</p>}
+            : <p className={error ? 'error' : 'nota'} role="status">{error || ocupado || aviso || (sola ? '' : deInstagram ? 'Arrastra para mover. Agranda con las esquinas, con dos dedos o con la rueda.' : 'Este tamaño no va a Instagram desde aquí: descárgalo.')}</p>}
           <div className="ds-herramienta">
             {parte === 'plantillas' && (
               <div className="ds-plantillas">
@@ -316,38 +341,45 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
             ))}
             {parte === 'foto' && (
               <div className="ds-foto">
-                {marco?.src && (
+                {marco?.src && !marco.imagen && (
                   <div className="ds-par" role="group" aria-label="Al elegir una foto">
                     <button type="button" aria-pressed={!sumar} onClick={() => setSumar(false)}>Cambiar la foto</button>
                     <button type="button" id="foto-sumar" aria-pressed={sumar} onClick={() => setSumar(true)}>Sumar otra</button>
                   </div>
                 )}
-                <div className="ds-fotos">
-                  <button type="button" className="mas" disabled={!!ocupado} onClick={elegirArchivos}>{subirDice}</button>
-                  {lista.map((x, i) => <button key={x.grande} type="button" aria-pressed={!sumar && marco?.src === x.grande} aria-label={x.alt || `Foto ${i + 1}`} onClick={() => ponerFoto(x.grande)}><img src={x.chica} alt="" loading="lazy" /></button>)}
-                </div>
+                {!marco?.imagen && (
+                  <div className="ds-fotos">
+                    <button type="button" className="mas" disabled={!!ocupado} onClick={elegirArchivos}>{subirDice}</button>
+                    {lista.map((x, i) => <button key={x.grande} type="button" aria-pressed={!sumar && marco?.src === x.grande} aria-label={x.alt || `Foto ${i + 1}`} onClick={() => ponerFoto(x.grande)}><img src={x.chica} alt="" loading="lazy" /></button>)}
+                  </div>
+                )}
                 {marco?.src && (
                   <>
-                    <div className="ds-par" role="group" aria-label="Al arrastrar">
-                      <button type="button" aria-pressed={!dentro(marco)} onClick={() => { setSel(marco.id); setSuelta((v) => ({ ...v, [marco.id]: false })); }}>Mover el marco</button>
-                      <button type="button" aria-pressed={dentro(marco)} onClick={() => { setSel(marco.id); setSuelta((v) => ({ ...v, [marco.id]: true })); }}>Acomodar la foto</button>
+                    <div className="ds-rapidos">
+                      <button type="button" id="foto-recortar" className="boton" aria-pressed={dentro(marco)} onClick={() => recortar(marco)}>{!dentro(marco) ? 'Recortar' : colocar(marco, formato).w >= ANCHO - 20 ? 'Mover el marco' : 'Listo'}</button>
+                      <button type="button" id="foto-llenar" className="boton" onClick={() => llenarHoja(marco, false)}>Llenar la hoja</button>
+                      {entera < 0.98 && <button type="button" id="foto-completa" className="boton" onClick={() => cambia(marco.id, { zoom: entera, fx: 0.5, fy: 0.5 })}>Ver completa</button>}
+                      {!marco.imagen && p.capas[0]?.id !== marco.id && <button type="button" id="foto-fondo" className="boton" onClick={() => llenarHoja(marco, true)}>Poner de fondo</button>}
+                      <button type="button" id="foto-circulo" className="boton" onClick={() => { const { x, y, w, h } = colocar(marco, formato), l = Math.min(w, h, 640); setSel(marco.id); setSuelta((v) => ({ ...v, [marco.id]: false })); cambia(marco.id, { ...devolver({ ...marco, ancla: 'sigue' }, x + (w - l) / 2, y + (h - l) / 2, l, l, formato), ancla: marco.por?.[formato] ? marco.ancla : 'sigue', zoom: Math.max(1, marco.zoom), radio: 1 }); }}>En círculo</button>
+                      <button type="button" className="boton" onClick={() => (marcos.length > 1 ? poner((v) => ({ ...v, capas: v.capas.filter((c) => c.id !== marco.id) })) : cambia(marco.id, { src: null }))}>Quitar</button>
                     </div>
-                    <Rango nombre="Acercar" valor={marco.zoom} min={entera} max={MAX_ZOOM} paso={0.001} pon={(zoom) => cambia(marco.id, { zoom }, true, `zoom-${marco.id}`)} />
-                    <div className="acciones chicas">
-                      {entera < 0.98 && <button type="button" onClick={() => cambia(marco.id, { zoom: marco.zoom < 1 ? 1 : entera })}>{marco.zoom < 1 ? 'Llenar todo el espacio' : 'Ver la foto completa'}</button>}
-                      <button type="button" id="foto-circulo" onClick={() => { const { x, y, w, h } = colocar(marco, formato), l = Math.min(w, h, 640); setSel(marco.id); cambia(marco.id, { ...devolver({ ...marco, ancla: 'sigue' }, x + (w - l) / 2, y + (h - l) / 2, l, l, formato), ancla: marco.por?.[formato] ? marco.ancla : 'sigue', radio: 1 }); }}>En círculo</button>
-                      <button type="button" onClick={() => (marcos.length > 1 ? poner((v) => ({ ...v, capas: v.capas.filter((c) => c.id !== marco.id) })) : cambia(marco.id, { src: null }))}>Quitar la foto</button>
-                    </div>
+                    {dentro(marco)
+                      ? <Rango nombre="Tamaño" valor={Math.log2(marco.zoom)} min={Math.min(Math.log2(entera), Math.log2(marco.zoom), -2)} max={Math.log2(MAX_ZOOM)} pon={(v) => cambia(marco.id, { zoom: 2 ** v }, true, `zoom-${marco.id}`)} />
+                      : <small>Arrástrala para moverla. Las esquinas la agrandan y los lados la recortan.</small>}
                     <PanelFoto c={marco} fondo={p.fondo} pon={(x, g) => cambia(marco.id, x, true, g && `${g}-${marco.id}`)} />
                   </>
                 )}
               </div>
             )}
-            {parte === 'fondo' && <PanelFondo p={p} fotos={lista} tapado={tapado} dejarVer={dejarVer} pon={(x, g) => poner((v) => ({ ...v, ...x }), g ? { grupo: g } : {})} ponCapa={(id, x, g) => cambia(id, x, true, `${g}-${id}`)} />}
+            {parte === 'fondo' && <PanelFondo p={p} fotos={lista} tapado={tapado} dejarVer={dejarVer} pon={(x, g) => poner((v) => ({ ...v, ...x }), g ? { grupo: g } : {})} ponCapa={(id, x, g) => cambia(id, x, true, `${g}-${id}`)} borrosa={borrosa} mover={(id) => { setSel(id); setParte('foto'); }} />}
             {parte === 'capas' && (
               <div className="ds-capas">
-                <div className="ds-nuevos" role="group" aria-label="Agregar">{NUEVOS.map(([nom, pone]) => <button key={nom} type="button" className="boton" onClick={pone}>+ {nom}</button>)}</div>
-                {(capa?.tipo === 'forma' || capa?.tipo === 'logo') && <PanelElemento c={capa} fondo={colorDeLetras(p)} pon={(x, g) => cambia(capa.id, x as Partial<Capa>, true, g && `${g}-${capa.id}`)} />}
+                <div className="ds-nuevos" role="group" aria-label="Agregar">
+                  <button type="button" id="agregar-logo" className="boton" onClick={() => ponerLogo()}><img src={web.logos.principal} alt="" />Logo de la iglesia</button>
+                  <button type="button" id="agregar-imagen" className="boton" disabled={!!ocupado} onClick={() => entradaImagen.current?.click()}>+ Imagen</button>
+                  {NUEVOS.map(([nom, pone]) => <button key={nom} type="button" className="boton" onClick={pone}>+ {nom}</button>)}
+                </div>
+                {(capa?.tipo === 'forma' || capa?.tipo === 'logo') && <PanelElemento c={capa} logos={web.logos} fondo={colorDeLetras(p)} pon={(x, g) => cambia(capa.id, x as Partial<Capa>, true, g && `${g}-${capa.id}`)} />}
                 {capa?.tipo === 'velo' && <Rango nombre="Franja" valor={capa.fuerza ?? 1} max={1.6} pon={(fuerza) => cambia(capa.id, { fuerza }, true, `fuerza-${capa.id}`)} />}
                 <ol>
                   {[...p.capas].reverse().map((c) => (
@@ -386,6 +418,7 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
           <nav className="ds-partes" aria-label="Herramientas">
             {PARTES.map(([k, nom]) => <button key={k} type="button" id={`parte-${k}`} aria-pressed={parte === k} onClick={() => setParte(k)}>{nom}</button>)}
           </nav>
+          <input ref={entradaImagen} type="file" hidden accept="image/*,.svg" aria-label="Imagen para el diseño" onChange={(e) => { elegirImagen(e.target.files?.[0]); e.target.value = ''; }} />
           <input ref={entrada} type="file" hidden multiple={propio !== 'historia' && caben > 1} accept={propio === 'historia' ? 'image/*,video/*' : 'image/*'} aria-label="Fotos para Instagram" onChange={(e) => { elegirFotos([...(e.target.files ?? [])]); e.target.value = ''; }} />
       </div>
     </dialog>

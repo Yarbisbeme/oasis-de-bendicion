@@ -1,32 +1,59 @@
 'use client';
 
 import { useId, useRef, useState } from 'react';
+import { MAX_LOGOS, MAX_NOMBRE_LOGO } from '@/contenido/logo';
 import { MAX_REDES, nombreRed, NOMBRES_REDES } from '@/contenido/redes';
 import { TEXTOS, textosDe } from '@/contenido/textos';
+import type { Foto, LogoExtra } from '@/contenido/tipos';
 import { Campo } from './Campo';
 import { subirLogo } from './subir';
 import { ponTexto, type Parte } from './Vivo';
 
 export function Logo({ c, cambiar }: Parte) {
-  const entrada = useRef<HTMLInputElement>(null);
+  const entrada = useRef<HTMLInputElement>(null), otra = useRef<HTMLInputElement>(null);
   const [avance, setAvance] = useState<number | null>(null), [error, setError] = useState('');
-  async function elegir(archivo?: File) {
+  const versiones = c.logos ?? [];
+  async function subir(archivo: File | undefined, listo: (logo: Foto, nombre: string) => void) {
     if (!archivo) return;
     setError(''); setAvance(0);
-    try { const logo = await subirLogo(archivo, setAvance); cambiar((x) => { x.logo = logo; }); } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo subir.'); }
+    try { listo(await subirLogo(archivo, setAvance), archivo.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim().slice(0, MAX_NOMBRE_LOGO) || 'Otra versión'); } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo subir.'); }
     setAvance(null);
   }
+  const version = (id: string, f: (v: LogoExtra, todas: LogoExtra[]) => void) => cambiar((x) => { const v = x.logos?.find((l) => l.id === id); if (v) f(v, x.logos!); });
   return (
     <div className="grupo">
       <div>
         <h3>Logo</h3>
-        <p className="nota">Sale en el menú, en blanco, y en el pie, a color. Mejor un PNG con el fondo transparente.</p>
+        <p className="nota">Sale en el menú, en blanco, y en el pie, a color. También se usa en los diseños de Instagram. Mejor un PNG grande con el fondo transparente.</p>
       </div>
       <div className="acciones">
         <button type="button" className="boton" disabled={avance !== null} onClick={() => entrada.current?.click()}>{avance === null ? 'Cambiar logo' : `Subiendo ${Math.round(avance * 100)} %`}</button>
         {c.logo && avance === null && <button type="button" className="texto" onClick={() => cambiar((x) => { delete x.logo; })}>Volver al logo de siempre</button>}
       </div>
-      <input ref={entrada} type="file" hidden accept="image/*" aria-label="Logo" onChange={(e) => { elegir(e.target.files?.[0]); e.target.value = ''; }} />
+      <div>
+        <h4>Otras versiones</h4>
+        <p className="nota">En blanco, horizontal o solo el símbolo. No cambian la web: se eligen al hacer un diseño, después de publicar.</p>
+      </div>
+      {versiones.length > 0 && (
+        <ul className="logos-lista">
+          {versiones.map((v) => (
+            <li key={v.id}>
+              <span className={v.oscuro ? 'noche' : undefined}><img src={v.foto.src} alt="" /></span>
+              <div>
+                <input id={`logo-nombre-${v.id}`} aria-label="Nombre de la versión" maxLength={MAX_NOMBRE_LOGO} value={v.nombre} onChange={(e) => { const n = e.target.value; version(v.id, (x) => { x.nombre = n; }); }} />
+                <label><input id={`logo-oscuro-${v.id}`} type="checkbox" checked={!!v.oscuro} onChange={(e) => { const si = e.target.checked; version(v.id, (x, todas) => { todas.forEach((l) => { delete l.oscuro; }); if (si) x.oscuro = true; }); }} />Para fondos oscuros</label>
+                <div className="acciones chicas">
+                  <button type="button" onClick={() => cambiar((x) => { const l = x.logos?.find((y) => y.id === v.id); if (!l) return; const antes = x.logo; x.logo = l.foto; if (antes) l.foto = antes; else { x.logos = x.logos!.filter((y) => y !== l); if (!x.logos.length) delete x.logos; } })}>Usar en la web</button>
+                  <button type="button" onClick={() => cambiar((x) => { x.logos = x.logos!.filter((y) => y.id !== v.id); if (!x.logos.length) delete x.logos; })}>Quitar</button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {versiones.length < MAX_LOGOS && <div className="acciones"><button type="button" id="logo-version" className="boton" disabled={avance !== null} onClick={() => otra.current?.click()}>Agregar una versión</button></div>}
+      <input ref={entrada} type="file" hidden accept="image/*" aria-label="Logo" onChange={(e) => { subir(e.target.files?.[0], (logo) => cambiar((x) => { x.logo = logo; })); e.target.value = ''; }} />
+      <input ref={otra} type="file" hidden accept="image/*" aria-label="Otra versión del logo" onChange={(e) => { subir(e.target.files?.[0], (foto, nombre) => cambiar((x) => { x.logos = [...(x.logos ?? []), { id: Date.now().toString(36), nombre, foto }]; })); e.target.value = ''; }} />
       {error && <p className="error" role="alert">{error}</p>}
     </div>
   );

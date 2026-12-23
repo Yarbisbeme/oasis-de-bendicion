@@ -1,4 +1,6 @@
+import { contraste } from './colores';
 import { COLORES, tonos, type Diseno, type Traido } from './diseno';
+import type { Logos } from './logo';
 
 /* Los diseños de Instagram y sus plantillas. Cada uno es una hoja de 1080 de ancho con capas (foto, texto, franjas, logo).
    Las medidas están en píxeles de la publicación de Instagram (1080 × 1350) y cada capa dice cómo se acomoda en
@@ -55,28 +57,29 @@ export type CapaTexto = Caja & {
   /** Se escribió a mano: al cambiar de actividad no se reemplaza. */
   mano?: boolean;
 };
-/** fx y fy: qué punto de la foto manda (0 a 1). Con zoom 1 llena su marco; con menos se ve completa y alrededor queda el fondo. */
+/** fx y fy: dónde queda la foto en su marco (0 a 1). Con zoom 1 lo llena; con menos se ve lo que hay detrás. */
 export type CapaFoto = Caja & { tipo: 'foto'; src: string | null; fx: number; fy: number; zoom: number;
   /** 0: esquinas rectas; 1: redondas del todo. */ radio?: number; borde?: Borde; opacidad?: number;
   /** De -1 a 1. */ brillo?: number; contraste?: number; gris?: boolean;
-  /** Cuánto del color del fondo va encima, de 0 a 1. */ tinte?: number;
+  /** Cuánto del color del fondo va encima, de 0 a 1. */ tinte?: number; /** De 0 a 1. */ desenfoque?: number;
+  /** Un logo, un sello o un adorno: no se cambia al elegir otra foto ni otra plantilla. */ imagen?: boolean;
 };
 /** Franja del color del fondo que se funde con la foto. pasos: [opacidad, dónde], de abajo hacia arriba. */
 export type CapaVelo = Caja & { tipo: 'velo'; pasos: [number, number][]; /** 1: como viene; 0: no se ve. */ fuerza?: number };
 export type CapaForma = Caja & { tipo: 'forma'; color: Tinta; circulo?: boolean; radio?: number; opacidad?: number; borde?: Borde };
-/** El logo de la iglesia. Sobre un fondo de color va escrito, porque el logo tiene sus propios colores. */
-export type VersionLogo = 'color' | 'blanco' | 'negro' | 'letras';
-export type CapaLogo = Caja & { tipo: 'logo'; /** Sin elegir se decide según el fondo. */ version?: VersionLogo; opacidad?: number };
+export type TintaLogo = 'color' | 'blanco' | 'negro' | 'letras';
+/** Siempre es el logo de la web. cual: una de sus versiones (Menú y pie). Sin nada elegido se decide según el fondo. */
+export type CapaLogo = Caja & { tipo: 'logo'; cual?: string; version?: TintaLogo; opacidad?: number };
 export type Capa = CapaTexto | CapaFoto | CapaVelo | CapaForma | CapaLogo;
 
 /** Un diseño: lo que se edita y lo que se guarda con la publicación para poder volver a abrirlo. */
 export type Hoja = { fondo: string; relleno?: Relleno; capas: Capa[] };
-/** Lo que va detrás de todo. "fondo" sigue siendo el color que manda en los textos y las franjas. En la foto, src null es la primera del diseño. */
-export type Relleno = { tipo: 'degradado'; hasta: string; angulo: number } | { tipo: 'foto'; src: string | null; desenfoque: number; tinte: number };
+/** "fondo" sigue siendo el color que manda en los textos y las franjas. */
+export type Relleno = { tipo: 'degradado'; hasta: string; angulo: number };
 export type Plantilla = Hoja & { nombre: string };
 export type Guardada = { id: number; nombre: string; plantilla: Plantilla; autor: string | null; mia: boolean };
 
-export const MAX_FOTOS_HOJA = 6, MAX_CAPAS = 24, MAX_TEXTO_CAPA = 300, MAX_NOMBRE = 40;
+export const MAX_FOTOS_HOJA = 8, MAX_CAPAS = 26, MAX_TEXTO_CAPA = 300, MAX_NOMBRE = 40;
 
 /* ---------- cómo se acomoda en cada tamaño ---------- */
 
@@ -109,7 +112,13 @@ export const colorDeLetras = ({ fondo, relleno }: Hoja) =>
   relleno?.tipo === 'degradado' ? `#${[1, 3, 5].map((i) => Math.round((parseInt(fondo.slice(i, i + 2), 16) + parseInt(relleno.hasta.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('')}` : fondo;
 /** Para empezar un degradado: un color de la iglesia igual de claro o de oscuro, así las letras se leen en toda la hoja. */
 export const parejaDe = (fondo: string) => COLORES.find((c) => c.hex !== fondo && tonos(c.hex).claro === tonos(fondo).claro)!.hex;
-export const conLogo = (fondo: string) => tonos(fondo).conLogo;
+/** Qué logo va: el elegido o, si nadie eligió, el que se lee sobre ese fondo. A color solo sobre uno muy claro. */
+export function logoPara({ cual, version }: Pick<CapaLogo, 'cual' | 'version'>, fondo: string, { principal, versiones }: Logos): { src: string; tinta: TintaLogo } {
+  const { claro } = tonos(fondo), suya = versiones.find((v) => v.id === cual), oscura = versiones.find((v) => v.oscuro);
+  if (version || suya) return { src: suya?.src ?? principal, tinta: version ?? 'color' };
+  if (contraste(fondo, '#ffffff') < 1.35) return { src: principal, tinta: 'color' };
+  return !claro && oscura ? { src: oscura.src, tinta: 'color' } : { src: principal, tinta: claro ? 'negro' : 'blanco' };
+}
 
 /* ---------- las de la iglesia ---------- */
 
@@ -123,7 +132,7 @@ const texto = (id: string, campo: Campo | undefined, valor: string, caja: Omit<C
 const titulo = (caja: Omit<Caja, 'id'>, tam: number, estilo: Partial<CapaTexto> = {}) =>
   texto('titulo', 'titulo', 'Campamento de jóvenes', caja, { tam, peso: 800, linea: 0.88, espacio: -0.055, ajustar: true, ...estilo });
 const detalle = (caja: Omit<Caja, 'id'>, estilo: Partial<CapaTexto> = {}) => texto('detalle', 'detalle', '14 al 16 de febrero', caja, { ajustar: true, ...estilo });
-const firma = (caja: Omit<Caja, 'id'>): CapaTexto => texto('firma', undefined, 'Oasis de\nBendición II', caja, { tam: 43, peso: 700, linea: 0.98, espacio: -0.035, alinear: 'right' });
+const marca: CapaLogo = { id: 'logo', tipo: 'logo', x: 764, y: 1124, w: 240, h: 150, ancla: 'abajo' };
 const foto = (caja: Omit<Caja, 'id'>): CapaFoto => ({ id: 'foto', tipo: 'foto', src: null, fx: 0.5, fy: 0.25, zoom: 1, ...caja });
 const velo = (caja: Omit<Caja, 'id'>, pasos: [number, number][]): CapaVelo => ({ id: 'velo', tipo: 'velo', pasos, ...caja });
 
@@ -139,7 +148,7 @@ export const DE_LA_IGLESIA: (Plantilla & { id: string })[] = [
       velo({ x: 0, y: 405, w: 1080, h: 945, ancla: 'escala' }, [[0.94, 0], [0.62, 0.5], [0, 1]]),
       titulo({ x: 76, y: 520, w: 928, h: 590, ancla: 'abajo' }, 205),
       detalle({ x: 76, y: 1124, w: 620, h: 150, ancla: 'abajo' }),
-      firma({ x: 704, y: 1170, w: 300, h: 104, ancla: 'abajo' }),
+      marca,
     ],
   },
   {
@@ -150,7 +159,7 @@ export const DE_LA_IGLESIA: (Plantilla & { id: string })[] = [
       texto('dia', 'dia', 'al 16\nde febrero', { x: 76, y: 616, w: 280, h: 110, ancla: 'arriba', por: { cuadro: { y: 446 } } }, { tam: 45, peso: 600, linea: 1.08, espacio: -0.025, vertical: 'top' }),
       titulo({ x: 76, y: 880, w: 928, h: 230, ancla: 'abajo' }, 151, { linea: 0.9 }),
       detalle({ x: 76, y: 1124, w: 620, h: 150, ancla: 'abajo' }),
-      firma({ x: 704, y: 1170, w: 300, h: 104, ancla: 'abajo' }),
+      marca,
     ],
   },
   {
@@ -160,7 +169,7 @@ export const DE_LA_IGLESIA: (Plantilla & { id: string })[] = [
       velo({ x: 0, y: 297, w: 1080, h: 595, ancla: 'escala' }, [[1, 0.04], [0, 1]]),
       texto('titulo', 'titulo', 'Todo lo puedo en Cristo que me fortalece.', { x: 76, y: 640, w: 928, h: 500, ancla: 'abajo' }, { tam: 114, letra: 'serif', peso: 400, cursiva: true, linea: 1.04, espacio: -0.02, ajustar: true }),
       detalle({ x: 76, y: 1186, w: 620, h: 88, ancla: 'abajo' }, { tam: 42, color: 'acento' }),
-      firma({ x: 704, y: 1170, w: 300, h: 104, ancla: 'abajo' }),
+      marca,
     ],
   },
   {
@@ -170,7 +179,7 @@ export const DE_LA_IGLESIA: (Plantilla & { id: string })[] = [
       velo({ x: 0, y: 486, w: 1080, h: 325, ancla: 'escala' }, [[1, 0], [0, 1]]),
       titulo({ x: 76, y: 715, w: 928, h: 400, ancla: 'sigue' }, 227, { vertical: 'top' }),
       detalle({ x: 76, y: 1124, w: 620, h: 150, ancla: 'abajo' }),
-      firma({ x: 704, y: 1170, w: 300, h: 104, ancla: 'abajo' }),
+      marca,
     ],
   },
   {
@@ -178,7 +187,7 @@ export const DE_LA_IGLESIA: (Plantilla & { id: string })[] = [
     capas: [
       titulo({ x: 76, y: 76, w: 928, h: 960, ancla: 'arriba' }, 270, { linea: 0.86, vertical: 'top' }),
       detalle({ x: 76, y: 1124, w: 620, h: 150, ancla: 'abajo' }),
-      firma({ x: 704, y: 1170, w: 300, h: 104, ancla: 'abajo' }),
+      marca,
     ],
   },
   {
@@ -197,7 +206,7 @@ export const DE_LA_IGLESIA: (Plantilla & { id: string })[] = [
       texto('nota', undefined, 'Te esperamos', { x: 76, y: 112, w: 928, h: 60, ancla: 'arriba' }, { tam: 44, peso: 600, color: 'acento', vertical: 'top' }),
       titulo({ x: 76, y: 196, w: 928, h: 640, ancla: 'arriba' }, 190, { linea: 0.9, vertical: 'top' }),
       detalle({ x: 76, y: 1010, w: 700, h: 264, ancla: 'abajo' }, { tam: 52, linea: 1.25 }),
-      firma({ x: 704, y: 1170, w: 300, h: 104, ancla: 'abajo' }),
+      marca,
     ],
   },
 ];
@@ -213,14 +222,14 @@ export function llenar<H extends Hoja>(p: H, t: Traido | null, hoy: { numero: st
     ...p,
     capas: p.capas.map((c) => {
       if (c.tipo === 'texto' && c.campo && !c.mano && valores[c.campo] !== undefined) return { ...c, texto: valores[c.campo]! };
-      if (c.tipo === 'foto' && t?.foto) return { ...c, src: t.foto, fx: 0.5, fy: 0.25, zoom: 1 };
+      if (c.tipo === 'foto' && !c.imagen && t?.foto) return { ...c, src: t.foto, fx: 0.5, fy: 0.25, zoom: 1 };
       return c;
     }),
   };
 }
 
 /** Pone una foto en todos los marcos que no tienen. */
-export const conFoto = <H extends Hoja>(p: H, src: string | null): H => ({ ...p, capas: p.capas.map((c) => (c.tipo === 'foto' && !c.src ? { ...c, src } : c)) });
+export const conFoto = <H extends Hoja>(p: H, src: string | null): H => ({ ...p, capas: p.capas.map((c) => (c.tipo === 'foto' && !c.imagen && !c.src ? { ...c, src } : c)) });
 
 /** Cambia de plantilla sin perder lo que ya se puso: los textos y las fotos pasan a la nueva. */
 export function aplicar(antes: Hoja, { fondo, relleno, capas }: Hoja, t: Traido | null, hoy: { numero: string; dia: string }, foto: string | null): Hoja {
@@ -229,7 +238,7 @@ export function aplicar(antes: Hoja, { fondo, relleno, capas }: Hoja, t: Traido 
   return conFoto({
     fondo, ...(relleno && { relleno }), capas: llenar({ fondo, capas }, t, hoy).capas.map((c) => {
       if (c.tipo === 'texto' && c.campo) { const x = textos.get(c.campo); return x ? { ...c, texto: x.texto, mano: x.mano } : c; }
-      if (c.tipo === 'foto') { const x = fotos[n++]; return x ? { ...c, src: x.src, fx: x.fx, fy: x.fy, zoom: Math.max(1, x.zoom), brillo: x.brillo, contraste: x.contraste, gris: x.gris } : c; }
+      if (c.tipo === 'foto' && !c.imagen) { const x = fotos[n++]; return x ? { ...c, src: x.src, fx: x.fx, fy: x.fy, zoom: Math.max(1, x.zoom), brillo: x.brillo, contraste: x.contraste, gris: x.gris } : c; }
       return c;
     }),
   }, foto);
@@ -241,19 +250,28 @@ export function deDiseno(d: Diseno, mano?: boolean): Hoja {
   return {
     fondo: d.color, capas: capas.map((c) => {
       if (c.tipo === 'texto' && c.campo && valores[c.campo] !== undefined) return { ...c, texto: valores[c.campo]!, ...(mano && { mano }) };
-      return c.tipo === 'foto' ? { ...c, src: d.foto, fx: d.x, fy: d.y, zoom: d.zoom } : c;
+      return c.tipo === 'foto' ? { ...c, src: d.foto, fx: d.x, fy: d.y, zoom: d.zoom, ...(d.zoom < 1 && { fx: 0.5, fy: 0.5 }) } : c;
     }),
   };
 }
 
-/** Las fotos que se ven en el diseño. */
-export const fotosDe = (h: Hoja) => h.capas.filter((c): c is CapaFoto & { src: string } => c.tipo === 'foto' && !!c.src);
-export const fotoDelFondo = (h: Hoja) => (h.relleno?.tipo === 'foto' ? h.relleno.src ?? fotosDe(h)[0]?.src ?? null : null);
-/** Todos los archivos que usa, también el del fondo. */
-export const fuentesDe = (h: Hoja) => [...new Set([...fotosDe(h).map((c) => c.src), fotoDelFondo(h)].filter((s) => s !== null))];
+/** Las fotos del diseño, sin logos ni adornos. La borrosa del fondo va al final: la que cuenta es la que se ve. */
+export const fotosDe = (h: Hoja) => h.capas.filter((c): c is CapaFoto & { src: string } => c.tipo === 'foto' && !!c.src && !c.imagen).sort((a, b) => +!!a.desenfoque - +!!b.desenfoque);
+/** La foto que va detrás de todo. */
+export const esFondo = (c: Capa): boolean => c.tipo === 'foto' && c.id.startsWith('fondo');
+export const HOJA_ENTERA = { x: 0, y: 0, w: ANCHO, h: ALTO_BASE, ancla: 'escala' as const, por: undefined, giro: undefined };
+/** La foto borrosa fue primero un tipo de fondo aparte. Ahora es una foto más, así se mueve y se agranda igual. */
+export function alDia<H extends Hoja>(h: Omit<H, 'relleno'> & { relleno?: Relleno | { tipo: 'foto'; src: string | null; desenfoque: number; tinte: number } }): H {
+  const r = h.relleno;
+  if (r?.tipo !== 'foto') return h as unknown as H;
+  const { relleno: _, ...resto } = h, src = r.src ?? fotosDe(h as unknown as Hoja)[0]?.src;
+  return { ...resto, capas: [...(src ? [{ id: 'fondo', tipo: 'foto', src, fx: 0.5, fy: 0.5, zoom: 1.06, desenfoque: r.desenfoque, tinte: r.tinte, x: 0, y: 0, w: ANCHO, h: ALTO_BASE, ancla: 'escala' } satisfies CapaFoto] : []), ...h.capas] } as unknown as H;
+}
+/** Todos los archivos que usa. */
+export const fuentesDe = (h: Hoja) => [...new Set(h.capas.flatMap((c) => (c.tipo === 'foto' && c.src ? [c.src] : [])))];
 /** El mismo diseño con sus fotos en otra dirección, y sin nada más que el diseño. */
 export const conFuentes = ({ fondo, relleno, capas }: Hoja, de: (src: string) => string = (s) => s): Hoja => ({
-  fondo, ...(relleno && { relleno: relleno.tipo === 'foto' && relleno.src ? { ...relleno, src: de(relleno.src) } : relleno }),
+  fondo, ...(relleno && { relleno }),
   capas: capas.map((c) => (c.tipo === 'foto' && c.src ? { ...c, src: de(c.src) } : c)),
 });
 /** Lo escrito en la imagen, sin el nombre de la iglesia. */
@@ -267,5 +285,5 @@ export function leidoDe(p: Hoja, max: number) {
 }
 
 export const nombreCapa = (c: Capa) =>
-  c.tipo === 'foto' ? 'Foto' : c.tipo === 'velo' ? 'Franja de color' : c.tipo === 'forma' ? (c.circulo ? 'Círculo' : c.h <= 14 ? 'Línea' : 'Rectángulo') : c.tipo === 'logo' ? 'Logo'
+  c.tipo === 'foto' ? (c.imagen ? 'Imagen' : esFondo(c) ? 'Foto de fondo' : 'Foto') : c.tipo === 'velo' ? 'Franja de color' : c.tipo === 'forma' ? (c.circulo ? 'Círculo' : c.h <= 14 ? 'Línea' : 'Rectángulo') : c.tipo === 'logo' ? 'Logo'
     : ({ titulo: 'Título', detalle: 'Detalle', numero: 'Número del día', dia: 'Día y mes' } as const)[c.campo!] ?? (c.id === 'firma' ? 'Nombre de la iglesia' : 'Texto');

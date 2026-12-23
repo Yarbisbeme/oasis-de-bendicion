@@ -2,7 +2,8 @@
 
 import { useId, type ReactNode, type RefObject } from 'react';
 import { COLORES, type FotoWeb } from '@/contenido/diseno';
-import { LETRAS, MAX_TEXTO_CAPA, nombreCapa, parejaDe, pesoDe, pintura, tamDe, type Borde, type Capa, type CapaForma, type CapaFoto, type CapaLogo, type CapaTexto, type CapaVelo, type Formato, type Hoja, type Peso, type Relleno, type Tinta } from '@/contenido/plantillas';
+import type { Logos } from '@/contenido/logo';
+import { esFondo, LETRAS, MAX_TEXTO_CAPA, nombreCapa, parejaDe, pesoDe, pintura, tamDe, type Borde, type Capa, type CapaForma, type CapaFoto, type CapaLogo, type CapaTexto, type CapaVelo, type Formato, type Hoja, type Peso, type Relleno, type Tinta } from '@/contenido/plantillas';
 
 /* Lo que se puede cambiar de cada parte del diseño. Lo de la iglesia va primero; lo demás queda detrás de «Más». */
 
@@ -87,7 +88,7 @@ export function PanelTexto({ c, formato, fondo, pon, campo, llena }: { c: CapaTe
 /* ---------- foto ---------- */
 
 export function PanelFoto({ c, fondo, pon }: { c: CapaFoto; fondo: string; pon: Pon<CapaFoto> }) {
-  const luz = !!(c.brillo || c.contraste || c.gris);
+  const luz = !!(c.brillo || c.contraste || c.gris || c.desenfoque);
   return (
     <>
       <Mas nombre="Forma y borde" abierto={!!(c.radio || c.borde)}>
@@ -99,8 +100,9 @@ export function PanelFoto({ c, fondo, pon }: { c: CapaFoto; fondo: string; pon: 
         <Rango nombre="Brillo" valor={c.brillo ?? 0} min={-1} pon={(v) => pon({ brillo: v || undefined }, 'brillo')} />
         <Rango nombre="Contraste" valor={c.contraste ?? 0} min={-1} pon={(v) => pon({ contraste: v || undefined }, 'contraste')} />
         <Rango nombre="Tinte" valor={c.tinte ?? 0} pon={(v) => pon({ tinte: v || undefined }, 'tinte')} />
+        <Rango nombre="Desenfoque" valor={c.desenfoque ?? 0} pon={(v) => pon({ desenfoque: v || undefined }, 'desenfoque')} />
         <label className="ds-si"><input id="foto-gris" type="checkbox" checked={!!c.gris} onChange={(e) => pon({ gris: e.target.checked || undefined })} />Blanco y negro</label>
-        {(luz || !!c.tinte) && <button type="button" className="texto" onClick={() => pon({ brillo: undefined, contraste: undefined, gris: undefined, tinte: undefined })}>Quitar los ajustes</button>}
+        {(luz || !!c.tinte) && <button type="button" className="texto" onClick={() => pon({ brillo: undefined, contraste: undefined, gris: undefined, tinte: undefined, desenfoque: undefined })}>Quitar los ajustes</button>}
       </Mas>
     </>
   );
@@ -108,30 +110,31 @@ export function PanelFoto({ c, fondo, pon }: { c: CapaFoto; fondo: string; pon: 
 
 /* ---------- fondo ---------- */
 
-export function PanelFondo({ p, fotos, tapado, dejarVer, pon, ponCapa }: { p: Hoja; fotos: FotoWeb[]; /** Una foto cubre toda la hoja. */ tapado: boolean; dejarVer: () => void; pon: (h: Partial<Hoja>, grupo?: string) => void; ponCapa: (id: string, c: Partial<Capa>, grupo: string) => void }) {
-  const r = p.relleno, velo = p.capas.find((c): c is CapaVelo => c.tipo === 'velo'), foto = p.capas.find((c): c is CapaFoto => c.tipo === 'foto' && !!c.src);
+export function PanelFondo({ p, fotos, tapado, dejarVer, pon, ponCapa, borrosa, mover }: {
+  p: Hoja; fotos: FotoWeb[]; /** Una foto cubre toda la hoja. */ tapado: boolean; dejarVer: () => void; pon: (h: Partial<Hoja>, grupo?: string) => void; ponCapa: (id: string, c: Partial<Capa>, grupo: string) => void;
+  /** Pone o quita la foto borrosa de atrás. */ borrosa: (si: boolean) => void; mover: (id: string) => void;
+}) {
+  const r = p.relleno, velo = p.capas.find((c): c is CapaVelo => c.tipo === 'velo'), detras = p.capas.find((c): c is CapaFoto => esFondo(c)), foto = p.capas.find((c): c is CapaFoto => c.tipo === 'foto' && !!c.src && !c.imagen && !esFondo(c));
   const poner = (x: Partial<Relleno>, g: string) => pon({ relleno: { ...r, ...x } as Relleno }, g);
   return (
     <div className="ds-color">
       <Colores nombre="Color del fondo" valor={p.fondo as Tinta} fondo={p.fondo} pon={(fondo) => pon({ fondo }, 'fondo')} />
-      <Opciones nombre="Tipo de fondo" valor={r?.tipo ?? 'liso'} lista={[['liso', 'Liso'], ['degradado', 'Degradado'], ['foto', 'Foto borrosa']]} pon={(t) => pon({ relleno: t === 'liso' ? undefined : t === 'degradado' ? { tipo: 'degradado', hasta: parejaDe(p.fondo), angulo: 160 } : { tipo: 'foto', src: null, desenfoque: 0.55, tinte: 0.35 } })} />
-      {r?.tipo === 'degradado' && (
+      <Opciones nombre="Tipo de fondo" valor={detras ? 'foto' : r?.tipo ?? 'liso'} lista={[['liso', 'Liso'], ['degradado', 'Degradado'], ['foto', 'Foto']]} pon={(t) => { if (t === 'foto') return detras ? undefined : borrosa(true); if (detras) borrosa(false); pon({ relleno: t === 'liso' ? undefined : { tipo: 'degradado', hasta: parejaDe(p.fondo), angulo: 160 } }); }} />
+      {r && !detras && (
         <>
           <Colores nombre="Hasta este color" valor={r.hasta as Tinta} fondo={p.fondo} pon={(hasta) => poner({ hasta }, 'hasta')} />
           <Rango nombre="Dirección" valor={r.angulo} max={360} paso={5} pon={(angulo) => poner({ angulo }, 'angulo')} />
         </>
       )}
-      {r?.tipo === 'foto' && (
+      {detras && (
         <>
-          <div className="ds-fotos chicas">
-            <button type="button" className="mas" aria-pressed={r.src === null} onClick={() => poner({ src: null }, 'fondo-foto')}>La misma</button>
-            {fotos.map((x, i) => <button key={x.grande} type="button" aria-pressed={r.src === x.grande} aria-label={`De fondo: ${x.alt || `foto ${i + 1}`}`} onClick={() => poner({ src: x.grande }, 'fondo-foto')}><img src={x.chica} alt="" loading="lazy" /></button>)}
-          </div>
-          <Rango nombre="Desenfoque" valor={r.desenfoque} pon={(desenfoque) => poner({ desenfoque }, 'desenfoque')} />
-          <Rango nombre="Color encima" valor={r.tinte} pon={(tinte) => poner({ tinte }, 'fondo-tinte')} />
+          <div className="ds-fotos chicas">{fotos.map((x, i) => <button key={x.grande} type="button" aria-pressed={detras.src === x.grande} aria-label={`De fondo: ${x.alt || `foto ${i + 1}`}`} onClick={() => ponCapa(detras.id, { src: x.grande, fx: 0.5, fy: 0.5 }, 'fondo-foto')}><img src={x.chica} alt="" loading="lazy" /></button>)}</div>
+          <Rango nombre="Desenfoque" valor={detras.desenfoque ?? 0} pon={(v) => ponCapa(detras.id, { desenfoque: v || undefined }, 'desenfoque')} />
+          <Rango nombre="Color encima" valor={detras.tinte ?? 0} pon={(v) => ponCapa(detras.id, { tinte: v || undefined }, 'fondo-tinte')} />
+          <button type="button" id="fondo-mover" className="texto" onClick={() => mover(detras.id)}>Moverla o agrandarla</button>
         </>
       )}
-      {r && tapado && <div className="ds-tapado"><p>La foto tapa el fondo.</p><button type="button" id="fondo-ver" className="boton" onClick={dejarVer}>Dejar ver el fondo</button></div>}
+      {(r || detras) && tapado && <div className="ds-tapado"><p>La foto de delante tapa el fondo.</p><button type="button" id="fondo-ver" className="boton" onClick={dejarVer}>Dejar ver el fondo</button></div>}
       {(velo || foto) && <h3>Color sobre la foto</h3>}
       {velo && <Rango nombre="Franja" valor={velo.fuerza ?? 1} max={1.6} pon={(fuerza) => ponCapa(velo.id, { fuerza }, 'fuerza')} />}
       {foto && <Rango nombre="Toda" valor={foto.tinte ?? 0} pon={(v) => ponCapa(foto.id, { tinte: v || undefined }, 'tinte')} />}
@@ -141,10 +144,20 @@ export function PanelFondo({ p, fotos, tapado, dejarVer, pon, ponCapa }: { p: Ho
 
 /* ---------- formas y logo ---------- */
 
-export function PanelElemento({ c, fondo, pon }: { c: CapaForma | CapaLogo; fondo: string; pon: (x: Partial<CapaForma> | Partial<CapaLogo>, grupo?: string) => void }) {
+export function PanelElemento({ c, fondo, logos, pon }: { c: CapaForma | CapaLogo; fondo: string; logos: Logos; pon: (x: Partial<CapaForma> | Partial<CapaLogo>, grupo?: string) => void }) {
   return (
     <div className="ds-color">
-      {c.tipo === 'logo' ? <Opciones nombre="Logo" valor={c.version ?? 'auto'} lista={[['auto', 'Auto'], ['color', 'A color'], ['blanco', 'Blanco'], ['negro', 'Negro'], ['letras', 'Letras']]} pon={(v) => pon({ version: v === 'auto' ? undefined : v })} /> : (
+      {c.tipo === 'logo' ? (
+        <>
+          <div className="ds-logos" role="group" aria-label="Qué logo">
+            <button type="button" aria-pressed={!c.cual && !c.version} onClick={() => pon({ cual: undefined, version: undefined })}><span>Auto</span>Según el fondo</button>
+            <button type="button" aria-pressed={!c.cual && !!c.version} onClick={() => pon({ cual: undefined, version: c.version ?? 'color' })}><span><img src={logos.principal} alt="" /></span>Principal</button>
+            {logos.versiones.map((v) => <button key={v.id} type="button" aria-pressed={c.cual === v.id} onClick={() => pon({ cual: v.id, version: undefined })}><span className={v.oscuro ? 'noche' : undefined}><img src={v.src} alt="" /></span>{v.nombre}</button>)}
+          </div>
+          <Opciones nombre="Color del logo" valor={c.version ?? (c.cual ? 'color' : '')} lista={[['color', 'A color'], ['blanco', 'Blanco'], ['negro', 'Negro'], ['letras', 'Letras']] as [string, string][]} pon={(v) => pon({ version: v as CapaLogo['version'] })} />
+          <small>{logos.subido ? 'Es el logo de la web. Se cambia, o se le agregan versiones, en Contenido, Menú y pie.' : 'La web todavía usa el logo de siempre. Sube el tuyo en Contenido, Menú y pie, para tenerlo aquí en buena calidad.'}</small>
+        </>
+      ) : (
         <>
           <Colores nombre="Color" valor={c.color} fondo={fondo} autos pon={(color) => pon({ color }, 'color')} />
           {!c.circulo && <Rango nombre="Esquinas" valor={c.radio ?? 0} pon={(v) => pon({ radio: v || undefined }, 'radio')} />}

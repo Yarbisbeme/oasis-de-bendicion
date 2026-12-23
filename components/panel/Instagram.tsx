@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { agregarPieza, enviarInstagram, guardarInstagram, programarInstagram, quitarInstagram, seguirInstagram, type Fallo } from '@/app/(panel)/panel/acciones';
 import type { Diseno, FotoWeb, Traido } from '@/contenido/diseno';
 import { esHistoria, esTemporal, esVideoIG, formatoDe, MAX_ALT, MAX_FOTOS, MAX_TEXTO, portadaDe, problema, RAZON_VIDEO, SEGUNDOS_VIDEO, type Formato, type MedioIG } from '@/contenido/instagram';
+import type { Logos } from '@/contenido/logo';
 import { conFuentes, fotosDe, leidoDe, SOLA, textosDe, tituloDe, type Guardada, type Hoja } from '@/contenido/plantillas';
 import { hoy, sumarDias } from '@/contenido/actividades';
 import { aInstante, deInstante, diceHora, MAX_DIAS_PROGRAMADA, problemaHora } from '@/contenido/programar';
@@ -23,7 +24,7 @@ import type { Tramo } from './video';
 const Editor = dynamic(() => import('./EditorDiseno'), { ssr: false });
 
 /** Lo que el editor puede traer de la web. guardadas: las plantillas del equipo; null si falta crear su tabla. */
-export type Web = { traidos: Traido[]; fotos: FotoWeb[]; ideas: Idea[]; guardadas: Guardada[] | null; logo: string; hoy: NonNullable<Diseno['fecha']> };
+export type Web = { traidos: Traido[]; fotos: FotoWeb[]; ideas: Idea[]; guardadas: Guardada[] | null; logos: Logos; hoy: NonNullable<Diseno['fecha']> };
 const FORMATOS: [Formato, string][] = [['publicacion', 'Publicación'], ['historia', 'Historia'], ['reel', 'Reel']];
 const NADA: Record<Formato, MedioIG[]> = { publicacion: [], historia: [], reel: [] };
 const AGREGAR: Record<Formato, [string, string]> = {
@@ -190,7 +191,7 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, conIA
               ))}
             </ul>
           </section>}
-          {web.ideas.length > 0 && <Ideas ideas={web.ideas} historia={historia} logo={web.logo} trabado={ocupado || subiendo || (historia ? medios.length > 0 : todos.publicacion.length >= MAX_FOTOS)} abrir={(h) => { if (formato === 'reel') setFormato('publicacion'); setPedido(h); }} />}
+          {web.ideas.length > 0 && <Ideas ideas={web.ideas} historia={historia} logos={web.logos} trabado={ocupado || subiendo || (historia ? medios.length > 0 : todos.publicacion.length >= MAX_FOTOS)} abrir={(h) => { if (formato === 'reel') setFormato('publicacion'); setPedido(h); }} />}
           {publicadas.length > 0 && (
             <section aria-labelledby="ig-ya">
               <h2 id="ig-ya">Publicadas desde aquí</h2>
@@ -353,14 +354,14 @@ function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, t
     if (esta !== formato) { ponerEn(esta, m); setMesa(null); return setEstudio(null); }
     setMedios((v) => (cual === null ? [...v, m] : v.map((x, i) => (i === cual ? m : x))));
     setVer(cual ?? medios.length);
-    if (resto.length) { setMesa({ ...hoja, capas: hoja.capas.map((c) => (c.tipo === 'foto' ? { ...c, src: null, zoom: 1 } : c)) }); setEstudio({ cual: null, archivos: resto }); } else { setMesa(null); setEstudio(null); }
+    if (resto.length) { setMesa({ ...hoja, capas: hoja.capas.map((c) => (c.tipo === 'foto' && !c.imagen ? { ...c, src: null, zoom: 1 } : c)) }); setEstudio({ cual: null, archivos: resto }); } else { setMesa(null); setEstudio(null); }
   };
   const mover = (d: number) => { setMedios((v) => { const s = [...v]; [s[n], s[n + d]] = [s[n + d], s[n]]; return s; }); setVer(n + d); };
   const quitar = () => { setMedios((v) => v.filter((_, i) => i !== n)); setVer(Math.max(0, n - 1)); };
 
   return (
     <div className="ig-tarjeta">
-      <div className="ig-cuenta">{cuenta.retrato ? <img src={cuenta.retrato} alt="" referrerPolicy="no-referrer" /> : <img src="/img/w/logo-m.webp" alt="" className="logo" />}<b>{cuenta.usuario ?? 'Tu cuenta de Instagram'}</b></div>
+      <div className="ig-cuenta">{cuenta.retrato ? <img src={cuenta.retrato} alt="" referrerPolicy="no-referrer" /> : <img src={web.logos.principal} alt="" className="logo" />}<b>{cuenta.usuario ?? 'Tu cuenta de Instagram'}</b></div>
       {actual ? (
         <div className={`ig-medio${esVideoIG(actual) ? ' video' : ''}${historia ? ' historia' : ''}`}>
           {esVideoIG(actual) ? <video key={actual.video} src={actual.video} poster={actual.poster} controls playsInline preload="none" /> : <img src={actual.foto} alt={actual.alt || `Foto ${n + 1}`} />}

@@ -10,7 +10,7 @@ if (!carpeta) throw new Error('Uso: npm run restaurar -- carpeta-de-la-copia (ya
 
 const db = createClient(url, secreta, { auth: { persistSession: false } });
 const bien = ({ data, error }) => { if (error) throw error; return data; };
-const TIPOS = { webp: 'image/webp', jpg: 'image/jpeg', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
+const TIPOS = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
 
 let texto = await readFile(join(carpeta, 'copia.json'), 'utf8');
 const anterior = JSON.parse(texto);
@@ -27,7 +27,7 @@ const copia = JSON.parse(texto);
 
 let n = 0;
 for (const { nombre, peso, cubo = 'medios' } of copia.archivos) {
-  const ext = /^[\w-]+\.(webp|jpg|mp4|mov|webm)$/.exec(nombre)?.[1];
+  const ext = /^[\w-]+\.(webp|jpg|png|mp4|mov|webm)$/.exec(nombre)?.[1];
   if (!ext || !['medios', 'instagram'].includes(cubo)) throw new Error(`Archivo inesperado en la copia: ${nombre}`);
   const bytes = await readFile(join(carpeta, cubo, nombre));
   if (bytes.length !== peso) throw new Error(`El archivo ${nombre} está incompleto.`);
