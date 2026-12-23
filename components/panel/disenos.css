@@ -1,0 +1,101 @@
+/* Diseños. La galería es una página del panel; el editor se abre encima, a pantalla completa, con la hoja arriba
+   y una sola barra de herramientas abajo. Sin cajas: líneas finas, como el resto del panel. */
+.ds-galeria{display:grid;gap:0;max-width:1100px}
+.panel-app .ds-titulo{font-size:clamp(30px,4vw,40px);line-height:1;font-weight:700;letter-spacing:-.045em}
+.ds-llena{display:flex;align-items:baseline;gap:10px 14px;flex-wrap:wrap;width:100%;min-height:52px;margin-top:14px;padding:12px 0;border:0;border-top:1px solid var(--ink);border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.ds-llena span{color:var(--soft);font-size:15px}
+.ds-llena b{flex:1;font-weight:600;font-size:16px;letter-spacing:-.01em}
+.ds-llena .ds-cambiar{color:var(--ink);font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}
+.ds-traer{display:grid;gap:18px;padding:16px 0 8px;max-width:640px}
+.panel-app .ds-traer h3{color:var(--soft);font-size:14px;font-weight:500;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.ds-traer>div>button{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;min-height:46px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.ds-traer>div>button b{font-weight:500}.ds-traer [aria-pressed=true] b{font-weight:700}
+.ds-traer>div>button span{color:var(--soft);font-size:14px;text-align:right}
+.ds-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 12px;margin:20px 0 0;padding:0;list-style:none}
+.ds-mini{display:grid;gap:7px;align-content:start}
+.ds-mini>button{padding:0;border:0;background:none;cursor:pointer;border-radius:3px}
+.ds-hoja{display:block;aspect-ratio:4/5;overflow:hidden;border-radius:3px;background:var(--plaster);box-shadow:inset 0 0 0 1px var(--line)}
+.ds-hoja .konvajs-content,.ds-hoja canvas{width:100%!important;height:auto!important}
+.ds-hoja>div{width:100%!important;height:100%!important}
+.ds-nombre{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;font-weight:500}
+.ds-nombre .texto{min-height:32px;font-size:13px;color:var(--soft)}
+.panel-app .ds-subtitulo{margin-top:40px;font-size:20px;font-weight:600;letter-spacing:-.025em}
+.ds-cargando{display:block;width:100%;height:100%;background:var(--plaster)}
+
+/* ---------- el editor ---------- */
+.ds-editor{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:var(--bg);color:var(--ink);overflow:hidden}
+.ds-editor:focus{outline:0}
+.ds-editor[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.ds-arriba{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;min-height:56px;padding:0 16px}
+.ds-arriba>:first-child{justify-self:start}.ds-arriba>:last-child{justify-self:end}
+.ds-arriba .boton{min-height:40px}
+.ds-deshacer{display:flex}
+.ds-deshacer button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink)}
+.ds-deshacer button:disabled{color:rgba(20,21,24,.3)}
+.ds-deshacer svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ds-mesa{display:grid;place-items:center;min-height:0;padding:4px 16px 0;container-type:size}
+.ds-mesa.chica{padding-top:12px;max-height:40dvh}
+.ds-papel{line-height:0;box-shadow:0 1px 2px rgba(20,21,24,.16)}
+.ds-abajo{display:grid;gap:10px;padding:8px 16px max(10px,env(safe-area-inset-bottom))}
+.ds-abajo>p{min-height:20px;margin:0;text-align:center;font-size:14px}
+.ds-herramienta{height:176px;overflow-y:auto;overscroll-behavior:contain}
+.ds-partes{display:flex;justify-content:space-between;margin:0 -8px;border-top:1px solid var(--line)}
+.ds-partes button{min-height:48px;padding:0 14px;border:0;background:none;color:var(--soft);font-size:15px;font-weight:500}
+.ds-partes [aria-pressed=true]{color:var(--ink);font-weight:700;box-shadow:inset 0 2px 0 var(--gold)}
+
+.ds-texto,.ds-foto,.ds-color,.ds-capas{display:grid;gap:12px}
+.ds-texto textarea{width:100%;min-height:64px;padding:10px 12px;border:1px solid rgba(20,21,24,.22);border-radius:var(--r);background:#fff;font:inherit;font-size:16px;resize:none}
+.ds-texto textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px rgba(27,47,134,.14)}
+.ds-texto small{color:var(--soft);font-size:14px}
+.ds-texto .texto{justify-self:start;min-height:32px;font-size:14px}
+.ds-fila{display:flex;align-items:center;gap:14px}
+.ds-fila label{flex:none;width:58px;font-size:14px;color:var(--soft)}
+.ds-fila input[type=range]{flex:1;min-width:0;accent-color:var(--ink)}
+.ds-fila .texto{font-size:14px}
+.ds-par{display:flex;flex:none;padding:3px;border-radius:var(--r);background:rgba(20,21,24,.08)}
+.ds-par button{min-height:36px;padding:0 12px;border:0;border-radius:4px;background:none;font-size:14px;font-weight:500;white-space:nowrap}
+.ds-par [aria-pressed=true]{background:var(--paper);font-weight:700}
+.ds-par .serif{font:italic 400 16px var(--serif)}
+.ds-alinear{justify-self:start}
+.ds-vacio{display:grid;justify-items:start;gap:12px}.ds-vacio p{color:var(--soft);font-size:15px}
+.ds-fotos{display:flex;gap:10px;overflow-x:auto;padding:3px}
+.ds-fotos button{flex:none;width:68px;aspect-ratio:4/5;padding:0;border:0;border-radius:3px;overflow:hidden;background:var(--plaster)}
+.ds-fotos img{display:block;width:100%;height:100%;object-fit:cover}
+.ds-fotos button.mas{border:1px dashed rgba(20,21,24,.4);background:none;font-size:13px;line-height:1.2}
+.ds-fotos [aria-pressed=true],.ds-colores [aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.ds-colores{display:flex;flex-wrap:wrap;gap:12px;padding:3px}
+.ds-colores button{width:44px;height:44px;padding:0;border:0;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line)}
+.ds-color .ds-par{justify-self:start;flex-wrap:wrap}
+.ds-capas ol{margin:0;padding:0;list-style:none}
+.ds-capas li button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:42px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:15px}
+.ds-capas li b{font-weight:500}.ds-capas [aria-pressed=true] b{font-weight:700}
+.ds-capas li span{color:var(--soft);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.ds-guardar{display:grid;align-content:start;gap:6px;padding:16px 16px max(18px,env(safe-area-inset-bottom));overflow-y:auto}
+.panel-app .ds-guardar h2{font-size:24px;font-weight:700;letter-spacing:-.04em}
+.ds-tamanos{display:grid}
+.ds-tamanos button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:16px}
+.ds-tamanos [aria-checked=true] span{font-weight:700}
+.ds-tamanos small{color:var(--soft);font-size:14px}
+.ds-archivo{display:flex;justify-content:space-between;align-items:center;margin:12px 0 4px;font-weight:600;font-size:15px}
+.ds-guardar>p{min-height:22px;font-size:14px}
+.ds-salidas{display:grid;gap:6px}
+.ds-salidas>.boton{min-height:50px;font-size:16px}
+.ds-salidas>div{display:flex;justify-content:space-between;gap:16px}
+.ds-nombrar{display:grid;gap:8px}
+.ds-nombrar label{font-weight:500;font-size:14px}
+.ds-nombrar input{min-height:44px;padding:9px 12px;border:1px solid rgba(20,21,24,.22);border-radius:var(--r);background:#fff;font:inherit;font-size:16px}
+
+@media (min-width:900px){
+  .ds-editor[open]{grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto minmax(0,1fr)}
+  .ds-arriba{grid-column:1/-1;padding:8px 28px}
+  .ds-mesa,.ds-mesa.chica{padding:8px 28px 28px;max-height:none}
+  .ds-abajo,.ds-guardar{grid-row:2;grid-column:2;align-content:start;padding:20px 24px;border-left:1px solid var(--line);background:var(--paper)}
+  .ds-abajo{grid-template-rows:auto auto minmax(0,1fr)}
+  .ds-abajo>p{text-align:left;order:3}
+  .ds-herramienta{height:auto;order:2}
+  .ds-partes{order:1;justify-content:flex-start;gap:8px;margin:0 0 8px;border:0;border-bottom:1px solid var(--line)}
+  .ds-partes [aria-pressed=true]{box-shadow:inset 0 -2px 0 var(--gold)}
+}
+/* con el teclado abierto en el celular la hoja necesita el alto: queda solo el campo */
+@media (max-width:899px) and (max-height:520px){.ds-herramienta{height:96px}.ds-partes{display:none}}
