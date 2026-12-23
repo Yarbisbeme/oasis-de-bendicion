@@ -1,8 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useId, useRef, useState, useTransition } from 'react';
-import { agregarPieza, enviarInstagram, guardarInstagram, programarInstagram, quitarInstagram, seguirInstagram, type Fallo } from '@/app/(panel)/panel/acciones';
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
+import { agregarPieza, dejarFacebook, enviarInstagram, guardarInstagram, programarInstagram, quitarInstagram, repetirFacebook, seguirFacebook, seguirInstagram, type Fallo } from '@/app/(panel)/panel/acciones';
 import type { Diseno, FotoWeb, Traido } from '@/contenido/diseno';
 import { esHistoria, esTemporal, esVideoIG, formatoDe, MAX_ALT, MAX_FOTOS, MAX_TEXTO, portadaDe, problema, RAZON_VIDEO, SEGUNDOS_VIDEO, type Formato, type MedioIG } from '@/contenido/instagram';
 import type { Logos } from '@/contenido/logo';
@@ -67,6 +67,7 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, conIA
   const esperando = (id: string) => ocupado && cual === id;
   const tarjeta = useRef<HTMLDivElement>(null);
 
+  const faltanEnFacebook = publicadas.filter((p) => p.facebook && p.facebook.estado !== 'publicada');
   const vacia = !medios.length && (historia || !texto.trim()), falta = problema(texto, medios);
   const abierta = abiertas.find((p) => p.id === editando);
   const limpiar = () => { if (!historia) { setTexto(''); setRonda((r) => r + 1); } setTodos((v) => ({ ...v, [formato]: [], ...(abierta && { [formatoDe(abierta.medios)]: [] }) })); setEditando(null); };
@@ -105,23 +106,23 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, conIA
     const r = await dejarGuardada();
     return r.ok ? (admin ? 'Quedó en Por publicar.' : 'Lista. Un administrador la revisa y la publica.') + r.nota : r;
   });
-  const publicar = () => {
+  const publicar = (facebook?: boolean) => {
     setConfirmar(false);
     hacer('publicar', async () => {
       const r = await dejarGuardada();
       if (!r.ok) return r;
       // ya está guardada: si Instagram falla, queda en Por publicar con el motivo
-      const e = await enviarInstagram(r.id, r.revision);
-      return e.ok ? 'Va en camino a Instagram.' + r.nota : e;
+      const e = await enviarInstagram(r.id, r.revision, facebook);
+      return e.ok ? (facebook ? 'Va en camino a Instagram y después a Facebook.' : 'Va en camino a Instagram.') + r.nota : e;
     });
   };
-  const programar = (cuando: Cuando | null) => {
+  const programar = (cuando: Cuando | null, facebook?: boolean) => {
     const cual = horario!;
     setHorario(null);
     hacer(cual === 'nueva' ? 'programar' : `hora${cual.id}`, async () => {
       const r = cual === 'nueva' ? await dejarGuardada() : { ok: true as const, id: cual.id, revision: cual.revision, nota: '' };
       if (!r.ok) return r;
-      const e = await programarInstagram(r.id, r.revision, cuando);
+      const e = await programarInstagram(r.id, r.revision, cuando, facebook);
       return e.ok ? (cuando ? `Sale sola ${enTexto(aInstante(cuando.fecha, cuando.hora).toISOString())}` : 'Ya no tiene hora. Quedó en Por publicar.') + r.nota : e;
     });
   };
@@ -162,7 +163,7 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, conIA
           {abierta?.programada && <p className="nota">{admin ? 'Si la guardas con cambios, pierde la hora hasta que la programes otra vez.' : 'Si la cambias pierde la hora. Un administrador tiene que programarla otra vez.'}</p>}
           {!vacia && falta && medios.length > 0 && <p className="error">{falta}</p>}
           <div className="acciones">
-            {admin && <button type="button" className="boton fuerte" disabled={ocupado || subiendo || !!falta || !cuenta.lista} aria-busy={esperando('publicar')} onClick={() => setConfirmar(true)}>{esperando('publicar') ? 'Enviando…' : 'Publicar en Instagram'}</button>}
+            {admin && <button type="button" className="boton fuerte" disabled={ocupado || subiendo || !!falta || !cuenta.lista} aria-busy={esperando('publicar')} onClick={() => setConfirmar(true)}>{esperando('publicar') ? 'Enviando…' : cuenta.pagina ? 'Publicar' : 'Publicar en Instagram'}</button>}
             {admin && conReloj && <button type="button" className="boton" disabled={ocupado || subiendo || !!falta || !cuenta.lista} aria-busy={esperando('programar')} onClick={() => setHorario('nueva')}>{esperando('programar') ? 'Programando…' : 'Programar'}</button>}
             <button type="button" className={admin ? 'boton' : 'boton fuerte'} disabled={ocupado || subiendo || !!falta} aria-busy={esperando('guardar')} onClick={guardar}>{esperando('guardar') ? 'Guardando…' : admin ? 'Guardar para después' : 'Enviar para aprobar'}</button>
             {editando !== null && <button type="button" className="texto" disabled={ocupado || subiendo} onClick={() => { limpiar(); setError(''); }}>Dejarla como estaba</button>}
@@ -178,14 +179,34 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, conIA
                   <img src={portadaDe(p.medios[0])} alt="" loading="lazy" />
                   <div>
                     <b>{resumen(p)}</b>
-                    {p.estado === 'enviando' ? <Siguiendo id={p.id} admin={admin} /> : <span>{esHistoria(p.medios) && 'Historia. '}{editando === p.id ? 'La estás cambiando' : `La preparó ${p.autor}`}</span>}
-                    {p.estado === 'pendiente' && p.programada && <strong>Sale {enTexto(p.programada)}</strong>}
+                    {p.estado === 'enviando' ? <Siguiendo id={p.id} admin={admin} mirar={seguirInstagram}>Publicando…</Siguiendo> : <span>{esHistoria(p.medios) && 'Historia. '}{editando === p.id ? 'La estás cambiando' : `La preparó ${p.autor}`}</span>}
+                    {p.estado === 'pendiente' && p.programada && <strong>Sale {enTexto(p.programada)}{p.facebook && ', también en Facebook'}</strong>}
                     {p.estado === 'pendiente' && p.fallo && <span className="error">{p.fallo}</span>}
                     {p.estado === 'pendiente' && editando !== p.id && (
                       <div className="acciones chicas">
                         <button type="button" disabled={ocupado || subiendo || !cabeAbrir(p)} title={cabeAbrir(p) ? undefined : 'Primero guarda o publica la que estás armando'} aria-label={`Abrir: ${resumen(p)}`} onClick={() => abrir(p)}>{admin && !p.programada ? 'Revisar y publicar' : 'Cambiar'}</button>
                         {admin && p.programada && <button type="button" disabled={ocupado} aria-busy={esperando(`hora${p.id}`)} aria-label={`Cambiar la hora: ${resumen(p)}`} onClick={() => setHorario(p)}>{esperando(`hora${p.id}`) ? 'Guardando…' : 'Cambiar la hora'}</button>}
                         {(admin || p.mia) && <button type="button" disabled={ocupado} aria-busy={esperando(`no${p.id}`)} aria-label={`Quitar: ${resumen(p)}`} onClick={() => hacer(`no${p.id}`, async () => { const r = await quitarInstagram(p.id); return r.ok ? 'Se quitó.' : r; })}>{esperando(`no${p.id}`) ? 'Quitando…' : 'Quitar'}</button>}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>}
+          {faltanEnFacebook.length > 0 && <section aria-labelledby="ig-fb">
+            <h2 id="ig-fb">Falta en Facebook</h2>
+            <ul className="ig-lista">
+              {faltanEnFacebook.map((p) => (
+                <li key={p.id}>
+                  <img src={portadaDe(p.medios[0])} alt="" loading="lazy" />
+                  <div>
+                    <b>{resumen(p)}</b>
+                    {p.facebook!.fallo ? <><span>Ya salió en Instagram.</span><span className="error">{p.facebook!.fallo}</span></> : <Siguiendo id={p.id} admin={admin} mirar={seguirFacebook}>Ya salió en Instagram. Publicando en Facebook…</Siguiendo>}
+                    {admin && p.facebook!.fallo && (
+                      <div className="acciones chicas">
+                        <button type="button" disabled={ocupado || !cuenta.pagina} aria-busy={esperando(`fb${p.id}`)} aria-label={`Publicar en Facebook: ${resumen(p)}`} onClick={() => hacer(`fb${p.id}`, async () => { const r = await repetirFacebook(p.id); return r.ok ? 'Va en camino a Facebook.' : r; })}>{esperando(`fb${p.id}`) ? 'Enviando…' : 'Publicar en Facebook'}</button>
+                        <button type="button" disabled={ocupado} aria-busy={esperando(`sin${p.id}`)} aria-label={`Dejarla así: ${resumen(p)}`} onClick={() => hacer(`sin${p.id}`, async () => { const r = await dejarFacebook(p.id); return r.ok ? 'Se quitó el aviso.' : r; })}>Dejarla así</button>
                       </div>
                     )}
                   </div>
@@ -202,7 +223,8 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, conIA
                   <li key={p.id}>
                     <img src={portadaDe(p.medios[0])} alt={resumen(p)} loading="lazy" />
                     <small>{dia(p.publicado!)}{esHistoria(p.medios) && ', historia'}</small>
-                    {p.enlace && sigueAhi(p) && <a href={p.enlace} target="_blank" rel="noopener" aria-label={`Ver en Instagram: ${resumen(p)}`}>Ver <span aria-hidden="true">↗</span></a>}
+                    {p.enlace && sigueAhi(p) && <a href={p.enlace} target="_blank" rel="noopener" aria-label={`Ver en Instagram: ${resumen(p)}`}>{p.facebook?.enlace ? 'Instagram' : 'Ver'} <span aria-hidden="true">↗</span></a>}
+                    {p.facebook?.enlace && <a href={p.facebook.enlace} target="_blank" rel="noopener" aria-label={`Ver en Facebook: ${resumen(p)}`}>Facebook <span aria-hidden="true">↗</span></a>}
                   </li>
                 ))}
               </ul>
@@ -210,65 +232,72 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, conIA
           )}
         </div>
       </div>
-      {confirmar && <Confirmar formato={formato} usuario={cuenta.usuario} si={publicar} no={() => setConfirmar(false)} />}
-      {horario && <Horario usuario={cuenta.usuario} antes={(horario === 'nueva' ? abierta : horario)?.programada ?? null} puesta={horario !== 'nueva'} otras={abiertas.filter((p) => p.programada && p.id !== (horario === 'nueva' ? editando : horario.id)).map((p) => p.programada!)} si={programar} no={() => setHorario(null)} />}
+      {confirmar && <Confirmar formato={formato} usuario={cuenta.usuario} pagina={cuenta.pagina} si={publicar} no={() => setConfirmar(false)} />}
+      {horario && <Horario usuario={cuenta.usuario} pagina={cuenta.pagina} enFacebook={horario === 'nueva' || !horario.programada || !!horario.facebook} antes={(horario === 'nueva' ? abierta : horario)?.programada ?? null} puesta={horario !== 'nueva'} otras={abiertas.filter((p) => p.programada && p.id !== (horario === 'nueva' ? editando : horario.id)).map((p) => p.programada!)} si={programar} no={() => setHorario(null)} />}
     </>
   );
 }
 
 /** El servidor la termina solo. Esto únicamente mira cómo va para enseñarlo. */
-function Siguiendo({ id, admin }: { id: number; admin: boolean }) {
+function Siguiendo({ id, admin, mirar: preguntar, children }: { id: number; admin: boolean; /** true: ya terminó. */ mirar: (id: number) => Promise<boolean>; children: ReactNode }) {
   useEffect(() => {
     if (!admin) return;
     let vivo = true, reloj: ReturnType<typeof setTimeout>, espera = 3000;
     const mirar = async () => {
-      const termino = await seguirInstagram(id).catch(() => false);
+      const termino = await preguntar(id).catch(() => false);
       if (!vivo || termino) return;
       espera = Math.min(10000, espera * 1.4);
       reloj = setTimeout(mirar, espera);
     };
     reloj = setTimeout(mirar, 1500);
     return () => { vivo = false; clearTimeout(reloj); };
-  }, [id, admin]);
-  return <span role="status">Publicando… Puedes cerrar el panel: sigue sola.</span>;
+  }, [id, admin, preguntar]);
+  return <span role="status">{children} Puedes cerrar el panel: sigue sola.</span>;
 }
+
+/** Va en la confirmación: ahí se decide a dónde sale. */
+const TambienFacebook = ({ pagina, si, poner }: { pagina: string; si: boolean; poner: (s: boolean) => void }) => (
+  <label className="ig-fb"><input type="checkbox" checked={si} onChange={(e) => poner(e.target.checked)} /><span>También en Facebook, en la página <b>{pagina}</b></span></label>
+);
 
 type Cuando = { fecha: string; hora: string };
 /** "hoy a las…" se lee solo; un día con nombre lleva "el". */
 const enTexto = (iso: string) => { const t = diceHora(iso); return /^(hoy|mañana)/.test(t) ? t : `el ${t}`; };
 
-function Horario({ usuario, antes, puesta, otras, si, no }: { usuario: string | null; antes: string | null; puesta: boolean; otras: string[]; si: (c: Cuando | null) => void; no: () => void }) {
+function Horario({ usuario, pagina, enFacebook, antes, puesta, otras, si, no }: { usuario: string | null; pagina: string | null; enFacebook: boolean; antes: string | null; puesta: boolean; otras: string[]; si: (c: Cuando | null, facebook?: boolean) => void; no: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   // las 7 de la noche, cuando más gente está en el celular; se cambia con un toque
-  const [c, setC] = useState<Cuando>(() => (antes ? deInstante(antes) : { fecha: sumarDias(hoy(), 1), hora: '19:00' })), [tocado, setTocado] = useState(false);
+  const [c, setC] = useState<Cuando>(() => (antes ? deInstante(antes) : { fecha: sumarDias(hoy(), 1), hora: '19:00' })), [tocado, setTocado] = useState(false), [fb, setFb] = useState(enFacebook);
   useEffect(() => { dialogo.current?.showModal(); }, []);
   const mal = problemaHora(c.fecha, c.hora), cerca = mal ? undefined : otras.find((o) => deInstante(o).fecha === c.fecha);
   return (
     <dialog ref={dialogo} className="dialogo" aria-labelledby="ig-hora" onCancel={(e) => { e.preventDefault(); no(); }}>
-      <form onSubmit={(e) => { e.preventDefault(); setTocado(true); if (!problemaHora(c.fecha, c.hora)) si(c); }} noValidate>
+      <form onSubmit={(e) => { e.preventDefault(); setTocado(true); if (!problemaHora(c.fecha, c.hora)) si(c, pagina ? fb : undefined); }} noValidate>
         <h2 id="ig-hora">¿Cuándo sale?</h2>
         <div className="ig-cuando">
           <div className="campo"><label htmlFor="ig-dia">Día</label><input id="ig-dia" type="date" required min={hoy()} max={sumarDias(hoy(), MAX_DIAS_PROGRAMADA)} value={c.fecha} onChange={(e) => { setTocado(true); setC({ ...c, fecha: e.target.value }); }} /></div>
           <div className="campo"><label htmlFor="ig-min">Hora</label><input id="ig-min" type="time" required value={c.hora} onChange={(e) => { setTocado(true); setC({ ...c, hora: e.target.value }); }} /></div>
         </div>
-        <p role="status" className={mal && tocado ? 'error' : undefined}>{mal ? tocado && mal : <>Sale {enTexto(aInstante(c.fecha, c.hora).toISOString())} en <b>@{usuario}</b>, aunque nadie tenga el panel abierto.{cerca && ` Ese día ya hay otra, ${enTexto(cerca).replace(/^.* a la/, 'a la')}`}</>}</p>
+        <p role="status" className={mal && tocado ? 'error' : undefined}>{mal ? tocado && mal : <>Sale {enTexto(aInstante(c.fecha, c.hora).toISOString())} en <b>@{usuario}</b>{pagina && fb && ' y después en Facebook'}, aunque nadie tenga el panel abierto.{cerca && ` Ese día ya hay otra, ${enTexto(cerca).replace(/^.* a la/, 'a la')}`}</>}</p>
+        {pagina && <TambienFacebook pagina={pagina} si={fb} poner={setFb} />}
         {!puesta && <p>Revisa que las personas que salen estén de acuerdo, y con los niños, sus padres.</p>}
         <div className="acciones"><button type="button" className="boton" onClick={no}>Volver</button><button type="submit" className="boton fuerte">{puesta ? 'Guardar' : 'Programar'}</button></div>
-        {puesta && <button type="button" className="texto" onClick={() => si(null)}>Quitarle la hora</button>}
+        {puesta && <button type="button" className="texto" onClick={() => si(null, pagina ? false : undefined)}>Quitarle la hora</button>}
       </form>
     </dialog>
   );
 }
 
-function Confirmar({ usuario, formato, si, no }: { usuario: string | null; formato: Formato; si: () => void; no: () => void }) {
-  const dialogo = useRef<HTMLDialogElement>(null);
+function Confirmar({ usuario, pagina, formato, si, no }: { usuario: string | null; pagina: string | null; formato: Formato; si: (facebook?: boolean) => void; no: () => void }) {
+  const dialogo = useRef<HTMLDialogElement>(null), [fb, setFb] = useState(true);
   useEffect(() => { dialogo.current?.showModal(); }, []);
   return (
     <dialog ref={dialogo} className="dialogo" aria-labelledby="ig-conf" onCancel={(e) => { e.preventDefault(); no(); }}>
       <h2 id="ig-conf">{{ publicacion: '¿Publicarla ahora?', historia: '¿Publicar la historia?', reel: '¿Publicar el reel?' }[formato]}</h2>
-      <p>Sale enseguida en <b>@{usuario}</b> para todos los que siguen la cuenta{formato === 'historia' && ', durante 24 horas'}. Desde el panel no se puede deshacer: para borrarla hay que entrar a Instagram.</p>
+      <p>Sale enseguida en <b>@{usuario}</b> para todos los que siguen la cuenta{formato === 'historia' && ', durante 24 horas'}. Desde el panel no se puede deshacer: para borrarla hay que entrar a Instagram{pagina && fb && ' y a Facebook'}.</p>
+      {pagina && <TambienFacebook pagina={pagina} si={fb} poner={setFb} />}
       <p>Revisa que las personas que salen estén de acuerdo, y con los niños, sus padres.</p>
-      <div className="acciones"><button type="button" className="boton" onClick={no}>Todavía no</button><button type="button" className="boton fuerte" onClick={si}>Publicar</button></div>
+      <div className="acciones"><button type="button" className="boton" onClick={no}>Todavía no</button><button type="button" className="boton fuerte" onClick={() => si(pagina ? fb : undefined)}>Publicar</button></div>
     </dialog>
   );
 }
