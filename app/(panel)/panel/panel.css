@@ -490,6 +490,11 @@ html.sin-scroll{overflow:hidden}
 .ig-lista b{font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
 .ig-lista span{color:var(--soft);font-size:14px}
 .ig-lista span.error{color:var(--mal)}
+.ig-lista strong{font-weight:500;font-size:14px}
+.dialogo form{display:grid;gap:14px}.dialogo form>.texto{justify-self:center}
+.dialogo p.error{color:var(--mal)}
+.ig-cuando{display:grid;grid-template-columns:1.1fr 1fr;gap:8px}
+.ig-cuando .campo input{padding-inline:10px}
 .ig-hechas{align-items:start;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:18px 10px}
 .ig-hechas li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px}
 .ig-hechas img{grid-column:1/-1;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:4px}
