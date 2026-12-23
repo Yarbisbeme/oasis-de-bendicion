@@ -32,22 +32,11 @@ revoke all on function privado.nueva_revision() from public, anon, authenticated
 create trigger instagram_revision before update of texto, medios on public.instagram
   for each row execute function privado.nueva_revision();
 
--- El permiso de Instagram, que se renueva solo. No lo lee nadie del equipo: únicamente el servidor.
-create table public.instagram_permiso (
-  id smallint primary key default 1 check (id = 1),
-  token text not null,
-  -- de qué INSTAGRAM_TOKEN salió: si en Vercel ponen otro, este deja de usarse
-  semilla text not null,
-  vence timestamptz not null,
-  renovado timestamptz not null default now()
-);
-
 alter table public.instagram enable row level security;
-alter table public.instagram_permiso enable row level security;
-revoke all on public.instagram, public.instagram_permiso from anon, authenticated;
+revoke all on public.instagram from anon, authenticated;
 grant select, delete on public.instagram to authenticated;
 grant insert (texto, medios), update (texto, medios) on public.instagram to authenticated;
-grant all on public.instagram, public.instagram_permiso to service_role;
+grant all on public.instagram to service_role;
 
 create policy "el equipo ve las publicaciones" on public.instagram for select to authenticated
   using ((select privado.es_equipo()));

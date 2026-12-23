@@ -72,7 +72,6 @@ try {
   ok('un editor no quita la de otro', !(await editor.c.from('instagram').delete().eq('id', ajeno.data.id).select('id')).data?.length);
   await raiz.from('instagram').update({ estado: 'enviando' }).eq('id', post.data.id);
   ok('nadie cambia ni quita lo que se está enviando', !(await admin.c.from('instagram').update({ texto: 'prueba-permisos' }).eq('id', post.data.id).select('id')).data?.length && !(await admin.c.from('instagram').delete().eq('id', post.data.id).select('id')).data?.length);
-  ok('nadie del equipo lee el permiso de Instagram', (await Promise.all([anon, editor.c, admin.c].map((c) => c.from('instagram_permiso').select('token')))).every((x) => x.error));
 
   let r = await rev();
   ok('un editor guarda el borrador', !(await guardar(editor, r, { marca: 'borrador' })).error);
