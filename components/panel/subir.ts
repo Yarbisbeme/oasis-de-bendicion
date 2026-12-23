@@ -1,6 +1,7 @@
 import { prepararSubida, type Destino } from '@/app/(panel)/panel/acciones';
-import { esVideoIG, portadaDe, type MedioIG } from '@/contenido/instagram';
+import { esVideoIG, portadaDe, type FotoIG, type MedioIG } from '@/contenido/instagram';
 import type { Foto, Video } from '@/contenido/tipos';
+import type { Fragmento } from './unir';
 import type { Tramo } from './video';
 
 /* Las fotos se preparan en el navegador: salen en varios tamaños, livianas y sin los datos ocultos
@@ -181,13 +182,14 @@ async function miniatura(ruta: string) {
 export async function subirTemporales(medios: MedioIG[], avance: Avance): Promise<MedioIG[]> {
   const mini = medios[0].mini ?? urlLocal(await miniatura(portadaDe(medios[0])));
   const lista = medios.map(({ mini: _, ...m }, i): MedioIG => (i ? m : { ...m, mini }));
-  const nuevas = [...new Set(lista.flatMap((m) => [m.mini, ...(esVideoIG(m) ? [m.video, m.poster] : [m.foto, m.diseno?.foto])]).filter(esLocal))];
+  const nuevas = [...new Set(lista.flatMap((m) => [m.mini, ...(esVideoIG(m) ? [m.video, m.poster, m.base?.foto, m.base?.diseno?.foto] : [m.foto, m.diseno?.foto])]).filter(esLocal))];
   if (!nuevas.length) return lista;
   const rutas = await subirTodos(await Promise.all(nuevas.map(traer)), avance, 'instagram'), ya = new Map(nuevas.map((u, i) => [u, rutas[i]]));
   const de = (u: string) => ya.get(u) ?? u;
+  const foto = (f: Omit<FotoIG, 'historia' | 'mini'>) => ({ foto: de(f.foto), ...(f.diseno && { diseno: { ...f.diseno, foto: f.diseno.foto && de(f.diseno.foto) } }) });
   return lista.map((m) => ({
     ...m, ...(m.mini && { mini: de(m.mini) }),
-    ...(esVideoIG(m) ? { video: de(m.video), poster: de(m.poster) } : { foto: de(m.foto), ...(m.diseno && { diseno: { ...m.diseno, foto: m.diseno.foto && de(m.diseno.foto) } }) }),
+    ...(esVideoIG(m) ? { video: de(m.video), poster: de(m.poster), ...(m.base && { base: { ...m.base, ...foto(m.base) } }) } : foto(m)),
   }));
 }
 
@@ -320,8 +322,36 @@ async function convertir(archivo: File, tramo: Tramo, avance: Avance, reel?: boo
 export const subirTramo = async (archivo: File, tramo: Tramo, avance: Avance) => enviarVideo(await convertir(archivo, tramo, (p) => avance(p / 2)), (p) => avance(0.5 + p / 2));
 /** El video para Instagram, con sonido. Todavía no se sube. */
 export async function prepararReel(archivo: File, tramo: Tramo, avance: Avance) {
-  const mp4 = await convertir(archivo, tramo, avance, true), poster = await posterDe(mp4);
+  return conPoster(await convertir(archivo, tramo, avance, true));
+}
+async function conPoster(mp4: Blob) {
+  const poster = await posterDe(mp4);
   return { video: urlLocal(mp4), poster: urlLocal(poster) };
+}
+
+export type AudioAbierto = { archivo: File; url: string; nombre: string; duracion: number };
+
+/** Abre un audio, o un video del que se usa el sonido, para ponérselo a una foto. */
+export async function abrirAudio(archivo: File): Promise<AudioAbierto> {
+  if (archivo.size > MAX_ORIGINAL) throw new Error('El audio pasa de 1 GB.');
+  const { duracionDe, sePuedeUnir } = await import('./unir');
+  if (!(await sePuedeUnir())) throw new Error('Este navegador no puede ponerle música a una foto. Usa Chrome o Edge en una computadora, o Safari al día.');
+  const duracion = await duracionDe(archivo);
+  if (duracion === null) throw new Error('Ese archivo no tiene sonido o no se puede abrir aquí. Prueba con un MP3 o un M4A.');
+  if (duracion < 3) throw new Error('El audio tiene que durar al menos 3 segundos.');
+  return { archivo, url: URL.createObjectURL(archivo), nombre: archivo.name.replace(/\.[^.]+$/, ''), duracion };
+}
+
+/** Une la foto y el fragmento en un video. Todavía no se sube. */
+export async function prepararConMusica(foto: HTMLImageElement, archivo: File, fragmento: Fragmento, avance: Avance) {
+  let mp4: Blob;
+  try {
+    mp4 = await (await import('./unir')).unir(foto, archivo, fragmento, avance);
+  } catch (e) {
+    console.warn(e);
+    throw new Error('No se pudo poner la música. Prueba con otro audio o desde otro equipo.');
+  }
+  return conPoster(mp4);
 }
 
 /** Para navegadores que no comprimen: sube como está un video que ya es liviano, sin su ubicación. */

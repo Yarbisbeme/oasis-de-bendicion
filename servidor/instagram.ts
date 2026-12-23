@@ -71,9 +71,11 @@ const anotar = (que: string, e: unknown) => console.error(`Instagram, ${que}:`, 
 const subido = (tipo: string) => z.string().max(500).refine((r) => r.startsWith('http') && r.endsWith(tipo) && esArchivoIG(r), 'Ese archivo no se subió desde el panel.');
 const imagen = z.string().max(500).refine(esArchivoIG, 'Ese archivo no es de la web.');
 
+const foto = z.strictObject({ foto: subido('.jpg'), alt: z.string().trim().max(MAX_ALT, `La descripción de la foto pasa de ${MAX_ALT} letras.`), diseno: esquemaDiseno.optional() });
+
 const esquemaMediosIG = z.array(z.union([
-  z.strictObject({ foto: subido('.jpg'), alt: z.string().trim().max(MAX_ALT, `La descripción de la foto pasa de ${MAX_ALT} letras.`), historia: z.literal(true).optional(), diseno: esquemaDiseno.optional(), mini: imagen.optional() }),
-  z.strictObject({ video: subido('.mp4'), poster: imagen, historia: z.literal(true).optional(), mini: imagen.optional() }),
+  foto.extend({ historia: z.literal(true).optional(), mini: imagen.optional() }),
+  z.strictObject({ video: subido('.mp4'), poster: imagen, historia: z.literal(true).optional(), mini: imagen.optional(), base: foto.optional() }),
 ])).min(1).max(MAX_FOTOS);
 
 export const esquemaPublicacion = z.strictObject({ texto: z.string().trim().max(5000), medios: esquemaMediosIG })

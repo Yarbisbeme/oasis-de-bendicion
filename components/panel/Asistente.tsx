@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useId, useState, useTransition, type FormEvent } from 'react';
-import { guardarPerfil, pedirAlAsistente } from '@/app/(panel)/panel/(dentro)/asistente/acciones';
+import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from 'react';
+import { guardarPerfil } from '@/app/(panel)/panel/(dentro)/asistente/acciones';
 import { CAMPOS, MAX_PEDIDO, PEDIDOS, tiposPedido, type CampoPerfil, type Perfil, type TipoPedido } from '@/contenido/asistente';
 import type { leerAsistente } from '@/servidor/asistente';
 import { Cabeza } from './Cabeza';
 import { Campo } from './Campo';
+import { escribir } from './escribir';
 import './asistente.css';
 
 type Props = NonNullable<Awaited<ReturnType<typeof leerAsistente>>> & { conClave: boolean };
@@ -21,6 +22,11 @@ export function Asistente({ perfil: inicial, revision: revInicial, actualizado, 
   const [errorPedido, setErrorPedido] = useState('');
   const [copiado, setCopiado] = useState<'si' | 'no' | null>(null);
   const [pensando, empezarPedido] = useTransition();
+  /** Lo que lleva escrito, mientras escribe. */
+  const [vivo, setVivo] = useState('');
+  // si la persona se va, la IA deja de escribir
+  const corte = useRef<AbortController>(null);
+  useEffect(() => () => corte.current?.abort(), []);
 
   const [perfil, setPerfil] = useState<Perfil>(inicial);
   const [guardado, setGuardado] = useState<Perfil>(inicial);
@@ -44,12 +50,12 @@ export function Asistente({ perfil: inicial, revision: revInicial, actualizado, 
 
   const pedir = (e?: FormEvent) => {
     e?.preventDefault();
-    setCopiado(null);
+    setCopiado(null); setErrorPedido('');
     empezarPedido(async () => {
-      try {
-        const r = await pedirAlAsistente(tipo, pedido);
-        if (r.ok) { setRespuesta(r); setErrorPedido(''); } else setErrorPedido(r.error);
-      } catch { setErrorPedido('No hay conexión. Inténtalo otra vez.'); }
+      corte.current = new AbortController();
+      const r = await escribir({ tipo, texto: pedido }, setVivo, corte.current.signal);
+      setVivo('');
+      if (r.ok) setRespuesta(r); else setErrorPedido(r.error);
     });
   };
 
@@ -98,15 +104,15 @@ export function Asistente({ perfil: inicial, revision: revInicial, actualizado, 
           </div>
         </form>
         <p className="error" role="alert">{errorPedido}</p>
-        <div role="status" aria-live="polite">
-          {respuesta && (
-            <div className={pensando ? 'as-respuesta viejo' : 'as-respuesta'}>
-              <p>{respuesta.texto}</p>
-              <div className="acciones">
+        <div role="status" aria-live="polite" aria-busy={pensando}>
+          {(vivo || respuesta) && (
+            <div className={pensando && !vivo ? 'as-respuesta viejo' : 'as-respuesta'}>
+              <p>{vivo || respuesta?.texto}</p>
+              {respuesta && !vivo && <div className="acciones">
                 <button type="button" className="boton" onClick={copiar}>{copiado === 'si' ? 'Copiado' : 'Copiar'}</button>
                 <button type="button" className="texto" disabled={pensando} onClick={() => pedir()}>Otra versión</button>
-                <small>{copiado === 'no' && 'No se pudo copiar: selecciona el texto y cópialo a mano. '}{respuesta.cortada && 'Salió cortado: pide otra versión. '}Revísalo antes de publicar. Respondió {respuesta.modelo.split('/').pop()}.</small>
-              </div>
+                <small>{copiado === 'no' && 'No se pudo copiar: selecciona el texto y cópialo a mano. '}{respuesta.cortada && 'Salió cortado: pide otra versión. '}Revísalo antes de publicar.{respuesta.modelo && ` Respondió ${respuesta.modelo.split('/').pop()}.`}</small>
+              </div>}
             </div>
           )}
         </div>

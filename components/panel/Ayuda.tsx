@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject, type TransitionStartFunction } from 'react';
-import { pedirAlAsistente } from '@/app/(panel)/panel/(dentro)/asistente/acciones';
 import { MAX_PEDIDO, type Tarjeta } from '@/contenido/asistente';
 import { leido } from '@/contenido/diseno';
 import { esVideoIG, MAX_ALT, problemaTexto, type Formato, type MedioIG } from '@/contenido/instagram';
+import { escribir } from './escribir';
 
 /** Lo que ya dice la tarjeta. Los textos de un diseño que no se ven en la imagen no cuentan. */
 const tarjetaDe = (formato: Formato, medios: MedioIG[]): Tarjeta => ({
@@ -27,6 +27,11 @@ type Props = {
 export function Ayuda({ formato, medios, texto, setTexto, campo, trabado, escribiendo, empezar }: Props) {
   const [abierta, setAbierta] = useState(false), [pedido, setPedido] = useState(''), [error, setError] = useState('');
   const [respuesta, setRespuesta] = useState<{ texto: string; cortada: boolean } | null>(null);
+  /** Lo que lleva escrito, mientras escribe. */
+  const [vivo, setVivo] = useState('');
+  // si la persona se va, la IA deja de escribir
+  const corte = useRef<AbortController>(null);
+  useEffect(() => () => corte.current?.abort(), []);
   // los textos por los que pasó el campo y en cuál está: poner uno nunca borra el anterior
   const [pasos, setPasos] = useState(['']), [paso, setPaso] = useState(0);
   const idPedido = useId(), entrada = useRef<HTMLTextAreaElement>(null);
@@ -38,10 +43,10 @@ export function Ayuda({ formato, medios, texto, setTexto, campo, trabado, escrib
     e?.preventDefault();
     setError('');
     empezar(async () => {
-      try {
-        const r = await pedirAlAsistente('instagram', pedido, tarjetaDe(formato, medios));
-        if (r.ok) setRespuesta(r); else setError(r.error);
-      } catch { setError('No hay conexión. Inténtalo otra vez.'); }
+      corte.current = new AbortController();
+      const r = await escribir({ tipo: 'instagram', texto: pedido, tarjeta: tarjetaDe(formato, medios) }, setVivo, corte.current.signal);
+      setVivo('');
+      if (r.ok) setRespuesta(r); else setError(r.error);
     });
   };
   const poner = () => {
@@ -67,15 +72,15 @@ export function Ayuda({ formato, medios, texto, setTexto, campo, trabado, escrib
           </div>
           {!respuesta && <button className="boton" disabled={trabado || escribiendo || !pedido.trim()} aria-busy={escribiendo}>{escribiendo ? 'Escribiendo…' : 'Escribir'}</button>}
           <p className="error" role="alert">{error}</p>
-          <div role="status">
-            {respuesta && (
+          <div role="status" aria-busy={escribiendo}>
+            {(vivo || respuesta) && (
               <div className="ig-respuesta">
-                <p className={escribiendo ? 'viejo' : undefined}>{respuesta.texto}</p>
-                {mal ? <small className="error">{mal} Pide otra versión.</small> : <small>{respuesta.cortada && 'Salió cortado: complétalo o pide otra versión. '}Revísalo antes de publicar.</small>}
+                <p className={escribiendo && !vivo ? 'viejo' : undefined}>{vivo || respuesta?.texto}</p>
+                {respuesta && !vivo && <>{mal ? <small className="error">{mal} Pide otra versión.</small> : <small>{respuesta.cortada && 'Salió cortado: complétalo o pide otra versión. '}Revísalo antes de publicar.</small>}
                 <div className="acciones">
                   <button type="button" className="boton" disabled={trabado || escribiendo || !!mal} onClick={poner}>{texto.trim() ? 'Cambiar mi texto por este' : 'Usar este texto'}</button>
                   <button type="submit" className="texto" disabled={trabado || escribiendo || !pedido.trim()} aria-busy={escribiendo}>{escribiendo ? 'Escribiendo…' : 'Otra versión'}</button>
-                </div>
+                </div></>}
               </div>
             )}
           </div>

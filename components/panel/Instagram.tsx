@@ -12,8 +12,11 @@ import { Ayuda } from './Ayuda';
 import { Cabeza } from './Cabeza';
 import type { Mesa } from './Estudio';
 import { Ideas, type Idea } from './Ideas';
+import { cargarFoto } from './lienzo';
+import { ElegirMusica } from './Musica';
 import { RecortadorVideo } from './RecortadorVideo';
-import { abrirVideo, esLocal, prepararReel, soltarLocales, subirParaWeb, subirTemporales, urlLocal, type VideoAbierto } from './subir';
+import { abrirAudio, abrirVideo, esLocal, prepararConMusica, prepararReel, soltarLocales, subirParaWeb, subirTemporales, urlLocal, type AudioAbierto, type VideoAbierto } from './subir';
+import type { Fragmento } from './unir';
 import type { Tramo } from './video';
 
 const Estudio = dynamic(() => import('./Estudio'), { ssr: false });
@@ -28,11 +31,13 @@ const AGREGAR: Record<Formato, [string, string]> = {
 type Props = NonNullable<Awaited<ReturnType<typeof leerInstagram>>> & { admin: boolean; /** Hay un servicio de IA configurado. */ conIA: boolean; web: Web };
 
 const dia = (iso: string) => new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'short', timeZone: 'America/Santo_Domingo' }).format(new Date(iso));
+/** Una historia con música es un video, pero se hizo con una foto. */
+const fotoDe = (m?: MedioIG) => (m && esVideoIG(m) ? m.base : m);
 /** La foto que subió el equipo, sin el diseño encima. null si es un video, si no lleva foto o si ya está en la web. */
-const fotoPropia = (m?: MedioIG) => { const f = m && !esVideoIG(m) ? m.diseno?.foto : null; return f && (esLocal(f) || esTemporal(f)) ? f : null; };
+const fotoPropia = (m?: MedioIG) => { const f = fotoDe(m)?.diseno?.foto; return f && (esLocal(f) || esTemporal(f)) ? f : null; };
 const resumen = (p: Publicacion) => {
-  const [m] = p.medios, titulo = 'diseno' in m && m.diseno?.estilo !== 'foto' && m.diseno?.titulo.replace(/\s+/g, ' ');
-  return (esHistoria(p.medios) ? '' : p.texto.split('\n')[0].slice(0, 90)) || titulo || (esVideoIG(m) ? 'Video sin texto' : 'Foto sin texto');
+  const [uno] = p.medios, m = (esVideoIG(uno) && uno.base) || uno, titulo = 'diseno' in m && m.diseno?.estilo !== 'foto' && m.diseno?.titulo.replace(/\s+/g, ' ');
+  return (esHistoria(p.medios) ? '' : p.texto.split('\n')[0].slice(0, 90)) || titulo || ('video' in m ? 'Video sin texto' : 'Foto sin texto');
 };
 /** Instagram quita las historias a las 24 horas: después el enlace no lleva a nada. */
 const sigueAhi = (p: Publicacion) => !esHistoria(p.medios) || Date.now() - Date.parse(p.publicado!) < 86400000;
@@ -85,9 +90,8 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, conIA
     const van = new Map(lista.flatMap((m) => { const f = fotoPropia(m); return f && paraWeb.includes(f) ? [[f, m] as const] : []; }));
     let bien = 0;
     for (const [f, m] of van) {
-      if (esVideoIG(m)) continue;
-      const { x, y, estilo } = m.diseno!;
-      try { if ((await agregarPieza({ tipo: 'foto', datos: await subirParaWeb(f, x, y, estilo === 'foto' ? m.alt : '') })).ok) bien++; } catch { /* se avisa abajo */ }
+      const { alt, diseno } = fotoDe(m)!, { x, y, estilo } = diseno!;
+      try { if ((await agregarPieza({ tipo: 'foto', datos: await subirParaWeb(f, x, y, estilo === 'foto' ? alt : '') })).ok) bien++; } catch { /* se avisa abajo */ }
     }
     setParaWeb((v) => v.filter((f) => !van.has(f)));
     if (!van.size) return '';
@@ -272,17 +276,19 @@ type PropsTarjeta = {
 
 /** La publicación tal como sale: se toca la foto para ponerla y se escribe el texto en su sitio. */
 function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, trabado, setSubiendo, conIA, ronda, web, pedido, atendido, admin, paraWeb, setParaWeb }: PropsTarjeta) {
-  const entrada = useRef<HTMLInputElement>(null), campo = useRef<HTMLTextAreaElement>(null), idTexto = useId(), idAlt = useId();
+  const entrada = useRef<HTMLInputElement>(null), entradaAudio = useRef<HTMLInputElement>(null), campo = useRef<HTMLTextAreaElement>(null), idTexto = useId(), idAlt = useId();
   const [ver, setVer] = useState(0), [avance, setAvance] = useState<number | null>(null), [error, setError] = useState('');
-  const [clip, setClip] = useState<VideoAbierto | null>(null), [abriendo, setAbriendo] = useState(false);
+  const [clip, setClip] = useState<VideoAbierto | null>(null), [abriendo, setAbriendo] = useState(false), [audio, setAudio] = useState<AudioAbierto | null>(null);
   // Next manda las acciones de una en una: mientras la IA escribe, subir o guardar se quedarían esperando
   const [escribiendo, empezarTexto] = useTransition();
   // al cerrar el editor lo empezado se queda como estaba. "cual" es la foto que se está cambiando
   const [mesa, setMesa] = useState<Mesa | null>(null), [estudio, setEstudio] = useState<{ cual: number | null; archivos: File[] } | null>(null);
   const n = Math.min(ver, Math.max(0, medios.length - 1)), actual = medios[n], propiaActual = fotoPropia(actual), ocupada = avance !== null || abriendo, quieta = ocupada || trabado || escribiendo;
   const historia = formato === 'historia', caben = formato === 'publicacion' ? MAX_FOTOS - medios.length : 1 - medios.length;
+  // la foto de la historia, también cuando ya tiene música
+  const base = !historia || !actual ? undefined : esVideoIG(actual) ? actual.base : actual, conMusica = !!base && esVideoIG(actual);
 
-  useEffect(() => { setSubiendo(ocupada || escribiendo || !!clip || !!estudio); }, [ocupada, escribiendo, clip, estudio, setSubiendo]);
+  useEffect(() => { setSubiendo(ocupada || escribiendo || !!clip || !!audio || !!estudio); }, [ocupada, escribiendo, clip, audio, estudio, setSubiendo]);
 
   useEffect(() => {
     if (!pedido) return;
@@ -304,6 +310,26 @@ function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, t
       setMedios(() => [{ video, poster, ...(historia && { historia: true }) }]);
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo preparar.'); } finally { setAvance(null); }
   };
+  async function elegirAudio(archivo?: File) {
+    if (!archivo) return;
+    setError(''); setAbriendo(true);
+    try {
+      const nuevo = await abrirAudio(archivo);
+      if (audio) URL.revokeObjectURL(audio.url);
+      setAudio(nuevo);
+    } catch (e) { cerrarAudio(); setError((e as Error).message); }
+    setAbriendo(false);
+  }
+  const cerrarAudio = () => { if (audio) URL.revokeObjectURL(audio.url); setAudio(null); };
+  const ponerMusica = async (f: Fragmento) => {
+    const { archivo } = audio!, { foto, alt, ...resto } = base!;
+    cerrarAudio(); setAvance(0);
+    try {
+      const { video, poster } = await prepararConMusica(await cargarFoto(foto), archivo, f, setAvance);
+      setMedios(() => [{ video, poster, historia: true, base: { foto, alt, ...(resto.diseno && { diseno: resto.diseno }) } }]);
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo preparar.'); } finally { setAvance(null); }
+  };
+  const quitarMusica = () => setMedios(() => [{ ...base!, historia: true }]);
   const editar = (cual: number | null) => {
     setError('');
     const inicial = disenoInicial(web.traidos), m = cual === null ? undefined : medios[cual];
@@ -343,15 +369,18 @@ function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, t
       )}
       {ocupada && <p className="ig-avance" role="status">{avance === null ? 'Abriendo…' : `${avance < 1 ? 'Preparando' : 'Terminando'} ${Math.round(avance * 100)} %`}<i style={{ width: `${(avance ?? 0) * 100}%` }} /></p>}
       <input ref={entrada} type="file" hidden aria-label="Video para el reel" accept="video/*" onChange={(e) => { elegirVideo(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={entradaAudio} type="file" hidden aria-label="Música para la historia" accept="audio/*,video/*" onChange={(e) => { elegirAudio(e.target.files?.[0]); e.target.value = ''; }} />
       {actual && (
         <div className="ig-tira">
           {!esVideoIG(actual) && !historia && medios.map((m, i) => <button key={portadaDe(m)} type="button" className="ig-mini" aria-pressed={i === n} aria-label={`Ver la foto ${i + 1}`} onClick={() => setVer(i)}><img src={portadaDe(m)} alt="" /></button>)}
           {caben > 0 && <button type="button" className="ig-mini mas" disabled={quieta} aria-label="Agregar más fotos" onClick={() => editar(null)}>+</button>}
           <div className="acciones chicas">
             {!esVideoIG(actual) && <button type="button" disabled={quieta} onClick={() => editar(n)}>Editar</button>}
+            {base && <button type="button" disabled={quieta} onClick={() => entradaAudio.current?.click()}>{conMusica ? 'Cambiar la música' : 'Poner música'}</button>}
+            {conMusica && <button type="button" disabled={quieta} onClick={quitarMusica}>Quitar la música</button>}
             {medios.length > 1 && <button type="button" disabled={!n || quieta} onClick={() => mover(-1)}>Antes</button>}
             {medios.length > 1 && <button type="button" disabled={n === medios.length - 1 || quieta} onClick={() => mover(1)}>Después</button>}
-            <button type="button" disabled={quieta} onClick={quitar}>Quitar {esVideoIG(actual) ? 'el video' : 'la foto'}</button>
+            <button type="button" disabled={quieta} onClick={quitar}>Quitar {esVideoIG(actual) && !conMusica ? 'el video' : 'la foto'}</button>
           </div>
         </div>
       )}
@@ -375,6 +404,7 @@ function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, t
         </div>
       )}
       {estudio && mesa && <Estudio key={estudio.archivos.length} mesa={mesa} setMesa={(f) => setMesa((v) => (typeof f === 'function' ? f(v!) : f))} traidos={web.traidos} fotos={web.fotos} logo={web.logo} hoy={web.hoy} historia={historia} archivos={estudio.archivos} caben={estudio.cual === null ? caben : 1} usar={usarDiseno} conVideo={elegirVideo} cerrar={() => { if (estudio.cual !== null) setMesa(null); setEstudio(null); }} />}
+      {audio && base && <ElegirMusica key={audio.url} audio={audio} foto={base.foto} tope={SEGUNDOS_VIDEO} usar={ponerMusica} cancelar={cerrarAudio} otro={() => entradaAudio.current?.click()} />}
       {clip && <RecortadorVideo video={clip} razon={RAZON_VIDEO} tope={SEGUNDOS_VIDEO} nota={historia ? 'Va con su sonido.' : 'Sale como reel, con su sonido.'} usar={usarClip} cancelar={() => { URL.revokeObjectURL(clip.url); setClip(null); }} />}
     </div>
   );

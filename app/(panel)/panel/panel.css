@@ -281,6 +281,8 @@ html.sin-scroll{overflow:hidden}
 .dialogo .acciones .boton{width:100%}
 .recorte canvas{display:block;width:auto;max-width:100%;height:min(48dvh,440px);margin-inline:auto;border-radius:4px;touch-action:none;cursor:grab;background:var(--plaster)}
 .recorte video{display:block;width:auto;max-width:100%;height:min(40dvh,400px);aspect-ratio:3/4;object-fit:cover;margin-inline:auto;border-radius:4px;background:var(--plaster)}
+.recorte .musica-foto{display:block;height:min(36dvh,340px);width:auto;max-width:100%;aspect-ratio:9/16;object-fit:cover;margin-inline:auto;border-radius:4px;background:var(--plaster)}
+.recorte .musica-nombre{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .recorte .marca{font-size:15px}.recorte .otra-foto{justify-self:start}
 .recorte canvas:active{cursor:grabbing}
 .aviso .acciones{margin-top:8px}
