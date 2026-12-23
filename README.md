@@ -2,7 +2,7 @@
 
 Web de la Iglesia Cristiana Evangélica Oasis de Bendición II, en Sabana Toro, San Cristóbal, República Dominicana. Hecha con Next.js, con una Biblia 3D que se abre al bajar por la página.
 
-**[Ver la web](https://oasis-de-bendicion.vercel.app)** · [English summary](#english-summary)
+**[Ver la web](https://iglesiaoasisdebendicion2.com)** · [English summary](#english-summary)
 
 ![Portada de la web: el título "Nadie está demasiado lejos" junto a un muro de fotos de la iglesia](docs/portada.webp)
 
