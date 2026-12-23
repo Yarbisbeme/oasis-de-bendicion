@@ -151,7 +151,7 @@ type Comun = { id: string; x: number; y: number; rotation: number };
 /** La foto llena su marco. Al arrastrarla se mueve dentro de él; el marco cambia con las asas. */
 function Foto({ c, w, h, comun, editar }: { c: CapaFoto; w: number; h: number; comun: Comun & object; editar: Props['editar'] }) {
   const img = useImagen(c.src);
-  const e = img && encuadre({ x: c.fx, y: c.fy, zoom: c.zoom }, { ancho: img.naturalWidth, alto: img.naturalHeight }, { ancho: w, alto: h });
+  const e = img && encuadre({ x: c.fx, y: c.fy, zoom: c.zoom, estilo: 'grande' }, { ancho: img.naturalWidth, alto: img.naturalHeight }, { ancho: w, alto: h });
   const iw = e ? e.ancho * w : 0, ih = e ? e.alto * h : 0;
   const mover = (n: Konva.Node, final: boolean) => {
     const x = Math.min(0, Math.max(w - iw, n.x())), yy = Math.min(0, Math.max(h - ih, n.y()));
