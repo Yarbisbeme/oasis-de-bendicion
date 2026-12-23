@@ -8,7 +8,9 @@ import { z } from 'zod';
 import { ETIQUETA } from '@/contenido';
 import { esquemaContenido, esquemaFoto, esquemaFrase, primerError } from '@/contenido/esquema';
 import { conHorario } from '@/contenido/horario';
+import type { MedioIG } from '@/contenido/instagram';
 import type { Contenido, Foto, Frase } from '@/contenido/tipos';
+import { enviar, esquemaPublicacion, seguir } from '@/servidor/instagram';
 import { conPermiso, quienEs } from '@/servidor/sesion';
 import { clienteServidor, clienteSesion, configurado } from '@/servidor/supabase';
 
@@ -168,6 +170,44 @@ export async function encenderAutomatico(activo: boolean): Promise<Hecho> {
   if (error || !data.length) return fallo('No se pudo guardar el cambio.');
   refresh();
   return { ok: true };
+}
+
+/* ---------- instagram ---------- */
+
+/** Prepara una publicación nueva o cambia una pendiente. Todavía no sale nada. */
+export async function guardarInstagram(id: number | null, publicacion: { texto: string; medios: MedioIG[] }): Promise<Hecho<{ id: number; revision: number }>> {
+  if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
+  const leido = esquemaPublicacion.safeParse(publicacion);
+  if (!leido.success) return fallo(leido.error.issues[0].message);
+  const tabla = (await clienteSesion()).from('instagram');
+  const { data, error } = await (id === null ? tabla.insert(leido.data) : tabla.update(leido.data).eq('id', z.number().int().parse(id)).eq('estado', 'pendiente')).select('id, revision');
+  if (error || !data.length) return fallo(id === null ? 'No se pudo guardar. Revisa tu conexión.' : 'Ya no se puede cambiar: alguien la quitó o la está publicando.');
+  refresh();
+  return { ok: true, ...data[0] };
+}
+
+export async function quitarInstagram(id: number): Promise<Hecho> {
+  if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
+  const { data, error } = await (await clienteSesion()).from('instagram').delete().eq('id', z.number().int().parse(id)).select('id');
+  if (error || !data.length) return fallo('No se pudo quitar. Un editor solo quita las que preparó.');
+  refresh();
+  return { ok: true };
+}
+
+/** Empieza a publicar. La revisión es la que el administrador tenía delante. */
+export async function enviarInstagram(id: number, revision: number): Promise<Hecho> {
+  if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede publicar.');
+  const mal = await enviar(z.number().int().parse(id), z.number().int().parse(revision));
+  refresh();
+  return mal ? fallo(mal) : { ok: true };
+}
+
+/** Pregunta si ya está lista y la publica. true: terminó, bien o mal. */
+export async function seguirInstagram(id: number): Promise<boolean> {
+  if (!(await conPermiso('admin'))) return false;
+  const termino = await seguir(z.number().int().parse(id));
+  if (termino) refresh();
+  return termino;
 }
 
 /* ---------- equipo ---------- */

@@ -60,6 +60,19 @@ try {
   ok('nadie cambia una pieza ya aprobada', (await admin.c.from('reserva').update({ datos: {} }).eq('id', deAdmin.data.id)).error);
   ok('nadie publica como si fuera automático', (await Promise.all([anon, editor.c, admin.c].map((c) => c.rpc('publicar_automatico', { p_contenido: {}, p_version: tope, p_piezas: [deAdmin.data.id] })))).every((x) => x.error));
 
+  const ig = (c, x = {}) => c.from('instagram').insert({ texto: 'prueba-permisos', medios: [{ foto: 'x', alt: '' }], ...x }).select('id, revision').single();
+  for (const [quien, c] of [['el público', anon], ['una cuenta sin perfil', extrano.c], ['alguien sin acceso', inactivo.c]]) {
+    const [l, i] = await Promise.all([c.from('instagram').select('id'), ig(c)]);
+    ok(`${quien} no ve ni prepara publicaciones de Instagram`, (l.error || !l.data.length) && i.error);
+  }
+  const [post, ajeno] = [await ig(editor.c), await ig(admin.c)];
+  ok('un editor prepara una publicación', !post.error && !ajeno.error);
+  ok('nadie la marca como enviada', (await ig(admin.c, { estado: 'publicada' })).error && (await admin.c.from('instagram').update({ estado: 'enviando' }).eq('id', post.data.id)).error);
+  ok('cada edición cambia la revisión', (await editor.c.from('instagram').update({ texto: 'prueba-permisos' }).eq('id', post.data.id).select('revision').single()).data?.revision === 1);
+  ok('un editor no quita la de otro', !(await editor.c.from('instagram').delete().eq('id', ajeno.data.id).select('id')).data?.length);
+  await raiz.from('instagram').update({ estado: 'enviando' }).eq('id', post.data.id);
+  ok('nadie cambia ni quita lo que se está enviando', !(await admin.c.from('instagram').update({ texto: 'prueba-permisos' }).eq('id', post.data.id).select('id')).data?.length && !(await admin.c.from('instagram').delete().eq('id', post.data.id).select('id')).data?.length);
+
   let r = await rev();
   ok('un editor guarda el borrador', !(await guardar(editor, r, { marca: 'borrador' })).error);
   ok('no se pisa el trabajo de otro', (await guardar(admin, r)).error?.message === 'conflicto');
@@ -88,6 +101,7 @@ try {
   // deja la base como estaba
   await raiz.from('visitas').delete().eq('dia', '2020-01-01');
   await raiz.from('reserva').delete().eq('datos->>texto', 'prueba-permisos');
+  await raiz.from('instagram').delete().eq('texto', 'prueba-permisos');
   await raiz.from('versiones').delete().gt('id', tope);
   await raiz.from('borrador').update({ contenido: antes.contenido, revision: antes.revision, actualizado: antes.actualizado, actualizado_por: antes.actualizado_por }).eq('id', 1);
   await Promise.all(creados.map((id) => raiz.auth.admin.deleteUser(id)));

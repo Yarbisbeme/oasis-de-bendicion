@@ -80,19 +80,19 @@ export async function traerFoto({ src, srcSet }: Pick<Foto, 'src' | 'srcSet'>) {
   return createImageBitmap(await r.blob());
 }
 
-async function lienzo(origen: CanvasImageSource, c: Corte, ancho: number) {
+async function lienzo(origen: CanvasImageSource, c: Corte, ancho: number, jpg?: { peso: number }) {
   const l = document.createElement('canvas');
   l.width = ancho;
   l.height = Math.round((ancho * c.alto) / c.ancho);
   const g = l.getContext('2d')!;
   pintar(g, origen, c, l.width, l.height);
   const pedir = (tipo: string, calidad: number) => new Promise<Blob | null>((r) => l.toBlob(r, tipo, calidad));
-  let blob: Blob | null = null, tipo = 'image/webp';
-  for (const calidad of [0.82, 0.74, 0.64, 0.52]) {
+  let blob: Blob | null = null, tipo = jpg ? 'image/jpeg' : 'image/webp';
+  for (const calidad of jpg ? [0.92, 0.84, 0.74] : [0.82, 0.74, 0.64, 0.52]) {
     blob = await pedir(tipo, calidad);
     // Safari no sabe crear webp y devuelve otro formato
     if (blob?.type !== tipo) { tipo = 'image/jpeg'; blob = await pedir(tipo, calidad); }
-    if (blob && blob.size <= PESO(ancho)) break;
+    if (blob && blob.size <= (jpg?.peso ?? PESO(ancho))) break;
   }
   if (!blob) throw new Error('No se pudo preparar la foto.');
   return { blob, ancho: l.width, alto: l.height };
@@ -147,6 +147,14 @@ export async function subirFoto(foto: ImageBitmap, corte: Corte, alt: string, av
     src: rutas.at(-1)!, alt, ancho: mayor.ancho, alto: mayor.alto,
     ...(copias.length > 1 && { srcSet: copias.map((c, i) => `${rutas[i]} ${c.ancho}w`).join(', ') }),
   };
+}
+
+/** Para Instagram: un solo JPG de hasta 1080 × 1350, lo que pide su publicación vertical. */
+export async function subirFotoIG(foto: ImageBitmap, corte: Corte, avance: Avance) {
+  // múltiplo de 4: así la altura sale exacta y nunca pasa de 4:5
+  const ancho = Math.min(1080, Math.floor(corte.ancho / 4) * 4);
+  const { blob } = await lienzo(foto, { ...corte, alto: (corte.ancho * 5) / 4 }, ancho, { peso: 2 * 1024 * 1024 });
+  return (await subirTodos([blob], avance))[0];
 }
 
 const LOGO_ALTO = 240, LOGO_ANCHO = 900;
@@ -234,17 +242,18 @@ const cargado = (v: HTMLVideoElement, url: string, evento: 'loadedmetadata' | 's
 const NO_SE_VE = 'Este navegador no puede abrir ese video. Prueba desde el celular con que lo grabaste, o guárdalo como MP4.';
 
 /** Devuelve el video listo para recortar, o null si este navegador no sabe comprimirlo pero ya viene liviano. */
-export async function abrirVideo(archivo: File): Promise<VideoAbierto | null> {
+export async function abrirVideo(archivo: File, conSonido?: boolean): Promise<VideoAbierto | null> {
   if (archivo.size > MAX_ORIGINAL) throw new Error('El video pasa de 1 GB. Recórtalo un poco en el celular antes de subirlo.');
   const v = document.createElement('video'), url = URL.createObjectURL(archivo);
   let sirve = false;
   try {
     await cargado(v, url, 'loadedmetadata');
     if (!v.videoWidth || !Number.isFinite(v.duration)) throw new Error(NO_SE_VE);
-    if (await (await import('./video')).sePuedeConvertir(archivo)) {
+    if (await (await import('./video')).sePuedeConvertir(archivo, conSonido)) {
       sirve = true;
       return { archivo, url, ancho: v.videoWidth, alto: v.videoHeight, duracion: v.duration };
     }
+    if (conSonido) throw new Error('Este navegador no puede preparar videos con sonido. Usa Chrome o Edge en una computadora, o Safari al día.');
     if (archivo.type !== 'video/mp4' && archivo.type !== 'video/webm') throw new Error(NO_COMPRIME);
     if (archivo.size > MAX_SIN_COMPRIMIR || v.duration > SEGUNDOS + 3) throw new Error(NO_COMPRIME);
     return null;
@@ -257,10 +266,10 @@ export async function abrirVideo(archivo: File): Promise<VideoAbierto | null> {
 const NO_COMPRIME = `Este navegador no puede comprimir videos. Usa Chrome, Edge o Safari al día, o sube un MP4 de menos de 6 MB y ${SEGUNDOS} segundos.`;
 
 /** Recorta, comprime y sube. El avance reparte la primera mitad para preparar y la segunda para subir. */
-export async function subirTramo(archivo: File, tramo: Tramo, avance: Avance): Promise<Video> {
+export async function subirTramo(archivo: File, tramo: Tramo, avance: Avance, reel?: boolean): Promise<Video> {
   let mp4: Blob;
   try {
-    mp4 = await (await import('./video')).convertir(archivo, tramo, (p) => avance(p / 2));
+    mp4 = await (await import('./video')).convertir(archivo, tramo, (p) => avance(p / 2), reel);
   } catch (e) {
     console.warn(e);
     throw new Error('No se pudo preparar el video. Prueba con otro tramo o desde otro equipo.');

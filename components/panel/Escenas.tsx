@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from 'react';
 import { conHorario, DIAS } from '@/contenido/horario';
+import { SITIO } from '@/contenido/iglesia';
 import { escalaPara, MAX_SUBTITULO, MAX_TITULO, portadaDe, renglones } from '@/contenido/portada';
 import { logoDe } from '@/contenido/logo';
 import { nombreRed } from '@/contenido/redes';
@@ -209,14 +210,14 @@ export function Google(p: Parte) {
     <>
       <h3>Al buscar en Google</h3>
       <div className="escena blanco buscador">
-        <small>oasis-de-bendicion.vercel.app</small>
+        <small>{new URL(SITIO).host}</small>
         <T {...p} k="googleTitulo" como="g-titulo" />
         <p>{titulo}</p>
         <T {...p} k="googleTexto" como="g-texto" />
         <p>Reuniones: los horarios. {t.calle}.</p>
       </div>
       <div className="escena blanco buscador">
-        <small>oasis-de-bendicion.vercel.app › fe</small>
+        <small>{new URL(SITIO).host} › fe</small>
         <T {...p} k="googleFeTitulo" como="g-titulo" />
         <T {...p} k="googleFeTexto" como="g-texto" />
       </div>
