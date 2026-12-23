@@ -33,7 +33,7 @@ export const esquemaDiseno = z.strictObject({
   estilo: z.enum(ESTILOS.map((e) => e.id)), color: z.string().regex(/^#[0-9a-f]{6}$/),
   titulo: z.string().max(MAX_TITULO_DISENO), detalle: z.string().max(MAX_DETALLE),
   fecha: z.strictObject({ numero: z.string().max(2), dia: z.string().max(40) }).optional(),
-  foto: archivo.nullable(), x: z.number().min(0).max(1), y: z.number().min(0).max(1), zoom: z.number().min(1).max(MAX_ZOOM),
+  foto: archivo.nullable(), x: z.number().min(0).max(1), y: z.number().min(0).max(1), zoom: z.number().min(0.1).max(MAX_ZOOM),
 });
 
 export const esquemaFoto = z.strictObject({ src: archivo, alt, ancho: medida, alto: medida, srcSet: srcSet.optional() });

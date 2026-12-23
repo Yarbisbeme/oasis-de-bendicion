@@ -17,10 +17,13 @@ export function veloDe(estilo: Estilo, claro: boolean, historia: boolean): Velo 
 const rgba = (hex: string, a: number) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
 export const pintura = (v: Velo, color: string) => `linear-gradient(0deg,${v.pasos.map(([a, p]) => `${rgba(color, a)} ${p * 100}%`).join(',')})`;
 
-/** Dónde queda la foto dentro de su marco, que siempre llena. Todo en partes del marco. */
-export function encuadre(d: Pick<Diseno, 'x' | 'y' | 'zoom'>, foto: { ancho: number; alto: number }, marco: { ancho: number; alto: number }) {
-  const k = Math.max(marco.ancho / foto.ancho, marco.alto / foto.alto) * d.zoom, ancho = (foto.ancho * k) / marco.ancho, alto = (foto.alto * k) / marco.alto;
-  return { ancho, alto, x: (1 - ancho) * d.x, y: (1 - alto) * d.y };
+/** El acercamiento con el que la foto se ve completa. 1: ya tiene la forma del marco. */
+export const completa = (foto: { ancho: number; alto: number }, razon: number) => Math.min(foto.ancho / foto.alto / razon, (razon * foto.alto) / foto.ancho);
+
+/** Dónde queda la foto dentro de su marco. Solo sin diseño puede no llenarlo. Todo en partes del marco. */
+export function encuadre(d: Pick<Diseno, 'x' | 'y' | 'zoom' | 'estilo'>, foto: { ancho: number; alto: number }, marco: { ancho: number; alto: number }) {
+  const k = Math.max(marco.ancho / foto.ancho, marco.alto / foto.alto) * (d.estilo === 'foto' ? d.zoom : Math.max(1, d.zoom)), ancho = (foto.ancho * k) / marco.ancho, alto = (foto.alto * k) / marco.alto;
+  return { ancho, alto, x: (1 - ancho) * (ancho < 1 ? 0.5 : d.x), y: (1 - alto) * (alto < 1 ? 0.5 : d.y) };
 }
 
 export async function dibujar(hoja: HTMLElement, d: Diseno, velo: Velo | null, foto: HTMLImageElement | null, historia: boolean): Promise<Blob> {
@@ -90,7 +93,7 @@ export function cargarFoto(src: string) {
 export function marcoDe(estilo: Estilo, historia: boolean) {
   switch (estilo) {
     case 'letras': return null;
-    case 'grande': return { x: 0, y: 0, ancho: 1, alto: 1 };
+    case 'foto': case 'grande': return { x: 0, y: 0, ancho: 1, alto: 1 };
     case 'bloque': return { x: 0, y: 0, ancho: 1, alto: 0.6 };
     case 'verso': return { x: 0, y: 0, ancho: 1, alto: 0.66 };
     case 'fecha': return { x: 0.34, y: 0, ancho: 0.66, alto: historia ? 0.58 : 0.64 };
@@ -103,6 +106,7 @@ const TOPE: Partial<Record<Estilo, [post: number, historia: number]>> = { grande
 
 /** Achica el título hasta que quepa sin partir palabras. false: ni en su tamaño más pequeño cabe. */
 export function ajustar(hoja: HTMLElement, estilo: Estilo, historia: boolean) {
+  if (estilo === 'foto') return true;
   const caja = hoja.querySelector<HTMLElement>('.pz-caja')!, ti = hoja.querySelector<HTMLElement>('.pz-ti')!, tope = TOPE[estilo];
   // "k" achica el título; el detalle solo si con eso no alcanza
   for (let k = 1; k > 0.24; k -= 0.03) {

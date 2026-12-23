@@ -8,6 +8,7 @@ import { esVideo, type Contenido, type Foto } from './tipos';
 /* Lo que hace falta para diseñar una publicación con el estilo de la iglesia: estilos, colores y lo que ya dice la web. */
 
 export const ESTILOS = [
+  { id: 'foto', nombre: 'Sin diseño' },
   { id: 'grande', nombre: 'Título grande' },
   { id: 'bloque', nombre: 'Bloque' },
   { id: 'verso', nombre: 'Versículo' },
@@ -26,7 +27,7 @@ export type Diseno = {
   /** El número grande y lo que va debajo. Sin fecha no se ofrece ese estilo. */
   fecha?: { numero: string; dia: string };
   foto: string | null;
-  /** Qué punto de la foto manda, de 0 a 1, y cuánto se acerca. */
+  /** Qué punto de la foto manda, de 0 a 1, y cuánto se acerca. Sin diseño puede bajar de 1: se ve completa, con el color alrededor. */
   x: number;
   y: number;
   zoom: number;
@@ -47,7 +48,7 @@ export function tonos(fondo: string) {
 }
 
 /** Algo que ya está en la web y se puede traer al diseño con un toque. */
-export type Traido = { grupo: string; nombre: string; nota: string; pone: Pick<Diseno, 'titulo' | 'detalle' | 'estilo' | 'fecha'>; foto?: string };
+export type Traido = { grupo: 'Reuniones' | 'Actividades' | 'Versículos' | 'Frases'; nombre: string; nota: string; /** Días que faltan para la reunión. */ faltan?: number; pone: Pick<Diseno, 'titulo' | 'detalle' | 'estilo' | 'fecha'>; foto?: string };
 
 const corta = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, s.lastIndexOf(' ', n - 1))}…`);
 /** La de mejor calidad, y la más liviana para las miniaturas. */
@@ -63,10 +64,10 @@ export function deLaWeb(c: Contenido, dia = hoy()): Traido[] {
   const t = textosDe(c), lugar = `${t.calle}, ${t.sector.split(',')[0].replaceAll(' ', '\u00a0')}`;
   const [a, m, d] = partes(dia), semana = new Date(Date.UTC(a, m, d)).getUTCDay();
   const reuniones = c.reuniones.map((r): Traido => {
-    const nombre = DIAS[r.diaSemana].toLowerCase(), h = hora(r.minutos);
+    const nombre = DIAS[r.diaSemana].toLowerCase(), h = hora(r.minutos), faltan = (r.diaSemana - semana + 7) % 7, culto = /^culto$/i.test(r.nombre.trim());
     return {
-      grupo: 'Reuniones', nombre: r.nombre, nota: `${DIAS[r.diaSemana]} ${h}`,
-      pone: { titulo: /^culto$/i.test(r.nombre.trim()) ? `Este ${nombre} te esperamos` : r.nombre, detalle: `${h}\n${lugar}`, estilo: 'grande', fecha: fecha(sumarDias(dia, (r.diaSemana - semana + 7) % 7), nombre) },
+      grupo: 'Reuniones', faltan, nombre: r.nombre, nota: `${DIAS[r.diaSemana]} ${h}`,
+      pone: { titulo: culto ? `Este ${nombre} te esperamos` : r.nombre, detalle: `${culto ? h : `${DIAS[r.diaSemana]}, ${h}`}\n${lugar}`, estilo: 'grande', fecha: fecha(sumarDias(dia, faltan), nombre) },
     };
   });
   // si dura varios días: "30" y debajo "al 1 de febrero"
@@ -100,10 +101,23 @@ export function fotosDeLaWeb(c: Contenido): FotoWeb[] {
     .map((f) => { const mejor = todas.filter((o) => clave(o.grande) === clave(f.grande)).reduce((a, b) => (b.ancho > a.ancho ? b : a)); return { grande: mejor.grande, chica: f.chica, alt: f.alt || mejor.alt }; });
 }
 
-/** Con qué se abre el estudio la primera vez. */
-export function disenoInicial(traidos: Traido[], fotos: FotoWeb[]): Diseno {
-  return { color: COLORES[0].hex, foto: fotos[0]?.grande ?? null, x: 0.5, y: 0.25, zoom: 1, ...(traidos[0]?.pone ?? { titulo: '', detalle: '', estilo: 'grande' as const }) };
+/** Diseños completos para el inicio: lo más cercano primero, y cada día con otros versículos, frases y fotos. */
+export function ideasDe(traidos: Traido[], fotos: FotoWeb[], dia = hoy()) {
+  const vuelta = Math.floor(Date.parse(dia) / 86400000), hex = (n: string) => COLORES.find((c) => c.nombre === n)!.hex;
+  const de = (g: Traido['grupo']) => traidos.filter((t) => t.grupo === g), gira = <T,>(l: T[], cuantas: number, i: number) => l[(vuelta * cuantas + i) % l.length];
+  const reuniones = de('Reuniones').sort((a, b) => a.faltan! - b.faltan!), estilos = ['grande', 'marco', 'bloque'] as const;
+  const [r1, r2, r3] = reuniones.map((r, i) => ({ ...r, pone: { ...r.pone, estilo: estilos[i % 3] } })), [a1, a2] = de('Actividades'), v = de('Versículos'), f = de('Frases');
+  const colores = ['Negro', 'Vino', 'Azul noche', 'Blanco', 'Verde agua', 'Ladrillo'].map(hex);
+  const elegidas = [a1, r1, gira(v, 2, 0), gira(f, 1, 0), r2, v.length > 1 ? gira(v, 2, 1) : undefined, a2, r3].filter((x) => x !== undefined).slice(0, colores.length);
+  return elegidas.map(({ pone, foto }, i) => {
+    const web = foto ? fotos.find((x) => x.grande === foto) : gira(fotos, colores.length, i), conFoto = pone.estilo !== 'letras';
+    const d: Diseno = { color: colores[i], foto: conFoto ? foto ?? web?.grande ?? null : null, x: 0.5, y: 0.25, zoom: 1, ...pone };
+    return { d, chica: conFoto ? web?.chica ?? foto ?? null : null };
+  });
 }
 
+/** Con qué se abre el editor: la foto sola. El texto ya está puesto para cuando se elija un estilo. */
+export const disenoInicial = (traidos: Traido[]): Diseno => ({ color: COLORES[0].hex, foto: null, x: 0.5, y: 0.25, zoom: 1, ...(traidos[0]?.pone ?? { titulo: '', detalle: '' }), estilo: 'foto' });
+
 /** Lo que Instagram le lee a las personas ciegas: lo escrito en la imagen. */
-export const leido = (d: Diseno, max: number) => corta([d.titulo, d.detalle].map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean).join('. '), max);
+export const leido = (d: Diseno, max: number) => d.estilo === 'foto' ? '' : corta([d.titulo, d.detalle].map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean).join('. '), max);
