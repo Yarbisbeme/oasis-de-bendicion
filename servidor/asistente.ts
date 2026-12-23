@@ -13,31 +13,36 @@ import { clienteSesion } from './supabase';
    últimas publicaciones de Instagram, y se lo manda al servicio de IA junto con lo que pidió la persona. Si cambia la misión en el
    panel, el siguiente pedido ya la usa: no hay nada que entrenar. */
 
-/** Lo que ayuda a cada modelo a no gastar la respuesta pensando. El nombre es el de la API, que a veces no es el de la página de NVIDIA. */
+/** Los modelos que se prueban, en orden, con lo que ayuda a cada uno a no gastar la respuesta pensando. Los de Gemini van primero:
+    los gratuitos de NVIDIA a veces tardan más de medio minuto, y quedan de respaldo. El nombre es el de la API, que a veces no es el de la página. */
 const AJUSTES: Record<string, object> = {
-  'z-ai/glm-5.3-flash': { reasoning_effort: 'low' },
+  'gemini-helium': { reasoning_effort: 'minimal' },
+  'gemini-4-hydrogen': { reasoning_effort: 'low' },
   'qwen/qwen4-35b-a3b': { chat_template_kwargs: { enable_thinking: false } },
-  'moonshotai/kimi-k3.1-pro': { reasoning_effort: 'low' },
+  'z-ai/glm-5.3-flash': { reasoning_effort: 'low' },
 };
-const NVIDIA = 'https://integrate.api.nvidia.com/v1';
+// las direcciones solo se cambian en las pruebas, para no gastar los pedidos gratis
+const GEMINI = process.env.GEMINI_API ?? 'https://generativelanguage.googleapis.com/v1beta/openai', NVIDIA = process.env.NVIDIA_API ?? 'https://integrate.api.nvidia.com/v1';
 
-/** Con qué servicio se habla. Sin IA_URL es NVIDIA; con ella, cualquiera que use el formato de OpenAI, con su propia clave y sus modelos.
-    La clave de NVIDIA nunca se manda a otra dirección. null: falta algo. */
-function servicio() {
-  const url = process.env.IA_URL?.trim().replace(/\/+$/, '');
-  const clave = (url ? process.env.IA_CLAVE : process.env.NVIDIA_API_KEY)?.trim();
-  const modelos = (process.env.IA_MODELOS ?? '').split(',').map((m) => m.trim()).filter(Boolean);
-  if (!modelos.length && !url) modelos.push(...Object.keys(AJUSTES));
-  return clave && modelos.length ? { url: url || NVIDIA, clave, modelos } : null;
+type Opcion = { modelo: string; url: string; clave: string };
+/** A quién se le puede pedir, en orden. Cada modelo va con la dirección y la clave de su servicio, y los que no tienen clave se saltan.
+    Con IA_URL se usa solo ese servicio, con IA_CLAVE e IA_MODELOS: las claves de Google y NVIDIA nunca se mandan a otra dirección. */
+function opciones(): Opcion[] {
+  const { env } = process, otra = env.IA_URL?.trim().replace(/\/+$/, '');
+  const elegidos = (env.IA_MODELOS ?? '').split(',').map((m) => m.trim()).filter(Boolean);
+  return (elegidos.length || otra ? elegidos : Object.keys(AJUSTES)).flatMap((modelo) => {
+    const [url, clave] = otra ? [otra, env.IA_CLAVE] : modelo.startsWith('gemini-') ? [GEMINI, env.GEMINI_API_KEY] : [NVIDIA, env.NVIDIA_API_KEY];
+    return clave?.trim() ? [{ modelo, url, clave: clave.trim() }] : [];
+  });
 }
 
 /** Lo que se espera a cada modelo y a todos juntos. La página permite 120 segundos: siempre alcanza para contestar algo. */
-const ESPERA = 35000, PLAZO = 100000;
+const ESPERA = 20000, PLAZO = 80000;
 /** Un texto usa unos 500. El resto es para los modelos que piensan antes de escribir. */
 const MAX_TOKENS = 3000;
 const EJEMPLOS = 6;
 
-export const conClave = () => !!servicio();
+export const conClave = () => opciones().length > 0;
 
 /** Para la página. null: falta instalar la tabla en la base de datos. */
 export async function leerAsistente() {
@@ -119,8 +124,8 @@ type Salida = { choices?: { finish_reason?: string | null; message?: { content?:
 
 /** Lo que devuelve la IA. Quien llama ya comprobó que es del equipo. */
 export async function preguntar(tipo: TipoPedido, texto: string, tarjeta?: Tarjeta): Promise<Respuesta> {
-  const ia = servicio(), limite = Date.now() + PLAZO;
-  if (!ia) return { ok: false, error: 'Falta la clave de la IA en Vercel. El README dice cuál.' };
+  const quienes = opciones(), limite = Date.now() + PLAZO;
+  if (!quienes.length) return { ok: false, error: 'Falta la clave de la IA en Vercel. El README dice cuál.' };
   const base = await clienteSesion();
   const [contenido, perfil, publicadas] = await Promise.all([
     leerPublicado(),
@@ -138,14 +143,17 @@ export async function preguntar(tipo: TipoPedido, texto: string, tarjeta?: Tarje
   ];
 
   let ocupado = false, cortada: Respuesta | null = null;
-  for (const modelo of ia.modelos) {
+  // servicios que no aceptaron la clave: no se les vuelve a preguntar
+  const cerrados = new Set<string>();
+  for (const { modelo, url, clave } of quienes) {
+    if (cerrados.has(url)) continue;
     const queda = limite - Date.now();
     if (queda < 5000) break;
     let r: Response, json: Salida | null = null;
     try {
-      r = await fetch(`${ia.url}/chat/completions`, {
+      r = await fetch(`${url}/chat/completions`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${ia.clave}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: { Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ model: modelo, messages, temperature: 0.7, top_p: 0.9, max_tokens: MAX_TOKENS, stream: false, ...AJUSTES[modelo] }),
         cache: 'no-store', signal: AbortSignal.timeout(Math.min(ESPERA, queda)),
       });
@@ -154,13 +162,18 @@ export async function preguntar(tipo: TipoPedido, texto: string, tarjeta?: Tarje
       console.warn('La IA no respondió:', modelo, e instanceof Error ? e.name : 'desconocido');
       continue;
     }
-    if (r.status === 401 || r.status === 403) return { ok: false, error: 'El servicio de IA no aceptó la clave. Revísala en Vercel.' };
-    if (!r.ok) { if (r.status === 429) ocupado = true; console.warn('La IA rechazó el pedido:', modelo, r.status); continue; }
+    if (!r.ok) {
+      if (r.status === 429) ocupado = true;
+      if (r.status === 401 || r.status === 403) cerrados.add(url);
+      console.warn('La IA rechazó el pedido:', modelo, r.status);
+      continue;
+    }
     const parte = json?.choices?.[0], salida = limpio(parte?.message?.content ?? '');
     if (salida && parte?.finish_reason !== 'length') return { ok: true, texto: salida, modelo, cortada: false };
     // a medias es mejor que nada, pero antes se prueba con los demás
     if (salida) cortada ??= { ok: true, texto: salida, modelo, cortada: true };
     console.warn(salida ? 'La IA cortó la respuesta:' : 'La IA devolvió una respuesta vacía:', modelo);
   }
+  if (!cortada && quienes.every((q) => cerrados.has(q.url))) return { ok: false, error: 'El servicio de IA no aceptó la clave. Revísala en Vercel.' };
   return cortada ?? { ok: false, error: ocupado ? 'Se hicieron muchos pedidos seguidos. Espera un minuto y vuelve a intentarlo.' : 'La IA no respondió. Inténtalo en un momento.' };
 }
