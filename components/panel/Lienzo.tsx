@@ -3,14 +3,14 @@
 import Konva from 'konva';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Group, Image as KImage, Layer, Rect, Stage, Text, Transformer } from 'react-konva';
-import { ANCHO, colocar, conLogo, devolver, formatoDe, pintura, tamDe, type Capa, type CapaFoto, type CapaTexto, type Formato, type Plantilla } from '@/contenido/plantillas';
-import { cargarFoto, encuadre } from './lienzo';
+import { ANCHO, colocar, conLogo, devolver, formatoDe, fotosDe, pintura, tamDe, type Capa, type CapaFoto, type CapaTexto, type Formato, type Hoja } from '@/contenido/plantillas';
+import { cargarFoto, encuadre } from './foto';
 
 /* La hoja dibujada con Konva. La misma sirve de miniatura, de mesa de trabajo y de imagen final: todo se mide en píxeles
    de 1080 de ancho y el escenario se escala al tamaño de la pantalla. Al guardar se vuelve a dibujar más grande. */
 
 type Props = {
-  p: Plantilla; formato: Formato; ancho: number; logo: string;
+  p: Hoja; formato: Formato; ancho: number; logo: string;
   /** Sin esto es una miniatura: no se toca. */
   editar?: {
     sel: string | null; elegir: (id: string | null) => void;
@@ -24,13 +24,16 @@ type Props = {
 /* ---------- fotos y letras ---------- */
 
 const fotos = new Map<string, Promise<HTMLImageElement>>();
-function useImagen(src: string | null) {
+const pedir = (src: string) => {
+  if (!fotos.has(src)) fotos.set(src, cargarFoto(src).catch((e) => { fotos.delete(src); throw e; }));
+  return fotos.get(src)!;
+};
+export function useImagen(src: string | null) {
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
     let vivo = true;
     if (!src) return setImg(null);
-    if (!fotos.has(src)) fotos.set(src, cargarFoto(src).catch((e) => { fotos.delete(src); throw e; }));
-    fotos.get(src)!.then((i) => vivo && setImg(i), () => vivo && setImg(null));
+    pedir(src).then((i) => vivo && setImg(i), () => vivo && setImg(null));
     return () => { vivo = false; };
   }, [src]);
   return img;
@@ -151,10 +154,11 @@ type Comun = { id: string; x: number; y: number; rotation: number };
 /** La foto llena su marco. Al arrastrarla se mueve dentro de él; el marco cambia con las asas. */
 function Foto({ c, w, h, comun, editar }: { c: CapaFoto; w: number; h: number; comun: Comun & object; editar: Props['editar'] }) {
   const img = useImagen(c.src);
-  const e = img && encuadre({ x: c.fx, y: c.fy, zoom: c.zoom, estilo: 'grande' }, { ancho: img.naturalWidth, alto: img.naturalHeight }, { ancho: w, alto: h });
+  const e = img && encuadre({ x: c.fx, y: c.fy, zoom: c.zoom }, { ancho: img.naturalWidth, alto: img.naturalHeight }, { ancho: w, alto: h });
   const iw = e ? e.ancho * w : 0, ih = e ? e.alto * h : 0;
   const mover = (n: Konva.Node, final: boolean) => {
-    const x = Math.min(0, Math.max(w - iw, n.x())), yy = Math.min(0, Math.max(h - ih, n.y()));
+    // si la foto no llena el marco se queda en el centro
+    const x = iw < w ? (w - iw) / 2 : Math.min(0, Math.max(w - iw, n.x())), yy = ih < h ? (h - ih) / 2 : Math.min(0, Math.max(h - ih, n.y()));
     n.position({ x, y: yy });
     editar!.cambia(c.id, { fx: iw > w + 1 ? x / (w - iw) : c.fx, fy: ih > h + 1 ? yy / (h - ih) : c.fy }, final);
   };
@@ -183,6 +187,13 @@ function Logo({ src, comun, w, h, draggable, soltar }: { src: string; comun: Com
       <KImage image={img} x={w - iw} y={h - ih} width={iw} height={ih} />
     </Group>
   );
+}
+
+/** Espera las letras y las fotos: así la imagen nunca sale a medias. */
+export async function listaPara(p: Hoja, logo: string) {
+  await document.fonts.ready;
+  await Promise.all([...fotosDe(p).map((c) => pedir(c.src)), pedir(logo).catch(() => {})]);
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 }
 
 /** La imagen final, del tamaño que pide cada uso. */

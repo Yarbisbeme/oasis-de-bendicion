@@ -500,7 +500,7 @@ html.sin-scroll{overflow:hidden}
 .ig-ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .ig-ideas button{padding:0;border:0;border-radius:4px;overflow:hidden;background:none;transition:opacity .15s}
 .ig-ideas button:hover:not(:disabled){opacity:.88}
-.ig-ideas .pieza{pointer-events:none}
+.ig-ideas .ds-hoja{pointer-events:none}
 @media(max-width:899px){.ig-ideas{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(58%,240px);overflow-x:auto;scroll-snap-type:x proximity;margin-inline:calc(-1*var(--pad));padding-inline:var(--pad);scroll-padding-inline:var(--pad)}.ig-ideas button{scroll-snap-align:start}}
 .ig-lista{list-style:none;padding:0;border-top:1px solid var(--line)}
 .ig-lista li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
