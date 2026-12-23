@@ -52,3 +52,7 @@ export const esquemaPedido = z.object({
   }).optional(),
 }).refine((p) => p.tipo === 'ideas' || p.texto.length > 0, 'Escribe qué necesitas.');
 export type Tarjeta = NonNullable<z.infer<typeof esquemaPedido>['tarjeta']>;
+
+export type Respuesta = { ok: true; texto: string; modelo: string; cortada: boolean } | { ok: false; error: string };
+/** Cada renglón que manda el servidor: lo escrito hasta ahora, completo, y al final la respuesta. */
+export type Trozo = { va: string } | { fin: Respuesta };
