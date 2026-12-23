@@ -13,6 +13,7 @@ import { CUBO_IG, MAX_FOTOS, type MedioIG } from '@/contenido/instagram';
 import { MAX_FOTOS_HOJA } from '@/contenido/plantillas';
 import type { Contenido, Foto, Frase } from '@/contenido/tipos';
 import { aInstante, problemaHora } from '@/contenido/programar';
+import { EN_MARCHA, publicarEnFacebook, tomarFacebook } from '@/servidor/facebook';
 import { enviar, esquemaPublicacion, ponerHora, seguir, vigilar } from '@/servidor/instagram';
 import { borrarDe } from '@/servidor/medios';
 import { conPermiso, quienEs } from '@/servidor/sesion';
@@ -232,7 +233,7 @@ export async function quitarInstagram(id: number): Promise<Hecho> {
 }
 
 /** Publicar y programar los hace el servidor, sin la sesión de nadie: aquí se anota quién lo pidió. */
-async function anotarInstagram(yo: { id: string; nombre: string }, campo: 'enviada' | 'programada' | 'sin_hora', id: number) {
+async function anotarInstagram(yo: { id: string; nombre: string }, campo: 'enviada' | 'programada' | 'sin_hora' | 'en_facebook' | 'sin_facebook', id: number) {
   const db = clienteServidor();
   if (!db) return;
   const { data } = await db.from('instagram').select('texto').eq('id', id).maybeSingle();
@@ -241,11 +242,13 @@ async function anotarInstagram(yo: { id: string; nombre: string }, campo: 'envia
   if (error && error.code !== 'PGRST205') console.error('No se anotó en el registro:', error.code);
 }
 
-/** Empieza a publicar. La revisión es la que el administrador tenía delante. */
-export async function enviarInstagram(id: number, revision: number): Promise<Hecho> {
+const siFacebook = z.boolean().optional();
+
+/** Empieza a publicar. La revisión es la que el administrador tenía delante. facebook: también en la página; sin él, no está conectada. */
+export async function enviarInstagram(id: number, revision: number, facebook?: boolean): Promise<Hecho> {
   const yo = await conPermiso('admin');
   if (!yo) return fallo('Solo un administrador puede publicar.');
-  const mal = await enviar(z.number().int().parse(id), z.number().int().parse(revision));
+  const mal = await enviar(z.number().int().parse(id), z.number().int().parse(revision), { facebook: siFacebook.parse(facebook) });
   if (!mal) {
     after(() => anotarInstagram(yo, 'enviada', id));
     after(() => vigilar(id));
@@ -255,12 +258,12 @@ export async function enviarInstagram(id: number, revision: number): Promise<Hec
 }
 
 /** Deja lista la que el administrador tenía delante para que salga sola a esa hora de Santo Domingo. null: le quita la hora. */
-export async function programarInstagram(id: number, revision: number, cuando: { fecha: string; hora: string } | null): Promise<Hecho> {
+export async function programarInstagram(id: number, revision: number, cuando: { fecha: string; hora: string } | null, facebook?: boolean): Promise<Hecho> {
   const yo = await conPermiso('admin');
   if (!yo) return fallo('Solo un administrador puede programar.');
   const c = z.object({ fecha: z.string(), hora: z.string() }).nullable().parse(cuando), mal = c && problemaHora(c.fecha, c.hora);
   if (mal) return fallo(mal);
-  const no = await ponerHora(z.number().int().parse(id), z.number().int().parse(revision), c && aInstante(c.fecha, c.hora));
+  const no = await ponerHora(z.number().int().parse(id), z.number().int().parse(revision), c && aInstante(c.fecha, c.hora), siFacebook.parse(facebook));
   if (!no) after(() => anotarInstagram(yo, c ? 'programada' : 'sin_hora', id));
   refresh();
   return no ? fallo(no) : { ok: true };
@@ -272,6 +275,42 @@ export async function seguirInstagram(id: number): Promise<boolean> {
   const termino = await seguir(z.number().int().parse(id));
   if (termino) refresh();
   return termino;
+}
+
+/** Otra vez, solo en Facebook. La pide un administrador que ya vio que no salió. */
+export async function repetirFacebook(id: number): Promise<Hecho> {
+  const yo = await conPermiso('admin');
+  if (!yo) return fallo('Solo un administrador puede publicar.');
+  const db = clienteServidor(), turno = db && (await tomarFacebook(db, z.number().int().parse(id), ['fallo', 'duda']));
+  if (turno) {
+    after(() => anotarInstagram(yo, 'en_facebook', id));
+    after(() => publicarEnFacebook(db, id, turno));
+  }
+  refresh();
+  return turno ? { ok: true } : fallo('Ya no se puede: alguien la publicó o la dejó así.');
+}
+
+/** Se queda solo en Instagram, y sus archivos se borran. */
+export async function dejarFacebook(id: number): Promise<Hecho> {
+  const yo = await conPermiso('admin');
+  if (!yo) return fallo('Solo un administrador puede hacerlo.');
+  const db = clienteServidor();
+  const { data } = db ? await db.from('instagram').update({ facebook: null, facebook_fallo: null }).eq('id', z.number().int().parse(id)).in('facebook', ['fallo', 'duda']).select('medios') : { data: null };
+  if (db && data?.length) {
+    after(() => anotarInstagram(yo, 'sin_facebook', id));
+    after(() => borrarDe(db, data[0].medios));
+  }
+  refresh();
+  return data?.length ? { ok: true } : fallo('No se pudo quitar el aviso. Vuelve a cargar la página.');
+}
+
+/** Solo mira. true: ya no hay que esperar. */
+export async function seguirFacebook(id: number): Promise<boolean> {
+  if (!(await conPermiso('admin'))) return false;
+  const { data, error } = await (await clienteSesion()).from('instagram').select('facebook').eq('id', z.number().int().parse(id)).maybeSingle();
+  if (error || EN_MARCHA.includes(data?.facebook)) return false;
+  refresh();
+  return true;
 }
 
 /* ---------- equipo ---------- */

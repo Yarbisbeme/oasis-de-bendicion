@@ -1,4 +1,5 @@
 import 'server-only';
+import { after } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { esArchivoIG, esquemaDiseno } from '@/contenido/esquema';
@@ -6,7 +7,9 @@ import { esHistoria, esVideoIG, MAX_ALT, MAX_FOTOS, problema, type MedioIG } fro
 import { SITIO } from '@/contenido/iglesia';
 import { diceHora } from '@/contenido/programar';
 import { deDiseno } from '@/contenido/plantillas';
-import { borrarDe } from './medios';
+import { completarFacebook, conectada, publicarEnFacebook, tomarFacebook, type EstadoFB } from './facebook';
+import { borrarDe, DIAS_FALLO } from './medios';
+import { anotar as anotarMeta, avisoVence, ErrorMeta, pedir, quedan } from './meta';
 import { esquemaHoja } from './plantillas';
 import { conPermiso } from './sesion';
 import { clienteServidor, clienteSesion } from './supabase';
@@ -15,9 +18,6 @@ import { clienteServidor, clienteSesion } from './supabase';
    Un contenedor solo sirve una vez, así que repetir el segundo paso nunca duplica la publicación.
    Usa la API de Instagram con Unified Login. El permiso está solo en INSTAGRAM_TOKEN y nunca se escribe en los registros. */
 
-// la dirección solo se cambia en las pruebas, para no publicar de verdad
-const API = process.env.INSTAGRAM_API ?? 'https://graph.facebook.com', VERSION = 'v27.0';
-const DIA = 86400000, AVISAR_A = 14;
 /** Código nuestro, no de Meta: el permiso sirve pero no tiene ninguna cuenta. */
 const SIN_CUENTA = -77;
 /** Quien publica anota la hora en "enviado" antes de cada paso. Mientras sea reciente, nadie más toca esa publicación. */
@@ -31,24 +31,10 @@ const REPETIR = 5 * 60000, INSISTIR = 30 * 60000;
 /** Más tarde que esto ya no sale: un "hoy te esperamos" al día siguiente confunde. */
 const TARDE = 2 * 3600000;
 
-class ErrorIG extends Error {
-  constructor(readonly codigo: number, readonly sub: number) { super(`Instagram respondió con el error ${codigo}/${sub}.`); }
-}
-
-async function pedir<T>(ruta: string, token: string, datos?: Record<string, string>, espera = 25000): Promise<T> {
-  const r = await fetch(`${API}/${VERSION}/${ruta}`, {
-    ...(datos && { method: 'POST', body: new URLSearchParams(datos) }),
-    headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(espera),
-  });
-  const cuerpo = await r.json().catch(() => null);
-  if (!r.ok || !cuerpo || cuerpo.error) throw new ErrorIG(Number(cuerpo?.error?.code ?? 0), Number(cuerpo?.error?.error_subcode ?? 0));
-  return cuerpo;
-}
-
 const VENCIO = 'El permiso de Instagram venció o fue retirado. Hay que generar uno nuevo en Meta y ponerlo en Vercel.';
 /** Lo que se le dice a la persona. undefined: no se sabe si pasó algo; conviene volver a mirar. */
 function explicar(e: unknown): string | undefined {
-  if (!(e instanceof ErrorIG)) return;
+  if (!(e instanceof ErrorMeta)) return;
   const porSub: Record<number, string> = {
     2207003: 'Instagram tardó demasiado en descargar los archivos. Inténtalo otra vez.',
     2207004: 'Una foto pesa demasiado para Instagram.', 2207009: 'Instagram no acepta la forma de una de las fotos.',
@@ -66,8 +52,8 @@ function explicar(e: unknown): string | undefined {
 }
 const NO_SALIO = 'Instagram no pudo preparar la publicación. Inténtalo otra vez.', SE_CORTO = 'El envío se cortó antes de llegar a Instagram. Inténtalo otra vez.';
 /** Los que suelen arreglarse solos. */
-const PASAJEROS = [2207003, 2207052].map((sub) => explicar(new ErrorIG(0, sub))!).concat(NO_SALIO, SE_CORTO);
-const anotar = (que: string, e: unknown) => console.error(`Instagram, ${que}:`, e instanceof ErrorIG ? e.message : e instanceof Error ? e.name : 'desconocido');
+const PASAJEROS = [2207003, 2207052].map((sub) => explicar(new ErrorMeta(0, sub))!).concat(NO_SALIO, SE_CORTO);
+const anotar = (que: string, e: unknown) => anotarMeta('Instagram', que, e);
 
 /** Instagram descarga los archivos por su cuenta: tienen que estar en el almacén, y las fotos en JPG. */
 const subido = (tipo: string) => z.string().max(500).refine((r) => r.startsWith('http') && r.endsWith(tipo) && esArchivoIG(r), 'Ese archivo no se subió desde el panel.');
@@ -91,23 +77,20 @@ type Cuenta = { id: string; username: string; profile_picture_url?: string };
 /** El permiso es de la aplicación, no de la persona: hay que preguntarle qué cuenta le asignaron. */
 async function quien(token: string, espera?: number) {
   const { data } = await pedir<{ data: Cuenta[] }>('me/assigned_instagram_accounts?fields=id,username,profile_picture_url', token, undefined, espera);
-  if (!data?.[0]) throw new ErrorIG(SIN_CUENTA, 0);
+  if (!data?.[0]) throw new ErrorMeta(SIN_CUENTA, 0);
   return data[0];
 }
 
-/** Días que le quedan al permiso. null: no caduca o Meta no quiso decirlo. */
-const quedan = (token: string) => pedir<{ data: { expires_at?: number } }>(`debug_token?input_token=${encodeURIComponent(token)}`, token, undefined, 6000)
-  .then(({ data }) => (data.expires_at ? Math.max(0, Math.floor((data.expires_at * 1000 - Date.now()) / DIA)) : null), () => null);
-
-export type Conexion = { usuario: string | null; retrato: string | null; aviso: string | null; lista: boolean };
+/** pagina: la de Facebook, si también se puede publicar en ella. */
+export type Conexion = { usuario: string | null; retrato: string | null; aviso: string | null; lista: boolean; pagina: string | null };
 
 async function conexion(): Promise<Conexion> {
-  const no = (aviso: string): Conexion => ({ usuario: null, retrato: null, aviso, lista: false });
+  const no = (aviso: string): Conexion => ({ usuario: null, retrato: null, aviso, lista: false, pagina: null });
   const token = permiso();
   if (!token) return no('Falta conectar la cuenta. Ya puedes preparar publicaciones; se podrán enviar cuando el permiso de Instagram esté en Vercel.');
   try {
-    const [c, dias] = await Promise.all([quien(token, 6000), quedan(token)]);
-    return { usuario: c.username, retrato: c.profile_picture_url ?? null, lista: true, aviso: dias !== null && dias < AVISAR_A ? `El permiso de Instagram vence ${dias ? `en ${dias} ${dias === 1 ? 'día' : 'días'}` : 'hoy'}. Hay que generar uno nuevo en Meta y ponerlo en Vercel.` : null };
+    const [c, dias, fb] = await Promise.all([quien(token, 6000), quedan(token), conectada()]);
+    return { usuario: c.username, retrato: c.profile_picture_url ?? null, lista: true, pagina: fb.pagina, aviso: [avisoVence('Instagram', dias), fb.aviso].filter(Boolean).join(' ') || null };
   } catch (e) {
     anotar('leer la cuenta', e);
     return no(explicar(e) ?? 'Instagram no responde ahora. Vuelve a cargar la página en un momento.');
@@ -121,6 +104,8 @@ export type Publicacion = {
   enlace: string | null; publicado: string | null; fallo: string | null; autor: string; mia: boolean;
   /** Cuándo sale sola. null: no tiene hora. */
   programada: string | null;
+  /** null: no se pidió, o hace días que se dejó sin publicar. */
+  facebook: { estado: EstadoFB; fallo: string | null; enlace: string | null } | null;
 };
 
 /** Para la página del panel. null: falta instalar sus tablas en la base de datos. */
@@ -129,23 +114,32 @@ export async function leerInstagram() {
   if (!yo) throw new Error('Sin permiso.');
   const db = await clienteSesion();
   const campos = 'id, texto, medios, estado, revision, enlace, publicado, fallo, creado_por, perfiles(nombre)';
-  const [abiertas, horas, hechas, cuenta] = await Promise.all([
+  const [abiertas, horas, hechas, cuenta, enFacebook] = await Promise.all([
     db.from('instagram').select(campos).neq('estado', 'publicada').order('id', { ascending: false }),
     // aparte: si la base todavía no tiene la columna, lo demás sigue funcionando
     db.from('instagram').select('id, programada').eq('estado', 'pendiente').not('programada', 'is', null),
     db.from('instagram').select(campos).eq('estado', 'publicada').order('publicado', { ascending: false }).limit(12),
     conexion(),
+    // igual que las horas
+    db.from('instagram').select('id, facebook, facebook_fallo, facebook_enlace, publicado').not('facebook', 'is', null).order('id', { ascending: false }).limit(100),
   ]);
   if (abiertas.error?.code === 'PGRST205') return null;
   if (abiertas.error || hechas.error) throw new Error('No se pudieron leer las publicaciones.');
   const hora = new Map((horas.data ?? []).map((f) => [f.id as number, f.programada as string]));
+  const viejo = Date.now() - DIAS_FALLO * 86400000;
+  const fb = new Map((enFacebook.data ?? []).filter((f) => !(['fallo', 'duda'].includes(f.facebook) && Date.parse(f.publicado) < viejo))
+    .map((f) => [f.id as number, { estado: f.facebook as EstadoFB, fallo: f.facebook_fallo as string | null, enlace: f.facebook_enlace as string | null }]));
   const limpiar = (filas: typeof abiertas.data) => filas.flatMap((f): Publicacion[] => {
     const medios = esquemaMediosIG.safeParse(f.medios);
-    return medios.success ? [{ id: f.id, texto: f.texto, medios: medios.data, estado: f.estado, revision: f.revision, enlace: f.enlace, publicado: f.publicado, fallo: f.fallo, programada: hora.get(f.id) ?? null, mia: f.creado_por === yo.id, autor: (f.perfiles as unknown as { nombre: string } | null)?.nombre ?? 'Alguien del equipo' }] : [];
+    return medios.success ? [{ id: f.id, texto: f.texto, medios: medios.data, estado: f.estado, revision: f.revision, enlace: f.enlace, publicado: f.publicado, fallo: f.fallo, programada: hora.get(f.id) ?? null, facebook: fb.get(f.id) ?? null, mia: f.creado_por === yo.id, autor: (f.perfiles as unknown as { nombre: string } | null)?.nombre ?? 'Alguien del equipo' }] : [];
   });
   // primero lo que está saliendo, después lo que tiene hora y al final lo demás
   const orden = (p: Publicacion) => (p.estado === 'enviando' ? 0 : p.programada ? Date.parse(p.programada) : Infinity);
   const lista = limpiar(abiertas.data).sort((a, b) => (orden(a) === orden(b) ? 0 : orden(a) - orden(b)));
+  if (enFacebook.error && cuenta.pagina) {
+    cuenta.pagina = null;
+    cuenta.aviso = [cuenta.aviso, 'Para publicar también en Facebook falta actualizar la base de datos. Las instrucciones están en el README del proyecto.'].filter(Boolean).join(' ');
+  }
   return { cuenta, abiertas: lista, publicadas: limpiar(hechas.data), conReloj: !horas.error };
 }
 
@@ -174,14 +168,17 @@ async function preparar(cuenta: string, token: string, texto: string, medios: Me
 /** Le dice al reloj de la base a dónde avisar. Así la dirección de la web se escribe en un solo lugar. */
 const conectarReloj = (db: SupabaseClient) => db.rpc('conectar_reloj', { p_direccion: `${SITIO}/automatico/instagram` });
 
+/** undefined: Facebook no está conectado y no se toca. */
+const conFacebook = (si?: boolean) => (si === undefined ? {} : { facebook: si ? 'pedida' : null });
+
 /** Le pone hora a la revisión que el administrador tenía delante, o se la quita con null. */
-export async function ponerHora(id: number, revision: number, hora: Date | null): Promise<string | null> {
+export async function ponerHora(id: number, revision: number, hora: Date | null, facebook?: boolean): Promise<string | null> {
   const db = clienteServidor();
   if (!db || !permiso()) return 'Falta conectar la cuenta de Instagram.';
   // sin reloj quedaría esperando para siempre
   if (hora && (await conectarReloj(db)).error) return 'No se pudo guardar la hora. Inténtalo otra vez.';
   // sin "enviado" el reloj no la confunde con un intento anterior
-  const { data, error } = await db.from('instagram').update({ programada: hora?.toISOString() ?? null, enviado: null, fallo: null })
+  const { data, error } = await db.from('instagram').update({ programada: hora?.toISOString() ?? null, enviado: null, fallo: null, ...conFacebook(facebook) })
     .eq('id', id).eq('estado', 'pendiente').eq('revision', revision).select('id');
   if (error) return 'No se pudo guardar la hora. Inténtalo otra vez.';
   return data.length ? null : 'Alguien la cambió o ya se está publicando. Vuelve a cargar la página.';
@@ -192,7 +189,7 @@ export async function publicarProgramadas() {
   const db = clienteServidor();
   if (!db) return;
   // la tarea diaria también pasa por aquí: si cambia el dominio, el reloj se entera
-  await Promise.all([retomar(db), conectarReloj(db)]);
+  await Promise.all([retomar(db), conectarReloj(db), completarFacebook(db)]);
   const { data, error } = await db.from('instagram').select('id, revision, programada, enviado').eq('estado', 'pendiente').lte('programada', new Date().toISOString()).order('programada').limit(10);
   if (error) return anotar('leer las programadas', error);
   await Promise.all(data.map(async (f) => {
@@ -201,15 +198,15 @@ export async function publicarProgramadas() {
       return;
     }
     if (f.enviado && Date.now() - Date.parse(f.enviado) < REPETIR) return;
-    if (!(await enviar(f.id, f.revision, f.programada))) await vigilar(f.id);
+    if (!(await enviar(f.id, f.revision, { hora: f.programada }))) await vigilar(f.id);
   }));
 }
 
 /** Primer paso. Solo se puede empezar una vez, y con la revisión que el administrador tenía delante. "hora": la programada, si la envía el reloj. */
-export async function enviar(id: number, revision: number, hora?: string): Promise<string | null> {
+export async function enviar(id: number, revision: number, { hora, facebook }: { hora?: string; facebook?: boolean } = {}): Promise<string | null> {
   const db = clienteServidor(), token = permiso();
   if (!db || !token) return 'Falta conectar la cuenta de Instagram.';
-  const toma = db.from('instagram').update({ estado: 'enviando', enviado: new Date().toISOString(), contenedor: null, fallo: null }).eq('id', id).eq('estado', 'pendiente').eq('revision', revision);
+  const toma = db.from('instagram').update({ estado: 'enviando', enviado: new Date().toISOString(), contenedor: null, fallo: null, ...conFacebook(facebook) }).eq('id', id).eq('estado', 'pendiente').eq('revision', revision);
   // si le cambiaron la hora entre medio, ya no toca
   const { data, error } = await (hora ? toma.eq('programada', hora) : toma).select('texto, medios');
   if (error) return 'No se pudo empezar. Revisa tu conexión.';
@@ -296,8 +293,11 @@ async function mirar(db: SupabaseClient, token: string, id: number, contenedor: 
     // sin el enlace igual queda como publicada: lo importante es no enviarla otra vez
     const enlace = medio && (await pedir<{ permalink?: string }>(`${medio}?fields=permalink`, token).then((m) => m.permalink, () => null));
     const { data, error } = await db.from('instagram').update({ estado: 'publicada', publicado: new Date().toISOString(), fallo: null, enlace: enlace?.startsWith('https://www.instagram.com/') ? enlace : null }).eq('id', id).eq('estado', 'enviando').select('medios');
-    // Instagram ya tiene su copia
-    if (data?.[0]) await borrarDe(db, data[0].medios);
+    // Instagram ya tiene su copia. Lo de Facebook va aparte para no hacer esperar a quien pregunta
+    if (data?.[0]) after(async () => {
+      const turno = await tomarFacebook(db, id, ['pedida']);
+      await (turno ? publicarEnFacebook(db, id, turno) : borrarDe(db, data[0].medios));
+    });
     return !error;
   } catch (e) {
     anotar('seguir', e);
