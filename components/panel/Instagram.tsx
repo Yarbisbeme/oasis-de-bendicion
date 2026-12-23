@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { agregarPieza, enviarInstagram, guardarInstagram, programarInstagram, quitarInstagram, seguirInstagram, type Fallo } from '@/app/(panel)/panel/acciones';
 import type { Diseno, FotoWeb, Traido } from '@/contenido/diseno';
 import { esHistoria, esTemporal, esVideoIG, formatoDe, MAX_ALT, MAX_FOTOS, MAX_TEXTO, portadaDe, problema, RAZON_VIDEO, SEGUNDOS_VIDEO, type Formato, type MedioIG } from '@/contenido/instagram';
-import { fotosDe, leidoDe, SOLA, textosDe, tituloDe, type Guardada, type Hoja } from '@/contenido/plantillas';
+import { conFuentes, fotosDe, leidoDe, SOLA, textosDe, tituloDe, type Guardada, type Hoja } from '@/contenido/plantillas';
 import { hoy, sumarDias } from '@/contenido/actividades';
 import { aInstante, deInstante, diceHora, MAX_DIAS_PROGRAMADA, problemaHora } from '@/contenido/programar';
 import type { leerInstagram, Publicacion } from '@/servidor/instagram';
@@ -348,7 +348,7 @@ function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, t
     const { cual } = estudio!, esta = tamano === 'historia' ? 'historia' : 'publicacion', antes = cual === null ? undefined : medios[cual];
     // la descripción escrita a mano se conserva mientras siga siendo la misma foto
     const misma = antes && !esVideoIG(antes) && antes.diseno && !textosDe(antes.diseno).length && fotosDe(antes.diseno)[0]?.src === fotosDe(hoja)[0]?.src;
-    const m: MedioIG = { foto: urlLocal(imagen), alt: leidoDe(hoja, MAX_ALT) || (misma ? antes.alt : ''), diseno: { fondo: hoja.fondo, capas: hoja.capas }, ...(esta === 'historia' && { historia: true }) };
+    const m: MedioIG = { foto: urlLocal(imagen), alt: leidoDe(hoja, MAX_ALT) || (misma ? antes.alt : ''), diseno: conFuentes(hoja), ...(esta === 'historia' && { historia: true }) };
     // se terminó en el otro tamaño: va a ese formato y lo que había aquí se queda
     if (esta !== formato) { ponerEn(esta, m); setMesa(null); return setEstudio(null); }
     setMedios((v) => (cual === null ? [...v, m] : v.map((x, i) => (i === cual ? m : x))));

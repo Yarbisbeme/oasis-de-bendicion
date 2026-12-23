@@ -17,6 +17,24 @@ export const FORMATOS = [
 export type Formato = (typeof FORMATOS)[number]['id'];
 export const formatoDe = (id: Formato) => FORMATOS.find((f) => f.id === id)!;
 
+/** Las dos de la iglesia van primero. "variable" es la del CSS (app/(panel)/panel/letras.ts); los pesos, los que tiene cada una. */
+export const LETRAS = [
+  { id: 'titulo', nombre: 'Geist', variable: '--letra-titulo', pesos: [400, 500, 600, 700, 800] },
+  { id: 'serif', nombre: 'Garamond', variable: '--letra-versiculo', pesos: [400, 500, 600, 700, 800] },
+  { id: 'montserrat', nombre: 'Montserrat', variable: '--letra-montserrat', pesos: [400, 500, 600, 700, 800] },
+  { id: 'oswald', nombre: 'Oswald', variable: '--letra-oswald', pesos: [400, 500, 600, 700] },
+  { id: 'anton', nombre: 'Anton', variable: '--letra-anton', pesos: [400] },
+  { id: 'playfair', nombre: 'Playfair', variable: '--letra-playfair', pesos: [400, 500, 600, 700, 800] },
+  { id: 'caveat', nombre: 'Caveat', variable: '--letra-caveat', pesos: [400, 500, 600, 700] },
+  { id: 'dancing', nombre: 'Dancing', variable: '--letra-dancing', pesos: [400, 500, 600, 700] },
+] as const;
+export type Letra = (typeof LETRAS)[number]['id'];
+export const PESOS = [400, 500, 600, 700, 800] as const;
+export type Peso = (typeof PESOS)[number];
+/** El más parecido de los que tiene esa letra. */
+export const pesoDe = (letra: Letra, peso: number) => ([...LETRAS.find((l) => l.id === letra)!.pesos] as Peso[]).reduce((a, b) => (Math.abs(b - peso) < Math.abs(a - peso) ? b : a));
+export type Borde = { ancho: number; color: Tinta };
+
 /** arriba y abajo: se quedan a la misma distancia de ese borde. escala: posición y alto crecen con la hoja. sigue: solo la posición. */
 export type Ancla = 'arriba' | 'abajo' | 'escala' | 'sigue';
 /** De qué color se pinta: los dos primeros se eligen solos según el fondo para que siempre se lea. */
@@ -26,9 +44,10 @@ export type Campo = 'titulo' | 'detalle' | 'numero' | 'dia';
 
 /** Dónde va en un tamaño concreto, cuando acomodarla sola no basta (en el cuadrado no cabe lo mismo que en la historia). */
 export type Ajuste = { x?: number; y?: number; w?: number; h?: number; tam?: number };
-type Caja = { id: string; x: number; y: number; w: number; h: number; ancla: Ancla; giro?: number; por?: Partial<Record<Formato, Ajuste>> };
+type Caja = { id: string; x: number; y: number; w: number; h: number; ancla: Ancla; giro?: number; /** No se toca en la hoja: solo se elige desde la lista. */ fija?: boolean; por?: Partial<Record<Formato, Ajuste>> };
 export type CapaTexto = Caja & {
-  tipo: 'texto'; campo?: Campo; texto: string; tam: number; letra: 'titulo' | 'serif'; peso: 400 | 500 | 600 | 700 | 800; cursiva?: boolean;
+  tipo: 'texto'; campo?: Campo; texto: string; tam: number; letra: Letra; peso: Peso; cursiva?: boolean; mayus?: boolean; opacidad?: number;
+  /** De 0 a 1. */ sombra?: number; contorno?: Borde; /** Un fondo detrás de las letras. */ caja?: { color: Tinta; opacidad: number; radio: number };
   /** Alto del renglón y espacio entre letras (en partes del tamaño). */
   linea: number; espacio: number; color: Tinta; alinear: 'left' | 'center' | 'right'; vertical: 'top' | 'middle' | 'bottom';
   /** Se achica hasta caber en su caja. */
@@ -37,20 +56,27 @@ export type CapaTexto = Caja & {
   mano?: boolean;
 };
 /** fx y fy: qué punto de la foto manda (0 a 1). Con zoom 1 llena su marco; con menos se ve completa y alrededor queda el fondo. */
-export type CapaFoto = Caja & { tipo: 'foto'; src: string | null; fx: number; fy: number; zoom: number };
+export type CapaFoto = Caja & { tipo: 'foto'; src: string | null; fx: number; fy: number; zoom: number;
+  /** 0: esquinas rectas; 1: redondas del todo. */ radio?: number; borde?: Borde; opacidad?: number;
+  /** De -1 a 1. */ brillo?: number; contraste?: number; gris?: boolean;
+  /** Cuánto del color del fondo va encima, de 0 a 1. */ tinte?: number;
+};
 /** Franja del color del fondo que se funde con la foto. pasos: [opacidad, dónde], de abajo hacia arriba. */
-export type CapaVelo = Caja & { tipo: 'velo'; pasos: [number, number][] };
-export type CapaForma = Caja & { tipo: 'forma'; color: Tinta };
+export type CapaVelo = Caja & { tipo: 'velo'; pasos: [number, number][]; /** 1: como viene; 0: no se ve. */ fuerza?: number };
+export type CapaForma = Caja & { tipo: 'forma'; color: Tinta; circulo?: boolean; radio?: number; opacidad?: number; borde?: Borde };
 /** El logo de la iglesia. Sobre un fondo de color va escrito, porque el logo tiene sus propios colores. */
-export type CapaLogo = Caja & { tipo: 'logo' };
+export type VersionLogo = 'color' | 'blanco' | 'negro' | 'letras';
+export type CapaLogo = Caja & { tipo: 'logo'; /** Sin elegir se decide según el fondo. */ version?: VersionLogo; opacidad?: number };
 export type Capa = CapaTexto | CapaFoto | CapaVelo | CapaForma | CapaLogo;
 
 /** Un diseño: lo que se edita y lo que se guarda con la publicación para poder volver a abrirlo. */
-export type Hoja = { fondo: string; capas: Capa[] };
+export type Hoja = { fondo: string; relleno?: Relleno; capas: Capa[] };
+/** Lo que va detrás de todo. "fondo" sigue siendo el color que manda en los textos y las franjas. En la foto, src null es la primera del diseño. */
+export type Relleno = { tipo: 'degradado'; hasta: string; angulo: number } | { tipo: 'foto'; src: string | null; desenfoque: number; tinte: number };
 export type Plantilla = Hoja & { nombre: string };
 export type Guardada = { id: number; nombre: string; plantilla: Plantilla; autor: string | null; mia: boolean };
 
-export const MAX_FOTOS_HOJA = 6, MAX_CAPAS = 16, MAX_TEXTO_CAPA = 300, MAX_NOMBRE = 40;
+export const MAX_FOTOS_HOJA = 6, MAX_CAPAS = 24, MAX_TEXTO_CAPA = 300, MAX_NOMBRE = 40;
 
 /* ---------- cómo se acomoda en cada tamaño ---------- */
 
@@ -78,6 +104,11 @@ export function pintura(t: Tinta, fondo: string) {
   if (t === 'texto' || t === 'acento') return tonos(fondo)[t];
   return t;
 }
+/** El color con que se decide si las letras van claras u oscuras. En un degradado, el del medio. */
+export const colorDeLetras = ({ fondo, relleno }: Hoja) =>
+  relleno?.tipo === 'degradado' ? `#${[1, 3, 5].map((i) => Math.round((parseInt(fondo.slice(i, i + 2), 16) + parseInt(relleno.hasta.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('')}` : fondo;
+/** Para empezar un degradado: un color de la iglesia igual de claro o de oscuro, así las letras se leen en toda la hoja. */
+export const parejaDe = (fondo: string) => COLORES.find((c) => c.hex !== fondo && tonos(c.hex).claro === tonos(fondo).claro)!.hex;
 export const conLogo = (fondo: string) => tonos(fondo).conLogo;
 
 /* ---------- las de la iglesia ---------- */
@@ -192,13 +223,13 @@ export function llenar<H extends Hoja>(p: H, t: Traido | null, hoy: { numero: st
 export const conFoto = <H extends Hoja>(p: H, src: string | null): H => ({ ...p, capas: p.capas.map((c) => (c.tipo === 'foto' && !c.src ? { ...c, src } : c)) });
 
 /** Cambia de plantilla sin perder lo que ya se puso: los textos y las fotos pasan a la nueva. */
-export function aplicar(antes: Hoja, { fondo, capas }: Hoja, t: Traido | null, hoy: { numero: string; dia: string }, foto: string | null): Hoja {
+export function aplicar(antes: Hoja, { fondo, relleno, capas }: Hoja, t: Traido | null, hoy: { numero: string; dia: string }, foto: string | null): Hoja {
   const textos = new Map(antes.capas.flatMap((c) => (c.tipo === 'texto' && c.campo ? [[c.campo, c] as const] : []))), fotos = fotosDe(antes);
   let n = 0;
   return conFoto({
-    fondo, capas: llenar({ fondo, capas }, t, hoy).capas.map((c) => {
+    fondo, ...(relleno && { relleno }), capas: llenar({ fondo, capas }, t, hoy).capas.map((c) => {
       if (c.tipo === 'texto' && c.campo) { const x = textos.get(c.campo); return x ? { ...c, texto: x.texto, mano: x.mano } : c; }
-      if (c.tipo === 'foto') { const x = fotos[n++]; return x ? { ...c, src: x.src, fx: x.fx, fy: x.fy, zoom: Math.max(1, x.zoom) } : c; }
+      if (c.tipo === 'foto') { const x = fotos[n++]; return x ? { ...c, src: x.src, fx: x.fx, fy: x.fy, zoom: Math.max(1, x.zoom), brillo: x.brillo, contraste: x.contraste, gris: x.gris } : c; }
       return c;
     }),
   }, foto);
@@ -217,6 +248,14 @@ export function deDiseno(d: Diseno, mano?: boolean): Hoja {
 
 /** Las fotos que se ven en el diseño. */
 export const fotosDe = (h: Hoja) => h.capas.filter((c): c is CapaFoto & { src: string } => c.tipo === 'foto' && !!c.src);
+export const fotoDelFondo = (h: Hoja) => (h.relleno?.tipo === 'foto' ? h.relleno.src ?? fotosDe(h)[0]?.src ?? null : null);
+/** Todos los archivos que usa, también el del fondo. */
+export const fuentesDe = (h: Hoja) => [...new Set([...fotosDe(h).map((c) => c.src), fotoDelFondo(h)].filter((s) => s !== null))];
+/** El mismo diseño con sus fotos en otra dirección, y sin nada más que el diseño. */
+export const conFuentes = ({ fondo, relleno, capas }: Hoja, de: (src: string) => string = (s) => s): Hoja => ({
+  fondo, ...(relleno && { relleno: relleno.tipo === 'foto' && relleno.src ? { ...relleno, src: de(relleno.src) } : relleno }),
+  capas: capas.map((c) => (c.tipo === 'foto' && c.src ? { ...c, src: de(c.src) } : c)),
+});
 /** Lo escrito en la imagen, sin el nombre de la iglesia. */
 export const textosDe = (h: Hoja) => h.capas.filter((c): c is CapaTexto => c.tipo === 'texto' && c.id !== 'firma').map((c) => c.texto.replace(/\s+/g, ' ').trim()).filter(Boolean);
 export const tituloDe = (h: Hoja) => (h.capas.find((c): c is CapaTexto => c.tipo === 'texto' && c.campo === 'titulo')?.texto ?? textosDe(h)[0] ?? '').replace(/\s+/g, ' ').trim();
@@ -228,5 +267,5 @@ export function leidoDe(p: Hoja, max: number) {
 }
 
 export const nombreCapa = (c: Capa) =>
-  c.tipo === 'foto' ? 'Foto' : c.tipo === 'velo' ? 'Franja de color' : c.tipo === 'forma' ? 'Raya' : c.tipo === 'logo' ? 'Logo'
+  c.tipo === 'foto' ? 'Foto' : c.tipo === 'velo' ? 'Franja de color' : c.tipo === 'forma' ? (c.circulo ? 'Círculo' : c.h <= 14 ? 'Línea' : 'Rectángulo') : c.tipo === 'logo' ? 'Logo'
     : ({ titulo: 'Título', detalle: 'Detalle', numero: 'Número del día', dia: 'Día y mes' } as const)[c.campo!] ?? (c.id === 'firma' ? 'Nombre de la iglesia' : 'Texto');

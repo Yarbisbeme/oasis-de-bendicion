@@ -4,12 +4,13 @@ import type Konva from 'konva';
 import { useDeferredValue, useEffect, useId, useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { flushSync } from 'react-dom';
 import { borrarPlantilla, guardarPlantilla } from '@/app/(panel)/panel/(dentro)/instagram/plantillas';
-import { COLORES, MAX_ZOOM, type Traido } from '@/contenido/diseno';
-import { ALTO_BASE, ANCHO, aplicar, colocar, DE_LA_IGLESIA, devolver, FORMATOS, formatoDe, fotosDe, llenar, SOLA, tamDe, tituloDe, MAX_CAPAS, MAX_NOMBRE, MAX_TEXTO_CAPA, nombreCapa, type Capa, type CapaFoto, type CapaTexto, type Formato, type Guardada, type Hoja, type Tinta } from '@/contenido/plantillas';
+import { MAX_ZOOM, type Traido } from '@/contenido/diseno';
+import { ALTO_BASE, ANCHO, aplicar, colocar, colorDeLetras, DE_LA_IGLESIA, devolver, FORMATOS, formatoDe, fotosDe, llenar, SOLA, tituloDe, MAX_CAPAS, MAX_FOTOS_HOJA, MAX_NOMBRE, nombreCapa, type Capa, type CapaFoto, type CapaTexto, type Formato, type Guardada, type Hoja } from '@/contenido/plantillas';
 import { completa } from './foto';
 import type { Web } from './Instagram';
 import { imagenDe, Lienzo, listaPara, useImagen } from './Lienzo';
 import { Miniatura } from './Miniatura';
+import { PanelElemento, PanelFondo, PanelFoto, PanelTexto, Rango } from './PanelesDiseno';
 import { abrirFoto, conFotosFijas, prepararOriginal, urlLocal } from './subir';
 import './editor.css';
 
@@ -17,7 +18,7 @@ import './editor.css';
    Se toca para elegir, se arrastra para mover y con las asas cambia el tamaño. Escribir es en un campo de verdad,
    que en el celular abre el teclado normal. Nada se sube aquí: lo que sale es la imagen y el diseño para volver a abrirlo. */
 
-const PARTES = [['plantillas', 'Plantillas'], ['foto', 'Foto'], ['texto', 'Texto'], ['color', 'Color'], ['capas', 'Capas'], ['guardar', 'Guardar']] as const;
+const PARTES = [['plantillas', 'Plantillas'], ['foto', 'Foto'], ['texto', 'Texto'], ['fondo', 'Fondo'], ['capas', 'Elementos'], ['guardar', 'Guardar']] as const;
 type Parte = (typeof PARTES)[number][0];
 export type Resultado = { imagen: Blob; hoja: Hoja; formato: Formato; /** Las fotos que faltan por editar. */ resto: File[] };
 type Props = {
@@ -77,6 +78,8 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
   const [sel, setSel] = useState<string | null>(null), [parte, setParte] = useState<Parte>(fotosDe(inicial).length ? 'plantillas' : 'foto');
   // mientras sale la imagen no se dibujan las asas
   const [sacando, setSacando] = useState(false), [propias, setPropias] = useState<string[]>([]), [resto, setResto] = useState<File[]>([]);
+  // sumar: la foto que se toque se agrega en vez de cambiar la que hay. dentro: la que se acomoda en su marco
+  const [sumar, setSumar] = useState(false), [suelta, setSuelta] = useState<Record<string, boolean>>({});
   const [error, setError] = useState(''), [aviso, setAviso] = useState<React.ReactNode>(''), [ocupado, setOcupado] = useState<string | null>(null);
   const dialogo = useRef<HTMLDialogElement>(null), lugar = useRef<HTMLDivElement>(null), escrito = useRef<HTMLTextAreaElement>(null), entrada = useRef<HTMLInputElement>(null);
   const escenario = useRef<Konva.Stage | null>(null);
@@ -97,23 +100,34 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
   const elegir = (id: string | null) => {
     setSel(id);
     const c = p.capas.find((x) => x.id === id);
-    if (c?.tipo === 'texto') setParte('texto'); else if (c?.tipo === 'foto') setParte('foto');
+    if (c?.tipo === 'texto') setParte('texto'); else if (c?.tipo === 'foto') setParte('foto'); else if (c) setParte('capas');
   };
   const escribir = (id: string) => { setSel(id); setParte('texto'); requestAnimationFrame(() => escrito.current?.focus()); };
 
-  function agregarTexto() {
-    if (p.capas.length >= MAX_CAPAS) return setError(`Caben ${MAX_CAPAS} capas como máximo.`);
-    const c: CapaTexto = { id: nuevoId('texto'), tipo: 'texto', texto: 'Escribe aquí', x: 76, y: 560, w: 928, h: 220, ancla: 'sigue', tam: 96, letra: 'titulo', peso: 700, linea: 1, espacio: -0.03, color: 'texto', alinear: 'left', vertical: 'top', ajustar: true };
-    poner((v) => ({ ...v, capas: [...v.capas, c] }));
-    escribir(c.id);
+  /** Una foto que cubre la hoja se acomoda por dentro; una más pequeña se mueve entera, salvo que se elija otra cosa. */
+  const dentro = (c: CapaFoto) => suelta[c.id] ?? colocar(c, formato).w >= ANCHO - 20;
+  function agregar(c: Capa, detras = false) {
+    if (p.capas.length >= MAX_CAPAS) return setError(`Caben ${MAX_CAPAS} elementos como máximo.`);
+    // una foto nueva va encima de las demás fotos, pero sin tapar los textos
+    const en = detras ? p.capas.findLastIndex((x) => x.tipo === 'foto' || x.tipo === 'velo') + 1 : p.capas.length;
+    poner((v) => ({ ...v, capas: [...v.capas.slice(0, en), c, ...v.capas.slice(en)] }));
+    if (c.tipo === 'texto') escribir(c.id); else { setSel(c.id); setParte(c.tipo === 'foto' ? 'foto' : 'capas'); }
   }
+  const enMedio = (w: number, h: number) => ({ x: (ANCHO - w) / 2, y: (ALTO_BASE - h) / 2, w, h, ancla: 'sigue' as const });
+  const agregarTexto = () => agregar({ id: nuevoId('texto'), tipo: 'texto', texto: 'Escribe aquí', ...enMedio(928, 220), tam: 96, letra: 'titulo', peso: 700, linea: 1, espacio: -0.03, color: 'texto', alinear: 'left', vertical: 'top', ajustar: true });
+  const NUEVOS: [string, () => void][] = [
+    ['Texto', agregarTexto],
+    ['Rectángulo', () => agregar({ id: nuevoId('forma'), tipo: 'forma', color: 'acento', ...enMedio(480, 300) })],
+    ['Círculo', () => agregar({ id: nuevoId('forma'), tipo: 'forma', circulo: true, color: 'acento', ...enMedio(380, 380) })],
+    ['Línea', () => agregar({ id: nuevoId('forma'), tipo: 'forma', color: 'acento', ...enMedio(560, 8) })],
+    ['Logo', () => agregar({ id: nuevoId('logo'), tipo: 'logo', ...enMedio(260, 246) })],
+  ];
   function ponerFoto(src: string) {
     setError('');
-    if (marco) return cambia(marco.id, { src, fx: 0.5, fy: 0.25, zoom: 1 });
-    if (p.capas.length >= MAX_CAPAS) return setError(`Caben ${MAX_CAPAS} capas como máximo.`);
-    const c: CapaFoto = { id: nuevoId('foto'), tipo: 'foto', src, fx: 0.5, fy: 0.25, zoom: 1, x: 0, y: 0, w: ANCHO, h: ALTO_BASE * 0.6, ancla: 'escala' };
-    poner((v) => ({ ...v, capas: [c, ...v.capas] }));
-    setSel(c.id);
+    if (marco && !sumar) return cambia(marco.id, { src, fx: 0.5, fy: 0.25, zoom: 1 });
+    if (marcos.length >= MAX_FOTOS_HOJA) return setError(`Caben ${MAX_FOTOS_HOJA} fotos por diseño.`);
+    setSumar(false);
+    agregar({ id: nuevoId('foto'), tipo: 'foto', src, fx: 0.5, fy: 0.25, zoom: 1, ...(marcos.length ? enMedio(460, 575) : { x: 0, y: 0, w: ANCHO, h: ALTO_BASE, ancla: 'escala' as const }) }, true);
   }
   async function elegirFotos(lista: File[]) {
     if (!lista.length) return;
@@ -147,6 +161,20 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
     [capas[i], capas[j]] = [capas[j], capas[i]];
     return { ...v, capas };
   });
+  const duplicar = () => {
+    if (!capa) return;
+    const { x, y, w, h } = colocar(capa, formato), id = nuevoId(capa.tipo), copia = { ...capa, id, por: undefined, fija: undefined, ...(capa.tipo === 'texto' && { campo: undefined, mano: undefined }) } as Capa;
+    if (capa.tipo === 'foto' && marcos.length >= MAX_FOTOS_HOJA) return setError(`Caben ${MAX_FOTOS_HOJA} fotos por diseño.`);
+    if (p.capas.length >= MAX_CAPAS) return setError(`Caben ${MAX_CAPAS} elementos como máximo.`);
+    const nueva = { ...copia, ...devolver(copia, x + 36, y + 36, w, h, formato) } as Capa;
+    poner((v) => { const i = v.capas.findIndex((c) => c.id === capa.id) + 1; return { ...v, capas: [...v.capas.slice(0, i), nueva, ...v.capas.slice(i)] }; });
+    setSel(id);
+  };
+  const centrar = (eje: 'x' | 'y') => {
+    if (!capa) return;
+    const { x, y, w, h } = colocar(capa, formato), alto = formatoDe(formato).alto;
+    cambia(capa.id, { ...devolver(capa, eje === 'x' ? (ANCHO - w) / 2 : x, eje === 'y' ? (alto - h) / 2 : y, w, h, formato), giro: undefined });
+  };
   const quitar = () => { if (p.capas.length > 1) { poner((v) => ({ ...v, capas: v.capas.filter((c) => c.id !== sel) })); setSel(null); } };
 
   /** Con el teclado: flechas para mover, Suprimir para quitar y Ctrl+Z para deshacer. */
@@ -154,12 +182,14 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
     if ((e.target as HTMLElement).closest('input,textarea,select')) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? rehacer?.() : deshacer?.(); }
     if (!capa) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); return duplicar(); }
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); return quitar(); }
     const f = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!f) return;
     e.preventDefault();
     const en = (n: number) => Math.min(1, Math.max(0, n)), paso = e.shiftKey ? 20 : 4;
-    if (capa.tipo === 'foto') return cambia(capa.id, { fx: en(capa.fx - f[0] * 0.02), fy: en(capa.fy - f[1] * 0.02) }, true, `teclas-${capa.id}`);
+    if (capa.fija) return;
+    if (capa.tipo === 'foto' && dentro(capa)) return cambia(capa.id, { fx: en(capa.fx - f[0] * 0.02), fy: en(capa.fy - f[1] * 0.02) }, true, `teclas-${capa.id}`);
     const { x, y, w, h } = colocar(capa, formato);
     cambia(capa.id, devolver(capa, x + f[0] * paso, y + f[1] * paso, w, h, formato), true, `teclas-${capa.id}`);
   };
@@ -217,6 +247,9 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
       <span className="ds-nombre">{nom}{extra}</span>
     </li>
   );
+  const cubre = p.capas.find((c): c is CapaFoto => { if (c.tipo !== 'foto' || !c.src || (c.opacidad ?? 1) < 1 || c.zoom < 0.98) return false; const m = colocar(c, formato); return m.w >= ANCHO - 20 && m.h >= f.alto - 20; }), tapado = !!cubre;
+  /** Achica el marco y deja ver lo que hay detrás. */
+  const dejarVer = () => { if (cubre) cambia(cubre.id, { x: 76, y: 76, w: ANCHO - 152, h: ALTO_BASE * 0.62, ancla: 'escala', por: undefined, radio: cubre.radio ?? 0.06 }); };
   const elegirArchivos = () => entrada.current?.click(), subirDice = propio === 'historia' ? 'Subir foto o video' : caben > 1 ? 'Subir fotos' : 'Subir foto';
 
   return (
@@ -237,14 +270,26 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
       <div ref={lugar} className="ds-mesa">
         {ancho > 0 && (
           <div className="ds-papel" style={{ width: ancho }}>
-            <Lienzo p={p} formato={formato} ancho={ancho} logo={web.logo} escenario={escenario} editar={sacando ? undefined : { sel, elegir, cambia, escribir }} />
+            <Lienzo p={p} formato={formato} ancho={ancho} logo={web.logo} escenario={escenario} editar={sacando ? undefined : { sel, elegir, cambia, escribir, dentro }} />
             {sola && <button type="button" id="editor-subir" className="ds-subir" disabled={!!ocupado} onClick={elegirArchivos}>{subirDice}<small>O elige una de la web</small></button>}
           </div>
         )}
       </div>
 
       <div className="ds-abajo">
-          <p className={error ? 'error' : 'nota'} role="status">{error || ocupado || aviso || (capa ? capa.tipo === 'foto' ? 'Foto: arrástrala para acomodarla.' : `${nombreCapa(capa)}: arrástralo para moverlo.` : sola ? '' : deInstagram ? 'Toca algo para cambiarlo. Dos toques en un texto para escribir.' : 'Este tamaño no va a Instagram desde aquí: descárgalo.')}</p>
+          {capa && !error && !ocupado
+            ? (
+              <div className="ds-acciones" role="toolbar" aria-label={`Acciones: ${nombreCapa(capa)}`}>
+                <button type="button" id="capa-duplicar" onClick={duplicar}>Duplicar</button>
+                <button type="button" onClick={() => centrar('x')}>Centrar ↔</button>
+                <button type="button" onClick={() => centrar('y')}>Centrar ↕</button>
+                <button type="button" disabled={p.capas.at(-1)?.id === sel} onClick={() => mover(1)}>Adelante</button>
+                <button type="button" disabled={p.capas[0]?.id === sel} onClick={() => mover(-1)}>Atrás</button>
+                <button type="button" id="capa-fijar" aria-pressed={!!capa.fija} onClick={() => cambia(capa.id, { fija: !capa.fija || undefined })}>{capa.fija ? 'Desbloquear' : 'Bloquear'}</button>
+                <button type="button" id="capa-quitar" disabled={p.capas.length < 2} onClick={quitar}>Quitar</button>
+              </div>
+            )
+            : <p className={error ? 'error' : 'nota'} role="status">{error || ocupado || aviso || (sola ? '' : deInstagram ? 'Toca algo para cambiarlo. Dos toques en un texto para escribir.' : 'Este tamaño no va a Instagram desde aquí: descárgalo.')}</p>}
           <div className="ds-herramienta">
             {parte === 'plantillas' && (
               <div className="ds-plantillas">
@@ -260,73 +305,55 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
               </div>
             )}
             {parte === 'texto' && (texto ? (
-              <div className="ds-texto">
-                <label htmlFor="ds-escrito" className="oculto">Texto de {nombreCapa(texto)}</label>
-                <textarea
-                  ref={escrito} id="ds-escrito" rows={2} value={texto.texto} maxLength={MAX_TEXTO_CAPA}
-                  onChange={(e) => cambia(texto.id, { texto: e.target.value, ...(texto.campo && { mano: true }) }, true, `escribir-${texto.id}`)}
-                />
-                {texto.campo && (texto.mano
+              <PanelTexto
+                c={texto} formato={formato} fondo={colorDeLetras(p)} campo={escrito} pon={(x, g) => cambia(texto.id, x, true, g && `${g}-${texto.id}`)}
+                llena={texto.campo && (texto.mano
                   ? cual && <button type="button" className="texto" onClick={() => { const nuevo = llenar({ ...p, capas: [{ ...texto, mano: false }] }, cual, web.hoy).capas[0]; cambia(texto.id, { mano: false, texto: (nuevo as CapaTexto).texto }); }}>Volver a llenarlo con {cual.nombre}</button>
                   : <small>Se llena con {cual?.nombre ?? 'lo que traigas de la web'}.</small>)}
-                <div className="ds-fila">
-                  <label htmlFor="ds-tam">Tamaño</label>
-                  <input id="ds-tam" type="range" min={16} max={texto.campo === 'numero' ? 900 : 400} value={Math.round(tamDe(texto, formato))} onChange={(e) => cambia(texto.id, texto.por?.[formato]?.tam ? { por: { ...texto.por, [formato]: { ...texto.por[formato], tam: +e.target.value } } } : { tam: +e.target.value }, true, `tam-${texto.id}`)} />
-                  <div className="ds-par" role="group" aria-label="Letra">
-                    <button type="button" aria-pressed={texto.letra === 'titulo'} onClick={() => cambia(texto.id, { letra: 'titulo', cursiva: false, peso: texto.peso === 400 ? 700 : texto.peso })}>Aa</button>
-                    <button type="button" className="serif" aria-pressed={texto.letra === 'serif'} onClick={() => cambia(texto.id, { letra: 'serif', cursiva: true, peso: 400 })}>Aa</button>
-                  </div>
-                </div>
-                <div className="ds-par ds-alinear" role="group" aria-label="Alinear">
-                  {(['left', 'center', 'right'] as const).map((a) => <button key={a} type="button" aria-pressed={texto.alinear === a} onClick={() => cambia(texto.id, { alinear: a })}>{{ left: 'Izquierda', center: 'Centro', right: 'Derecha' }[a]}</button>)}
-                </div>
-              </div>
+              />
             ) : (
               <div className="ds-vacio"><p>Toca un texto de la hoja para cambiarlo.</p><button type="button" className="boton" onClick={agregarTexto}>Agregar texto</button></div>
             ))}
             {parte === 'foto' && (
               <div className="ds-foto">
+                {marco?.src && (
+                  <div className="ds-par" role="group" aria-label="Al elegir una foto">
+                    <button type="button" aria-pressed={!sumar} onClick={() => setSumar(false)}>Cambiar la foto</button>
+                    <button type="button" id="foto-sumar" aria-pressed={sumar} onClick={() => setSumar(true)}>Sumar otra</button>
+                  </div>
+                )}
                 <div className="ds-fotos">
                   <button type="button" className="mas" disabled={!!ocupado} onClick={elegirArchivos}>{subirDice}</button>
-                  {lista.map((x, i) => <button key={x.grande} type="button" aria-pressed={marco?.src === x.grande} aria-label={x.alt || `Foto ${i + 1}`} onClick={() => ponerFoto(x.grande)}><img src={x.chica} alt="" loading="lazy" /></button>)}
+                  {lista.map((x, i) => <button key={x.grande} type="button" aria-pressed={!sumar && marco?.src === x.grande} aria-label={x.alt || `Foto ${i + 1}`} onClick={() => ponerFoto(x.grande)}><img src={x.chica} alt="" loading="lazy" /></button>)}
                 </div>
-                {marco && (
-                  <div className="ds-fila">
-                    <label htmlFor="ds-zoom">Acercar</label>
-                    <input id="ds-zoom" type="range" min={entera} max={MAX_ZOOM} step={0.001} value={marco.zoom} disabled={!marco.src} onChange={(e) => cambia(marco.id, { zoom: +e.target.value }, true, `zoom-${marco.id}`)} />
-                    {marco.src && <button type="button" className="texto" onClick={() => cambia(marco.id, { src: null })}>Quitar</button>}
-                  </div>
-                )}
-                {marco?.src && entera < 0.98 && <button type="button" className="texto" onClick={() => cambia(marco.id, { zoom: marco.zoom < 1 ? 1 : entera })}>{marco.zoom < 1 ? 'Llenar todo el espacio' : 'Ver la foto completa'}</button>}
-              </div>
-            )}
-            {parte === 'color' && (
-              <div className="ds-color">
-                <div className="ds-colores" role="group" aria-label="Fondo">
-                  {COLORES.map((c) => <button key={c.hex} type="button" aria-pressed={p.fondo === c.hex} aria-label={c.nombre} title={c.nombre} style={{ background: c.hex }} onClick={() => poner((v) => ({ ...v, fondo: c.hex }))} />)}
-                </div>
-                {texto && (
-                  <div className="ds-par" role="group" aria-label={`Color de ${nombreCapa(texto)}`}>
-                    {([['texto', 'Normal'], ['acento', 'Resaltado'], ['#ffffff', 'Blanco'], ['#141518', 'Negro']] as [Tinta, string][]).map(([t, nom]) => (
-                      <button key={t} type="button" aria-pressed={texto.color === t} onClick={() => cambia(texto.id, { color: t })}>{nom}</button>
-                    ))}
-                  </div>
+                {marco?.src && (
+                  <>
+                    <div className="ds-par" role="group" aria-label="Al arrastrar">
+                      <button type="button" aria-pressed={!dentro(marco)} onClick={() => { setSel(marco.id); setSuelta((v) => ({ ...v, [marco.id]: false })); }}>Mover el marco</button>
+                      <button type="button" aria-pressed={dentro(marco)} onClick={() => { setSel(marco.id); setSuelta((v) => ({ ...v, [marco.id]: true })); }}>Acomodar la foto</button>
+                    </div>
+                    <Rango nombre="Acercar" valor={marco.zoom} min={entera} max={MAX_ZOOM} paso={0.001} pon={(zoom) => cambia(marco.id, { zoom }, true, `zoom-${marco.id}`)} />
+                    <div className="acciones chicas">
+                      {entera < 0.98 && <button type="button" onClick={() => cambia(marco.id, { zoom: marco.zoom < 1 ? 1 : entera })}>{marco.zoom < 1 ? 'Llenar todo el espacio' : 'Ver la foto completa'}</button>}
+                      <button type="button" id="foto-circulo" onClick={() => { const { x, y, w, h } = colocar(marco, formato), l = Math.min(w, h, 640); setSel(marco.id); cambia(marco.id, { ...devolver({ ...marco, ancla: 'sigue' }, x + (w - l) / 2, y + (h - l) / 2, l, l, formato), ancla: marco.por?.[formato] ? marco.ancla : 'sigue', radio: 1 }); }}>En círculo</button>
+                      <button type="button" onClick={() => (marcos.length > 1 ? poner((v) => ({ ...v, capas: v.capas.filter((c) => c.id !== marco.id) })) : cambia(marco.id, { src: null }))}>Quitar la foto</button>
+                    </div>
+                    <PanelFoto c={marco} fondo={p.fondo} pon={(x, g) => cambia(marco.id, x, true, g && `${g}-${marco.id}`)} />
+                  </>
                 )}
               </div>
             )}
+            {parte === 'fondo' && <PanelFondo p={p} fotos={lista} tapado={tapado} dejarVer={dejarVer} pon={(x, g) => poner((v) => ({ ...v, ...x }), g ? { grupo: g } : {})} ponCapa={(id, x, g) => cambia(id, x, true, `${g}-${id}`)} />}
             {parte === 'capas' && (
               <div className="ds-capas">
+                <div className="ds-nuevos" role="group" aria-label="Agregar">{NUEVOS.map(([nom, pone]) => <button key={nom} type="button" className="boton" onClick={pone}>+ {nom}</button>)}</div>
+                {(capa?.tipo === 'forma' || capa?.tipo === 'logo') && <PanelElemento c={capa} fondo={colorDeLetras(p)} pon={(x, g) => cambia(capa.id, x as Partial<Capa>, true, g && `${g}-${capa.id}`)} />}
+                {capa?.tipo === 'velo' && <Rango nombre="Franja" valor={capa.fuerza ?? 1} max={1.6} pon={(fuerza) => cambia(capa.id, { fuerza }, true, `fuerza-${capa.id}`)} />}
                 <ol>
                   {[...p.capas].reverse().map((c) => (
-                    <li key={c.id}><button type="button" aria-pressed={sel === c.id} onClick={() => setSel(c.id)}><b>{nombreCapa(c)}</b>{c.tipo === 'texto' && <span>{c.texto.replace(/\s+/g, ' ').slice(0, 28)}</span>}</button></li>
+                    <li key={c.id}><button type="button" aria-pressed={sel === c.id} onClick={() => setSel(c.id)}><b>{nombreCapa(c)}</b><span>{c.fija ? 'Bloqueado' : c.tipo === 'texto' ? c.texto.replace(/\s+/g, ' ').slice(0, 28) : ''}</span></button></li>
                   ))}
                 </ol>
-                <div className="acciones chicas">
-                  <button type="button" disabled={!capa || p.capas.at(-1)?.id === sel} onClick={() => mover(1)}>Al frente</button>
-                  <button type="button" disabled={!capa || p.capas[0]?.id === sel} onClick={() => mover(-1)}>Atrás</button>
-                  <button type="button" disabled={!capa || p.capas.length < 2} onClick={quitar}>Quitar</button>
-                  <button type="button" onClick={agregarTexto}>Agregar texto</button>
-                </div>
               </div>
             )}
             {parte === 'guardar' && (
