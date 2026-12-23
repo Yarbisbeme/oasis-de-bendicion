@@ -21,15 +21,12 @@
 .l-enviar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .l-enviar rect{fill:currentColor;stroke:none}
 
-/* para empezar: una pregunta grande y cuatro filas */
+/* para empezar: una pregunta grande y unas filas */
 .c-empieza{display:grid;gap:20px;padding-top:8px}
 .panel-app .c-empieza h2{margin-top:20px;font-size:clamp(38px,4.6vw,56px);line-height:.95;letter-spacing:-.055em}
-.c-recuerda{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft)}
-.c-recuerda::before{content:"";flex:none;width:8px;height:8px;border-radius:2px;background:var(--gold)}
-.c-recuerda>span{flex:1}
-.c-recuerda b{font-weight:600;color:var(--ink)}
-.c-recuerda .texto{font-size:14px}
 .c-opciones{display:grid}
+.c-opciones button>span{display:grid}
+.c-opciones button small{font-weight:400;font-size:14px;letter-spacing:0;color:var(--soft)}
 .c-opciones button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;font-weight:500;font-size:17px;letter-spacing:-.015em;text-align:left}
 :is(.c-opciones,.sabe-fila) svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--soft);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 

@@ -67,7 +67,6 @@ export function Ayuda({ formato, medios, texto, setTexto, campo, trabado, escrib
           <div className="campo">
             <label htmlFor={idPedido}>{formato === 'reel' ? '¿De qué es el reel?' : '¿De qué es la publicación?'}</label>
             <textarea ref={entrada} id={idPedido} rows={2} maxLength={MAX_PEDIDO} placeholder="Invitación al culto del domingo" value={pedido} onChange={(e) => setPedido(e.target.value)} />
-            <small>No escribas datos personales de nadie: el servicio de IA puede guardar lo que recibe.{medios.some((m) => !esVideoIG(m)) && ' También recibe lo que dicen tus diseños y «Qué se ve».'}</small>
           </div>
           {!respuesta && <button className="boton" disabled={trabado || escribiendo || !pedido.trim()} aria-busy={escribiendo}>{escribiendo ? 'Escribiendo…' : 'Escribir'}</button>}
           <p className="error" role="alert">{error}</p>

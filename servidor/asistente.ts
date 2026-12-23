@@ -7,7 +7,7 @@ import { escrita, proximas } from '@/contenido/calendario';
 import { conHorario, detalleHorario } from '@/contenido/horario';
 import { NOMBRE } from '@/contenido/iglesia';
 import { claseDe, opcion, PIDE_SEPARAR, type Clase, type PedidoRetoque, type Retoque } from '@/contenido/retoques';
-import { renglonesDe, textosDe } from '@/contenido/textos';
+import { textosDe } from '@/contenido/textos';
 import type { Contenido } from '@/contenido/tipos';
 import { clienteSesion } from './supabase';
 
@@ -84,7 +84,6 @@ export function contexto(c: Contenido, perfil: Perfil, publicaciones: string[]) 
     seccion('Ministerios', lista(c.ministerios.map((m) => `${m.nombre}: ${m.resumen || m.descripcion} (${m.cita.ref})`))),
     seccion('Actividades que vienen', actividades.length ? lista(actividades.map((a) => `${a.nombre}, ${cuando(a)}${detalle(a) ? `, ${detalle(a)}` : ''}: ${a.descripcion}`)) : 'Ninguna anunciada.'),
     seccion('Fechas especiales de los próximos días', lista(fechas)),
-    seccion('Fechas propias de la iglesia', perfil.fechas && lista(renglonesDe(perfil.fechas))),
     seccion('Lo que está pasando ahora', perfil.ahora),
     seccion('Cómo hablamos', perfil.voz),
     seccion('A quién le hablamos', perfil.publico),
