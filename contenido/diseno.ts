@@ -8,6 +8,7 @@ import { esVideo, type Contenido, type Foto } from './tipos';
 /* Lo que hace falta para diseñar una publicación con el estilo de la iglesia: estilos, colores y lo que ya dice la web. */
 
 export const ESTILOS = [
+  { id: 'foto', nombre: 'Sin diseño' },
   { id: 'grande', nombre: 'Título grande' },
   { id: 'bloque', nombre: 'Bloque' },
   { id: 'verso', nombre: 'Versículo' },
@@ -26,7 +27,7 @@ export type Diseno = {
   /** El número grande y lo que va debajo. Sin fecha no se ofrece ese estilo. */
   fecha?: { numero: string; dia: string };
   foto: string | null;
-  /** Qué punto de la foto manda, de 0 a 1, y cuánto se acerca. */
+  /** Qué punto de la foto manda, de 0 a 1, y cuánto se acerca. Sin diseño puede bajar de 1: se ve completa, con el color alrededor. */
   x: number;
   y: number;
   zoom: number;
@@ -100,10 +101,8 @@ export function fotosDeLaWeb(c: Contenido): FotoWeb[] {
     .map((f) => { const mejor = todas.filter((o) => clave(o.grande) === clave(f.grande)).reduce((a, b) => (b.ancho > a.ancho ? b : a)); return { grande: mejor.grande, chica: f.chica, alt: f.alt || mejor.alt }; });
 }
 
-/** Con qué se abre el estudio la primera vez. */
-export function disenoInicial(traidos: Traido[], fotos: FotoWeb[]): Diseno {
-  return { color: COLORES[0].hex, foto: fotos[0]?.grande ?? null, x: 0.5, y: 0.25, zoom: 1, ...(traidos[0]?.pone ?? { titulo: '', detalle: '', estilo: 'grande' as const }) };
-}
+/** Con qué se abre el editor: la foto sola. El texto ya está puesto para cuando se elija un estilo. */
+export const disenoInicial = (traidos: Traido[]): Diseno => ({ color: COLORES[0].hex, foto: null, x: 0.5, y: 0.25, zoom: 1, ...(traidos[0]?.pone ?? { titulo: '', detalle: '' }), estilo: 'foto' });
 
 /** Lo que Instagram le lee a las personas ciegas: lo escrito en la imagen. */
-export const leido = (d: Diseno, max: number) => corta([d.titulo, d.detalle].map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean).join('. '), max);
+export const leido = (d: Diseno, max: number) => d.estilo === 'foto' ? '' : corta([d.titulo, d.detalle].map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean).join('. '), max);

@@ -2,7 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { esArchivoPropio, esquemaDiseno } from '@/contenido/esquema';
-import { esHistoria, esVideoIG, MAX_ALT, MAX_FOTOS, problema, type FotoIG, type MedioIG } from '@/contenido/instagram';
+import { esHistoria, esVideoIG, MAX_ALT, MAX_FOTOS, problema, type MedioIG } from '@/contenido/instagram';
 import { SITIO } from '@/contenido/iglesia';
 import { diceHora } from '@/contenido/programar';
 import { conPermiso } from './sesion';
@@ -72,7 +72,7 @@ const poster = z.string().max(500).refine(esArchivoPropio, 'Ese archivo no es de
 
 const esquemaMediosIG = z.array(z.union([
   z.strictObject({ foto: subido('.jpg'), alt: z.string().trim().max(MAX_ALT, `La descripción de la foto pasa de ${MAX_ALT} letras.`), historia: z.literal(true).optional(), diseno: esquemaDiseno.optional() }),
-  z.strictObject({ video: subido('.mp4'), poster }),
+  z.strictObject({ video: subido('.mp4'), poster, historia: z.literal(true).optional() }),
 ])).min(1).max(MAX_FOTOS);
 
 export const esquemaPublicacion = z.strictObject({ texto: z.string().trim().max(5000), medios: esquemaMediosIG })
@@ -158,7 +158,7 @@ const crear = async (cuenta: string, token: string, datos: Record<string, string
 
 async function preparar(cuenta: string, token: string, texto: string, medios: MedioIG[]) {
   const [uno] = medios;
-  if (esHistoria(medios)) return crear(cuenta, token, { media_type: 'STORIES', image_url: (uno as FotoIG).foto });
+  if (esHistoria(medios)) return crear(cuenta, token, { media_type: 'STORIES', ...(esVideoIG(uno) ? { video_url: uno.video } : { image_url: uno.foto }) });
   if (esVideoIG(uno)) return crear(cuenta, token, { media_type: 'REELS', video_url: uno.video, caption: texto, share_to_feed: 'true' });
   const foto = (m: MedioIG) => ('foto' in m ? { image_url: m.foto, ...(m.alt && { alt_text: m.alt }) } : null)!;
   if (medios.length === 1) return crear(cuenta, token, { ...foto(uno), caption: texto });

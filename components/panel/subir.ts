@@ -149,14 +149,6 @@ export async function subirFoto(foto: ImageBitmap, corte: Corte, alt: string, av
   };
 }
 
-/** Para Instagram: un solo JPG de hasta 1080 × 1350, lo que pide su publicación vertical. */
-export async function subirFotoIG(foto: ImageBitmap, corte: Corte, avance: Avance) {
-  // múltiplo de 4: así la altura sale exacta y nunca pasa de 4:5
-  const ancho = Math.min(1080, Math.floor(corte.ancho / 4) * 4);
-  const { blob } = await lienzo(foto, { ...corte, alto: (corte.ancho * 5) / 4 }, ancho, { peso: 2 * 1024 * 1024 });
-  return (await subirTodos([blob], avance))[0];
-}
-
 /** La foto de un diseño, sin los datos ocultos del celular y con el tamaño justo para acercarla. */
 export async function prepararOriginal(foto: ImageBitmap) {
   const ancho = Math.round(foto.width * Math.min(1, 2200 / Math.max(foto.width, foto.height)));
