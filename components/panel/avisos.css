@@ -55,7 +55,8 @@
 .registro dl>div:has(img){align-items:start}
 @media(min-width:900px){.registro li{grid-template-columns:200px 1fr;gap:6px 32px}.registro li>p:first-child{flex-direction:column}}
 
-/* ---------- los avisos de cada quien: en la hoja de la O y, en la computadora, en «Avisos» ---------- */
+/* ---------- los avisos de cada quien: en la hoja de la O y, en la computadora, en «Avisos» ----------
+   Sin leer se nota en la letra y en el botón de lo que toca hacer, sin marcas de color delante. */
 .barra-menu{position:relative}
 .insignia{min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--gold);color:var(--ink);font-size:12px;font-weight:700;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
 .barra-menu .insignia{position:absolute;top:-4px;right:-6px;box-shadow:0 0 0 2px var(--bg)}
@@ -65,10 +66,8 @@
 .avisos-cabeza h2 span{font-size:15px;font-weight:500;letter-spacing:0;color:var(--goldink)}
 .avisos-cabeza .texto{color:var(--soft)}
 .lista-avisos ul{list-style:none;margin:0;padding:0}
-.aviso a{position:relative;display:grid;gap:3px;padding:13px 0 13px 14px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
-.aviso:not(.leido) a::before{content:"";position:absolute;left:0;top:17px;width:3px;height:15px;background:var(--gold)}
+.aviso a{display:grid;gap:3px;padding:13px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
 .aviso b{font-weight:600;font-size:16px;line-height:1.3;letter-spacing:-.01em}
-.aviso.urgente:not(.leido) a::before{background:var(--mal)}
 .aviso.urgente:not(.leido) b{color:var(--mal)}
 .aviso.leido b{font-weight:500;color:var(--soft)}
 .aviso-texto{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
