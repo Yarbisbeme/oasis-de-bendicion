@@ -4,6 +4,7 @@ import { seLee, type Color } from './colores';
 import { ESTILOS, MAX_DETALLE, MAX_TITULO_DISENO, MAX_ZOOM } from './diseno';
 import { CUBO_IG } from './instagram';
 import { MAX_FRASES } from './frases';
+import { MAX_LOGOS, MAX_NOMBRE_LOGO } from './logo';
 import { MAX_SUBTITULO, MAX_TITULO } from './portada';
 import { MAX_REDES, nombreRed, NOMBRES_REDES } from './redes';
 import { claves, nombreZona, TEXTOS, zonas, type Zona } from './textos';
@@ -12,7 +13,7 @@ import { MAX_ACTIVIDADES, MAX_DIAS_ACTIVIDAD, MAX_MINISTERIOS, MIN_MINISTERIOS, 
 /* Reglas del contenido. Se comprueban al guardar y también al leer: nada que no las cumpla llega a la web. */
 
 const ALMACEN = process.env.SUPABASE_URL ? `${process.env.SUPABASE_URL.replace(/\/$/, '')}/storage/v1/object/public/` : null;
-const estaEn = (cubo: string, ruta: string) => !!ALMACEN && ruta.startsWith(`${ALMACEN}${cubo}/`) && /^[\w-]+\.(webp|jpg|mp4|mov|webm)$/.test(ruta.slice(ALMACEN.length + cubo.length + 1));
+const estaEn = (cubo: string, ruta: string) => !!ALMACEN && ruta.startsWith(`${ALMACEN}${cubo}/`) && /^[\w-]+\.(webp|jpg|png|mp4|mov|webm)$/.test(ruta.slice(ALMACEN.length + cubo.length + 1));
 
 /** Solo archivos de la propia web o subidos desde el panel. */
 export const esArchivoPropio = (ruta: string) =>
@@ -104,6 +105,8 @@ export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
   })).min(MIN_MINISTERIOS, `Tienen que quedar al menos ${MIN_MINISTERIOS} ministerios.`).max(MAX_MINISTERIOS, `Caben ${MAX_MINISTERIOS} ministerios como máximo.`)
     .refine((m) => new Set(m.map((x) => x.nombre.toLowerCase())).size === m.length, 'Hay dos ministerios con el mismo nombre.'),
   logo: foto.optional(),
+  logos: z.array(z.strictObject({ id: z.string().regex(/^[\w-]{1,24}$/), nombre: texto(MAX_NOMBRE_LOGO, 'el nombre de una versión del logo'), foto, oscuro: z.literal(true).optional() }))
+    .max(MAX_LOGOS, `Caben ${MAX_LOGOS} versiones del logo como máximo.`).optional(),
   redes: z.array(z.string().trim().max(200, 'La dirección de la red pasa de 200 letras.').refine((u) => nombreRed(u) !== null, `Esa dirección no es de una red conocida: ${NOMBRES_REDES.join(', ')}.`))
     .max(MAX_REDES, `Caben ${MAX_REDES} redes como máximo.`).refine((l) => new Set(l).size === l.length, 'Hay una red repetida.').optional(),
   familia: z.strictObject({ grande: foto, pequena: foto }),
@@ -116,7 +119,7 @@ export const esquemaContenido: z.ZodType<Contenido> = z.strictObject({
 /** El primer problema, en palabras que entienda quien edita. */
 export function primerError(error: z.ZodError, contenido?: Pick<Contenido, 'nombres'>): string {
   const { path, message } = error.issues[0];
-  const [campo, clave] = path.map(String), otras: Record<string, Zona> = { portada: 'muro', frases: 'frase', logo: 'menu', redes: 'menu' };
+  const [campo, clave] = path.map(String), otras: Record<string, Zona> = { portada: 'muro', frases: 'frase', logo: 'menu', logos: 'menu', redes: 'menu' };
   const zona = campo === 'textos' ? claves.find((k) => k === clave) && TEXTOS[clave as (typeof claves)[number]].zona : otras[campo] ?? zonas.find((z) => z === campo);
   return `${zona ? nombreZona(contenido, zona) : 'Contenido'}: ${message}`;
 }

@@ -73,11 +73,16 @@ export type Panel = { titulo: string; texto: string; ref: string; foto: Foto };
 /** El título grande de la web y el texto debajo. "destaca" es la parte dorada. */
 export type TextoPortada = { titulo: string; destaca?: string; subtitulo: string };
 
+/** "oscuro": la que se usa sola sobre fondos oscuros. */
+export type LogoExtra = { id: string; nombre: string; foto: Foto; oscuro?: true };
+
 export type Contenido = {
   /** Los textos sueltos que cambió el equipo. Los demás son los de siempre (textos.ts). */
   textos?: Partial<Record<ClaveTexto, string>>;
   /** Sin este campo se usa el logo de siempre (logo.ts). */
   logo?: Foto;
+  /** Otras versiones del logo: en blanco, horizontal, solo el símbolo. No salen en la web; se usan en los diseños. */
+  logos?: LogoExtra[];
   /** Direcciones de otras redes, además de Instagram. El nombre sale de la dirección (redes.ts). */
   redes?: string[];
   /** Cómo llama el equipo a cada parte dentro del panel. No sale en la web. */

@@ -120,7 +120,7 @@ export async function recuperar(datos: FormData) {
   redirect('/panel');
 }
 
-type Extension = 'webp' | 'jpg' | 'mp4' | 'webm';
+type Extension = 'webp' | 'jpg' | 'png' | 'mp4' | 'webm';
 
 /** A dónde va un archivo: a la web, donde se queda, o a Instagram, donde es temporal. */
 export type Destino = 'web' | 'instagram';
@@ -131,7 +131,7 @@ const TOPE = { web: 4, instagram: MAX_FOTOS * (2 + MAX_FOTOS_HOJA) + 1 };
 export async function prepararSubida(extensiones: Extension[], para: Destino): Promise<Hecho<{ archivos: { destino: string; publica: string }[] }>> {
   if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
   const cual = z.enum(['web', 'instagram']).parse(para);
-  const leido = z.array(z.enum(['webp', 'jpg', 'mp4', 'webm'])).min(1).max(TOPE[cual]).safeParse(extensiones);
+  const leido = z.array(z.enum(['webp', 'jpg', 'png', 'mp4', 'webm'])).min(1).max(TOPE[cual]).safeParse(extensiones);
   if (!leido.success) return fallo('Ese tipo de archivo no se puede subir.');
   const almacen = (await clienteSesion()).storage.from(cual === 'web' ? 'medios' : CUBO_IG);
   const archivos = await Promise.all(leido.data.map(async (ext) => {

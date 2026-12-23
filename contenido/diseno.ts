@@ -34,7 +34,7 @@ export type Diseno = {
   zoom: number;
 };
 
-export const MAX_TITULO_DISENO = 180, MAX_DETALLE = 140, MAX_ZOOM = 3;
+export const MAX_TITULO_DISENO = 180, MAX_DETALLE = 140, MAX_ZOOM = 6;
 
 const BLANCO = '#fbfaf7', TINTA = '#141518', ORO = '#d9a936', AZUL = '#1b2f86';
 export const COLORES = [
@@ -45,7 +45,7 @@ export const COLORES = [
 /** Los colores que acompañan a un fondo. "claro": el fondo es claro y el texto oscuro. */
 export function tonos(fondo: string) {
   const claro = contraste(fondo, '#ffffff') < 4.5, texto = claro ? TINTA : '#ffffff', acento = claro ? AZUL : ORO;
-  return { claro, texto, acento: contraste(fondo, acento) >= 3 ? acento : texto, conLogo: fondo === BLANCO };
+  return { claro, texto, acento: contraste(fondo, acento) >= 3 ? acento : texto };
 }
 
 /** Algo que ya está en la web y se puede traer al diseño con un toque. */
