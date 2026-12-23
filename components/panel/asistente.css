@@ -1,0 +1,15 @@
+/* Asistente: un pedido arriba y lo que sabe debajo. Sin cajas: líneas finas y la respuesta marcada con el oro de la web. */
+.as-pedir{gap:18px}
+.as-form{display:grid;gap:12px;max-width:720px}
+.as-form textarea{min-height:88px}
+.as-form .acciones small{max-width:44ch;line-height:1.4}
+.as-respuesta{display:grid;gap:14px;max-width:720px;padding-left:16px;border-left:2px solid var(--gold);transition:opacity .2s}
+.as-respuesta.viejo{opacity:.45}
+.as-respuesta>p{white-space:pre-wrap;font-size:17px;line-height:1.55;letter-spacing:-.005em;overflow-wrap:anywhere}
+.as-perfil{display:grid;gap:18px;max-width:720px}
+.as-guardar small{line-height:1.4}
+@media (min-width:1024px){
+  .as-perfil{grid-template-columns:1fr 1fr;max-width:1100px;gap:22px 32px;align-items:start}
+  .as-perfil>.campo:first-child,.as-perfil>.campo:nth-child(2),.as-guardar,.as-perfil>.error{grid-column:1/-1}
+  .as-perfil>.campo:first-child,.as-perfil>.campo:nth-child(2){max-width:720px}
+}
