@@ -80,7 +80,8 @@
 .hz{padding:0;background:var(--night);color:var(--bg)}
 .hz-track{display:flex;flex-direction:column}
 .panel{position:relative;min-height:86svh;display:flex;align-items:center;gap:clamp(24px,5vw,80px);padding:max(4vw,16px)}
-.panel>.shot{flex:none;height:min(76svh,800px);aspect-ratio:3/4}
+/* en tabletas de pie la foto deja sitio al texto: nunca pasa de 44vw */
+.panel>.shot{flex:none;width:min(57svh,600px,44vw);aspect-ratio:3/4}
 .panel .box{flex:0 1 520px;container-type:inline-size;--cabe:98cqi}
 .panel .box h2{margin-bottom:22px}
 .panel .box p{font-size:clamp(18px,1.6vw,22px);color:#c9c7c1;max-width:30ch}

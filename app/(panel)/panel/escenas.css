@@ -1,5 +1,5 @@
 /* Las partes de la web dentro del panel: mismo fondo, misma letra y mismo color que en site.css e inicio.css.
-   Los tamaños guardan la proporción de la web, medidos sobre el ancho de la escena (cqw). */
+   Los tamaños son los de la web, a la escala de la escena (ver "letras"). */
 
 /* ---------- texto que se edita encima ---------- */
 .vivo{position:relative;display:block;max-width:100%}
@@ -20,30 +20,42 @@
 .vivo:hover::after{opacity:1}
 .vivo:focus-within{z-index:10}
 .vivo:focus-within::after{border-bottom:2px solid var(--sky);opacity:1}
-/* la comilla de abrir cuelga fuera, así el texto y el cuadro coinciden letra por letra */
-.vivo.comillas::before{content:"“";position:absolute;right:100%;top:0}
+/* la comilla de abrir ocupa su sitio en el primer renglón, como en la web, y el texto y el cuadro coinciden letra por letra */
+.vivo.comillas{--comilla:.45em}.v-verso.comillas{--comilla:.38em}
+.vivo.comillas::before{content:"“";position:absolute;left:0;top:0;text-indent:0}
+.vivo.comillas>:is(.espejo,textarea){text-indent:var(--comilla)}
 .pista{display:none;position:absolute;z-index:10;top:calc(100% + 12px);left:0;width:max-content;max-width:min(340px,calc(100vw - 32px));padding:9px 13px;border-radius:var(--r);background:var(--paper);color:var(--soft);box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.28);font:400 14px/1.4 var(--title);letter-spacing:0;text-align:left;white-space:normal}
 .vivo:focus-within .pista{display:grid;gap:8px;justify-items:start}
 .pista b{font-weight:600;color:var(--ink)}
 .pista button{min-height:40px;padding:0 14px;border:0;border-radius:var(--r);background:var(--ink);color:#fff;font-size:14px;font-weight:500}
 
 /* ---------- letras ---------- */
+/* Las medidas de la web, en un solo sitio. --u es un píxel de la web a la escala de esta escena: 1320 es el ancho del contenido en una
+   computadora de 1440 y 358 el de un celular de 390 (los mismos de VistaPrevia). Así cada renglón se corta donde se corta en la web.
+   Si cambia un tamaño en site.css, inicio.css o fe.css, se cambia aquí. */
+@property --u{syntax:"<length>";inherits:true;initial-value:.75px}
+.escena>*{--u:calc(100cqw/1320);--min:13px;
+  --t-portada:calc(125.3*var(--u));--t-titulo:calc(106.6*var(--u));--cabe:calc(1296*var(--u));--t-subtitulo:calc(37.4*var(--u));--t-luz:calc(66.2*var(--u));--t-lead:calc(22*var(--u));--t-texto:calc(18*var(--u));--t-verso:calc(26*var(--u));--t-nombre:calc(37.4*var(--u));--t-direccion:calc(60.5*var(--u));--t-dia:calc(86.4*var(--u));--t-cinta:calc(51.8*var(--u));--t-lista:calc(23*var(--u))}
+@media(max-width:759px){.escena>*{--u:calc(100cqw/358);
+  --t-portada:calc(60*var(--u));--t-titulo:calc(44*var(--u));--cabe:calc(351*var(--u));--t-subtitulo:calc(28*var(--u));--t-luz:calc(32*var(--u));--t-lead:calc(18*var(--u));--t-texto:calc(18*var(--u));--t-verso:calc(20*var(--u));--t-nombre:calc(26*var(--u));--t-direccion:calc(30*var(--u));--t-dia:calc(40*var(--u));--t-cinta:calc(28*var(--u));--t-lista:calc(19*var(--u))}}
+/* con menos de 16 px, el iPhone acerca la pantalla al escribir */
+@media(pointer:coarse){.escena>*{--min:16px}}
 .panel-app :is(.v-portada,.v-gigante)>:is(.espejo,textarea){padding-bottom:.2em}
-.v-portada{font:700 calc(clamp(44px,11cqw,104px)*var(--k,1))/.92 var(--title);letter-spacing:-.06em;max-width:5.9em}
-.v-titulo{font:700 clamp(34px,6.4cqw,60px)/.95 var(--title);letter-spacing:-.055em}
-.v-subtitulo{font:600 clamp(26px,2.9cqw,32px)/1.05 var(--title);letter-spacing:-.035em}
-.v-luz{font:600 clamp(28px,4.8cqw,48px)/1.06 var(--title);letter-spacing:-.045em;max-width:20ch}
-.v-lead{font:400 18px/1.45 var(--title);letter-spacing:-.01em;max-width:46ch;color:var(--suave)}
-.v-texto{font:400 17px/1.45 var(--title);max-width:60ch}
-.v-verso{font:italic 400 clamp(21px,2.6cqw,26px)/1.35 var(--serif);max-width:32ch}
-/* 16 px como mínimo: con menos, el iPhone acerca la pantalla al escribir */
-.v-ref{font:500 16px/1.4 var(--title);color:var(--cita)}
-.v-rotulo{font:500 16px/1.4 var(--title);color:var(--suave)}
-.v-enlace{font:500 16px/1.4 var(--title)}
-.v-nombre{font:600 clamp(24px,3cqw,32px)/1.1 var(--title);letter-spacing:-.035em}
-.v-direccion{font:600 clamp(26px,4.6cqw,46px)/1.05 var(--title);letter-spacing:-.045em}
-.v-gigante{font:700 calc(15.4cqw*var(--k,1))/.92 var(--title);letter-spacing:-.07em}
-.v-cinta{font:700 clamp(26px,3.6cqw,38px)/1.1 var(--title);letter-spacing:-.04em}
+.v-portada{font:700 calc(var(--t-portada)*var(--k,1))/.88 var(--title);letter-spacing:-.06em;max-width:5.9em}
+/* --em: lo que mide el título (contenido/portada.ts). Se achica igual que en site.css */
+.v-titulo{font:700 min(var(--t-titulo),calc(var(--cabe)/var(--em,1)))/.9 var(--title);letter-spacing:-.055em}
+.v-subtitulo{font:600 var(--t-subtitulo)/1.05 var(--title);letter-spacing:-.035em}
+.v-luz{font:600 var(--t-luz)/1.04 var(--title);letter-spacing:-.045em;max-width:20ch}
+.v-lead{font:400 max(var(--min),var(--t-lead))/1.45 var(--title);letter-spacing:-.01em;max-width:46ch;color:var(--suave)}
+.v-texto{font:400 max(var(--min),var(--t-texto))/1.45 var(--title)}
+.v-verso{font:italic 400 max(var(--min),var(--t-verso))/1.4 var(--serif)}
+.v-ref{font:500 max(var(--min),calc(15*var(--u)))/1.4 var(--title);color:var(--cita)}
+.v-rotulo{font:500 max(var(--min),calc(15*var(--u)))/1.4 var(--title);color:var(--suave)}
+.v-enlace{font:500 max(var(--min),calc(17*var(--u)))/1.4 var(--title)}
+.v-nombre{font:600 var(--t-nombre)/1.1 var(--title);letter-spacing:-.035em}
+.v-direccion{font:600 var(--t-direccion)/1 var(--title);letter-spacing:-.045em}
+.v-gigante{font:700 calc(16.4cqw*var(--k,1))/.92 var(--title);letter-spacing:-.07em}
+.v-cinta{font:700 var(--t-cinta)/1.1 var(--title);letter-spacing:-.04em}
 .v-g-titulo{font:400 20px/1.3 Arial,sans-serif;color:#1a0dab}
 .v-g-texto{font:400 16px/1.5 Arial,sans-serif;color:#4d5156;max-width:62ch}
 
@@ -59,6 +71,8 @@
 .escena.noche{--suave:#c9c7c1;--cita:var(--gold);--caret:#fff;--line:var(--lineD);background:var(--night);color:var(--bg)}
 .escena.azul,.rumbo .azul{--suave:rgba(255,255,255,.85);--cita:#fff;--caret:#fff;background:var(--blue);color:#fff}
 .rumbo .azul{--cita:var(--gold)}
+/* el ministerio abierto: aquí la escena no es el ancho de la web, sino su columna de texto */
+.escena.tinta>*{--u:.8px;--t-titulo:60px;--cabe:100cqi}
 .escena.tinta{--suave:inherit;--cita:inherit;--caret:var(--ci);background:var(--c);color:var(--ci)}
 .escena .papel{--suave:var(--soft);--cita:var(--soft);--caret:var(--blue);background:var(--paper);color:var(--ink)}
 /* todo lo que se escribe respira igual */
@@ -69,7 +83,6 @@
 .panel-app .escena small{color:var(--suave)}
 .escena.tinta small,.escena.tinta .v-lead,.escena.tinta .v-ref,.escena.tinta .v-rotulo{color:inherit}
 .escena i{font-style:normal}
-.escena .comillas{margin-left:.42em;width:calc(100% - .42em)}
 
 .panel-app .escena.portada{min-height:clamp(420px,46vw,560px);align-content:end;overflow:clip}
 .panel-app .escena.portada:focus-within{overflow:visible}
@@ -78,7 +91,7 @@
 .portada .fondo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--night),rgba(18,19,22,.55) 45%,rgba(18,19,22,.15))}
 .portada .encima{position:relative;display:grid;gap:22px;justify-items:start}
 .portada .v-lead{max-width:35ch;color:#dedcd6}
-.proxima{width:100%;padding-top:16px;border-top:1px solid rgba(255,255,255,.2);font:500 16px/1.4 var(--title)}
+.proxima{width:100%;padding-top:16px;border-top:1px solid rgba(255,255,255,.2);font:500 max(var(--min),calc(15*var(--u)))/1.4 var(--title)}
 .proxima .vivo{color:inherit}.proxima span:last-child{color:var(--gold)}
 
 .items{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0;padding:0;list-style:none}
@@ -88,9 +101,9 @@
 .i-enlace .vivo::after,.pildora .vivo::after{bottom:-1px}
 .i-cinta{gap:14px 34px}.i-cinta li:nth-child(even):not(.otro){color:var(--gold)}
 .i-texto{display:grid;gap:0;counter-reset:n;border-top:1px solid var(--line)}
-.i-texto li:not(.otro){counter-increment:n;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.i-texto li:not(.otro){counter-increment:n;display:grid;grid-template-columns:calc(64*var(--u)) minmax(0,1fr);align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
 .i-texto li:not(.otro)::before{content:counter(n);color:var(--goldink);font-size:15px}
-.i-texto .vivo{font-size:18px;font-weight:500;letter-spacing:-.02em;justify-self:start}
+.i-texto .vivo{font-size:max(var(--min),var(--t-lista));font-weight:500;letter-spacing:-.02em;justify-self:start}
 
 .pildora{display:inline-flex;align-items:center;gap:12px;min-height:50px;padding:0 22px;border-radius:999px}
 .pildora.clara{background:var(--bg);color:var(--ink);--caret:var(--blue)}
@@ -98,40 +111,49 @@
 .pildora.oscura{padding:0;min-height:0}
 .ir{display:inline-flex;align-items:center;gap:8px;font-weight:500}
 
-.cabecera{display:grid;gap:18px;align-items:end}
-.cabecera>div{display:grid;gap:12px}
+.cabecera{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:calc(24*var(--u))}
+.cabecera>div{display:grid;gap:calc(10*var(--u))}
+.cabecera .v-verso{--t-verso:calc(33*var(--u));max-width:24ch;line-height:1.25}.cabecera .v-verso>*{text-wrap:balance}
 .foto-y-texto,.mitades{display:grid;gap:28px}
-.foto-y-texto>.hueco{max-width:300px}
+.foto-y-texto .v-lead{max-width:30ch;letter-spacing:0}
 .reunion{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
 .reunion .hueco{grid-row:span 2}.reunion .marco::before{display:none}
-.panel-app .reunion .dia{width:max-content;max-width:100%;min-height:48px;padding:0;border:0;border-bottom:1px dotted currentColor;border-radius:0;background:none;font:700 clamp(30px,5.4cqw,52px)/1 var(--title);letter-spacing:-.055em;cursor:pointer}
+.panel-app .reunion .dia{width:max-content;max-width:100%;min-height:48px;padding:0;border:0;border-bottom:1px dotted currentColor;border-radius:0;background:none;font:700 var(--t-dia)/1 var(--title);letter-spacing:-.055em;cursor:pointer}
 .reunion .dia option{font:400 16px/1.5 var(--title);letter-spacing:0;color:var(--ink)}
 .reunion .que{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
+.reunion .v-lead{--t-lead:calc(24*var(--u))}
 .reunion .que .vivo{flex:0 1 auto;min-width:9ch}
 .panel-app .reunion input{min-height:44px;padding:0;border:0;border-bottom:1px dotted currentColor;background:none;font-size:18px;color:var(--soft)}
 .lugar .vivo{margin-block:2px}
+.escena.centro>*{--t-titulo:calc(66.2*var(--u))}
+@media(max-width:759px){.escena.centro>*{--t-titulo:calc(36*var(--u))}}
 .escena.centro{justify-items:center;text-align:center;background:radial-gradient(70% 70% at 50% 50%,#2b2f37,var(--night))}
-.centro .vivo{margin-inline:auto}.centro .v-verso{width:auto;text-align:left}
+.centro .vivo{margin-inline:auto}.centro .v-verso{width:auto;max-width:min(100%,calc(820*var(--u)));text-align:left}
 .hueco-biblia{display:grid;place-items:center;max-width:340px;min-height:150px;padding:20px;border-block:1px solid var(--lineD);color:#a9a8a3;font-size:15px}
 .firma{width:100%;display:grid;gap:10px;margin-top:10px;padding-top:20px;border-top:1px solid var(--line)}
-.firma b{font:600 clamp(22px,2.6cqw,28px)/1.15 var(--title);letter-spacing:-.03em}
+.firma b{font:600 calc(28.8*var(--u))/1.15 var(--title);letter-spacing:-.03em}
 .pasos{display:grid;border-radius:var(--r);background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
 .paso{position:relative;display:grid;gap:14px;align-content:end;justify-items:start;min-height:210px;padding:22px}
 .paso>small{align-self:start;margin-bottom:auto}
 .paso+.paso{border-top:1px solid var(--line)}
 .paso>.vivo{width:100%}
-.rumbo{display:grid;gap:14px}
-.rumbo>div{display:grid;gap:20px;align-content:start;padding:clamp(22px,3.4cqw,36px);border-radius:var(--r)}
+.rumbo{display:grid;gap:calc(16*var(--u))}
+.escena .rumbo{--t-titulo:calc(63.4*var(--u));--t-texto:calc(21*var(--u));--cabe:calc(554*var(--u))}
+/* el título a un lado y la lista al otro, como en Nuestra fe */
+.escena.lado>.vivo{align-self:start}
+.escena.lado>*{--t-titulo:calc(72*var(--u));--cabe:calc(445*var(--u))}
+.mitades .v-portada{--t-portada:calc(115.2*var(--u));max-width:none}.mitades .v-portada>*{white-space:nowrap!important}
+.rumbo>div{display:grid;gap:20px;align-content:start;padding:calc(50*var(--u));border-radius:var(--r)}
 .rumbo .papel{box-shadow:inset 0 0 0 1px var(--line)}
 .menu-web.escena{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:16px 26px;padding-block:16px}
 .menu-web>*{width:auto!important}
 .menu-web img{height:46px;width:auto;filter:brightness(0) invert(1)}
 .menu-web .pildora{margin-left:auto;min-height:44px}
-.pie .v-gigante{white-space:nowrap}
+.pie .v-gigante>*{white-space:nowrap!important}.pie .v-lead{--t-lead:calc(23*var(--u));max-width:44ch}
 .pie-tres{display:grid;gap:24px;padding-top:24px;border-top:1px solid rgba(255,255,255,.18)}
 .pie-tres>div{display:grid;gap:10px;align-content:start;justify-items:start}
 .pie-tres .vivo:not(.corto){width:100%}
-.pie-tres p{font-size:17px;color:#dedcd6}
+.pie-tres p{font-size:max(var(--min),var(--t-texto));color:#dedcd6}
 .derechos{padding:16px 20px;border-radius:var(--r)}
 .buscador{gap:8px!important;font-family:Arial,sans-serif;color:#4d5156}
 .escena.compartir{max-width:520px;padding:0;gap:0;overflow:clip}.escena.compartir:focus-within{overflow:visible}
@@ -144,16 +166,19 @@
 .portada-esq{height:clamp(420px,46vw,560px);border-radius:var(--r)}.cinta-esq{height:clamp(152px,14.4vw,189px);border-radius:var(--r)}.cargando .sub{min-height:74px;align-content:start}
 
 @media(min-width:760px){
-  .cabecera{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px}
   .escena .cabecera{padding-bottom:14px}
-  .foto-y-texto{grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:44px}
+  .escena.foto-y-texto{grid-template-columns:38.86% 39.39%;column-gap:5.45%;justify-content:center}
+  .escena.foto-y-texto>*{--cabe:calc(510*var(--u))}
   .foto-y-texto>div:last-child{align-self:center}
-  .mitades{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:44px}
+  .escena.mitades{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:6.55%}
+  .escena.mitades>*{--cabe:calc(562*var(--u))}
+  .escena.lado{grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);column-gap:3.64%}
   .reunion{grid-template-columns:72px minmax(0,1.1fr) minmax(0,1.3fr) auto;gap:24px}
   .reunion .hueco{grid-row:auto}.reunion .que{grid-column:auto}
   .escena.lugar{grid-template-columns:minmax(0,1fr) auto;align-items:end}
-  .pasos{grid-template-columns:1fr 1fr}
-  .paso:nth-child(2){border-top:0}.paso:nth-child(even){border-left:1px solid var(--line)}
+  .pasos{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .paso{padding:calc(26*var(--u));min-height:calc(420*var(--u))}
+  .paso+.paso{border-top:0;border-left:1px solid var(--line)}
   .rumbo,.tarjetas{grid-template-columns:1fr 1fr}
   .pie-tres{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
@@ -161,7 +186,13 @@
   .cinta-esq{height:231px}.cargando .sub{min-height:97px}
   .portada .fondo{inset:0 0 30%;grid-template-columns:1fr 1fr}.portada .fondo img:nth-child(3){display:none}
   .portada .fondo::after{background:linear-gradient(0deg,var(--night),rgba(18,19,22,.5) 55%,rgba(18,19,22,.2))}
-  .foto-y-texto>.hueco{max-width:none}
+  .cabecera .v-verso{--t-verso:calc(24*var(--u))}
+  .reunion .v-lead,.pie .v-lead{--t-lead:calc(18*var(--u))}
+  .firma b{font-size:calc(22*var(--u))}
+  .escena .rumbo{--t-titulo:calc(40*var(--u));--t-texto:calc(18*var(--u));--cabe:calc(306*var(--u))}.rumbo>div{padding:calc(26*var(--u))}
+  .escena.tinta>*{--u:1px}.lugar .v-direccion{max-width:calc(306*var(--u))}
+  .escena.lado>*{--t-titulo:calc(40*var(--u));--cabe:calc(351*var(--u))}
+  .mitades .v-portada{--t-portada:calc(66.3*var(--u))}
 }
 
 /* ---------- carrusel de ministerios: las puertas de la web, con la abierta lista para escribir ---------- */
