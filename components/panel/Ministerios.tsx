@@ -7,6 +7,7 @@ import { esVideo, MAX_MINISTERIOS, MIN_MINISTERIOS, type Contenido, type Foto, t
 import { ElegirColor } from './ElegirColor';
 import { Hueco } from './Hueco';
 import { ponTexto, T, Vivo, type Parte } from './Vivo';
+import { Suave } from './Suave';
 
 const LADOS = { izq: 'A la izquierda', der: 'A la derecha', aba: 'Abajo', arr: 'Arriba' } as const;
 const CENTRO = { x: '50%', y: '30%' };
@@ -123,7 +124,7 @@ export function Ministerios({ c, cambiar }: Parte) {
           <button type="button" className="boton" disabled={cual === total - 1} onClick={() => correr(cual + 1)}>Mover después</button>
           {total > MIN_MINISTERIOS && !quitando && <button type="button" className="texto peligro" onClick={() => setQuitando(true)}>Quitar este ministerio</button>}
         </div>
-        {quitando && (
+        <Suave>{quitando && (
           <div className="aviso" role="alert">
             <p>¿Quitar <b>{m.nombre}</b>? Sale de la web cuando se publique. Desde Historial se puede recuperar.</p>
             <div className="acciones">
@@ -131,7 +132,7 @@ export function Ministerios({ c, cambiar }: Parte) {
               <button type="button" className="texto peligro" onClick={() => { cambiar((x) => { x.ministerios.splice(cual, 1); }); elegir(Math.max(0, cual - 1)); }}>Sí, quitarlo</button>
             </div>
           </div>
-        )}
+        )}</Suave>
       </div>
       </>}
     </>

@@ -6,6 +6,7 @@ import { Recortador } from './Recortador';
 import { RecortadorVideo } from './RecortadorVideo';
 import { abrirFoto, abrirVideo, subirFoto, traerFoto, subirTramo, subirVideo, type Corte, type VideoAbierto } from './subir';
 import type { Tramo } from './video';
+import { Suave } from './Suave';
 
 type Props = {
   medio: Medio | null;
@@ -93,8 +94,8 @@ export function Hueco({ medio, cambiar, video, etiqueta, sinAlt }: Props) {
           <input id={id} value={medio.alt} maxLength={160} placeholder="Una joven canta en el culto" onChange={(e) => cambiar({ ...medio, alt: e.target.value })} />
         </div>
       )}
-      {mesa && <Recortador foto={mesa.foto} puesta={mesa.puesta} error={mesa.error} usar={usar} cancelar={cerrarMesa} otra={() => entrada.current?.click()} />}
-      {clip && <RecortadorVideo video={clip} usar={usarClip} cancelar={cerrarClip} />}
+      <Suave encima>{mesa && <Recortador foto={mesa.foto} puesta={mesa.puesta} error={mesa.error} usar={usar} cancelar={cerrarMesa} otra={() => entrada.current?.click()} />}</Suave>
+      <Suave encima>{clip && <RecortadorVideo video={clip} usar={usarClip} cancelar={cerrarClip} />}</Suave>
     </div>
   );
 }

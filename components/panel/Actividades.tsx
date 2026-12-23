@@ -6,6 +6,7 @@ import { esVideo, MAX_ACTIVIDADES, MAX_DIAS_ACTIVIDAD, type Actividad, type Foto
 import { Dias } from '../Dias';
 import { Hueco } from './Hueco';
 import { T, Vivo, type Parte } from './Vivo';
+import { Suave } from './Suave';
 
 type Borrador = Omit<Actividad, 'portada'> & { portada: Foto | null };
 const VACIA: Borrador = { nombre: '', descripcion: '', inicio: '', portada: null };
@@ -107,7 +108,7 @@ export function Actividades({ c, cambiar }: Parte) {
         <h3>{actual ? 'Cuándo es' : 'Nueva actividad'}</h3>
         <Fechas a={a} cambiar={editar} />
         <p className={error && !error.startsWith('Falta') ? 'error' : 'nota'} role="status">{error || (e === 'terminada' ? 'Ya terminó y no se ve en la web.' : `Se ve en la web desde que publiques hasta ${a.fin !== undefined ? 'su último día' : 'ese día'}, y después se quita sola.`)}</p>
-        {!aviso && (
+        <Suave>{!aviso && (
           <div className="acciones">
             {actual ? <>
               {caben && <button type="button" className="boton" onClick={() => abrir('nueva')}>Agregar actividad</button>}
@@ -118,9 +119,9 @@ export function Actividades({ c, cambiar }: Parte) {
               {lista.length > 0 && <button type="button" className="boton" onClick={() => abrir(orden[0].i)}>Cancelar</button>}
             </>}
           </div>
-        )}
+        )}</Suave>
         {actual && !caben && <p className="nota">Caben {SEIS[MAX_ACTIVIDADES]} a la vez. Quita una que ya terminó para agregar otra.</p>}
-        {aviso && actual && (
+        <Suave>{aviso && actual && (
           <div className="aviso" role="alert">
             {aviso === 'quitar'
               ? <p>¿Quitar <b>{actual.nombre}</b>? {e === 'terminada' ? 'En la web ya no se ve.' : 'Sale de la web cuando se publique.'} Desde Historial se puede recuperar.</p>
@@ -130,7 +131,7 @@ export function Actividades({ c, cambiar }: Parte) {
               <button type="button" className="texto peligro" onClick={() => quitar(aviso === 'quitar' ? [cual as number] : terminadas.map((x) => x.i))}>{aviso === 'quitar' ? 'Sí, quitarla' : 'Sí, quitarlas'}</button>
             </div>
           </div>
-        )}
+        )}</Suave>
       </div>
     </>
   );

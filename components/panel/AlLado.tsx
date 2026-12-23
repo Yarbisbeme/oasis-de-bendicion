@@ -6,6 +6,7 @@ import type { Tarjeta } from '@/contenido/asistente';
 import { MAX_MENSAJE, recuerdo, trozosDe, type Mensaje } from '@/contenido/charla';
 import { claseDe, enUnRenglon, MAX_ALREDEDOR, porCompletar, type Clase } from '@/contenido/retoques';
 import { escribir } from './escribir';
+import { Suave } from './Suave';
 import './allado.css';
 
 /* El asistente al lado de lo que se edita. Vive en el armazón del panel: la conversación sigue al cambiar de parte o de página.
@@ -58,7 +59,7 @@ export function AlLado({ children }: { children: ReactNode }) {
   return (
     <ConLado value={lado}>
       {children}
-      {abierto && <Charla lado={lado} charla={charla} setCharla={setCharla} cerrar={() => setAbierto(false)} />}
+      <Suave encima>{abierto && <Charla lado={lado} charla={charla} setCharla={setCharla} cerrar={() => setAbierto(false)} />}</Suave>
     </ConLado>
   );
 }

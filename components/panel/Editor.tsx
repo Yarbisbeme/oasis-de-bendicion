@@ -14,6 +14,7 @@ import { Cabeza } from './Cabeza';
 import { Fe, Google, Invitaciones, MenuPie, Muro, NombreZona, Pasos, Pastores, Reuniones, Versiculo } from './Escenas';
 import { FrasesWeb } from './FrasesWeb';
 import { Ministerios } from './Ministerios';
+import { Suave } from './Suave';
 import { Publicar, type Fase } from './Publicar';
 import { ConIA, type Pruebas } from './Retoque';
 import { VistaPrevia } from './VistaPrevia';
@@ -136,9 +137,12 @@ export function Editor({ inicial, revision, publicado, admin, conIA, aviso: avis
     quitarPrueba.current?.();
     if (porTerminar('Avisar')) return;
     setAvisando(true); setError('');
+    // con menos tiempo no se alcanza a leer que está avisando
+    const minimo = new Promise((r) => setTimeout(r, 700));
     try {
       if (await guardarYa()) {
         const r = await avisar(cambiadas);
+        await minimo;
         if (r.ok) setAviso(r.aviso); else setError(r.error);
       }
     } catch { setError('No hay conexión. Tus cambios están guardados; avisa otra vez en un momento.'); }
@@ -196,17 +200,17 @@ export function Editor({ inicial, revision, publicado, admin, conIA, aviso: avis
       </div>
 
       <div className="flota">
-        {error && (
+        <Suave>{error && (
           <div className="fallo" role="alert">
             <p>{error}</p>
             {cerrado.current ? <button type="button" onClick={() => { sucio.current = false; location.reload(); }}>Cargar lo último</button>
               : estado === 'error' && <button type="button" onClick={() => guardarYa()}>Reintentar</button>}
           </div>
-        )}
+        )}</Suave>
         {admin && <Publicar fase={fase} partes={partes} alPulsar={alPublicar} />}
-        {!admin && cambiadas.length > 0 && estado !== 'error' && (
+        <Suave>{!admin && cambiadas.length > 0 && estado !== 'error' && (
           <Avisar partes={partes} aviso={aviso} nuevo={!aviso || estado !== 'guardado' || rev.current > aviso.revision} ocupado={avisando} alPulsar={alAvisar} />
-        )}
+        )}</Suave>
         <span className="oculto" role="status">{fase === 'va' ? 'Publicando…' : fase === 'hecho' ? 'Publicado. Ya está en la web.' : ''}</span>
       </div>
     </>

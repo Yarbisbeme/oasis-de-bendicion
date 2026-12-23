@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Zona } from '@/contenido/textos';
 import type { Contenido } from '@/contenido/tipos';
+import { Suave } from './Suave';
 import type { Aviso } from './Vista';
 
 /** Las pantallas en que se enseña: una computadora corriente y un celular. */
@@ -65,7 +66,7 @@ export function VistaPrevia({ c, zona }: { c: Contenido; zona: Zona }) {
         <button type="button" id="previa-abrir" className="texto" aria-expanded={abierta} onClick={alternar}>{abierta ? 'Ocultar la vista' : 'Ver cómo queda en la web'}</button>
         <a className="texto" href={pagina} target="_blank" rel="noopener">Abrirla completa <span aria-hidden="true">↗</span></a>
       </div>
-      {abierta && (
+      <Suave>{abierta && (
         <div ref={caja} className="previa-pantallas">
           {medida.ancho > 0 && van.map((p, i) => {
             const k = alto / p.alto;
@@ -79,7 +80,7 @@ export function VistaPrevia({ c, zona }: { c: Contenido; zona: Zona }) {
             );
           })}
         </div>
-      )}
+      )}</Suave>
     </div>
   );
 }
