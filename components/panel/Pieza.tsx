@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { tonos, type Diseno } from '@/contenido/diseno';
+import './pieza.css';
 import { ajustar, encuadre, marcoDe, pintura, veloDe } from './lienzo';
 
 type Props = {

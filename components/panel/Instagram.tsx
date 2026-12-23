@@ -10,6 +10,7 @@ import { aInstante, deInstante, diceHora, MAX_DIAS_PROGRAMADA, problemaHora } fr
 import type { leerInstagram, Publicacion } from '@/servidor/instagram';
 import { Cabeza } from './Cabeza';
 import type { Mesa } from './Estudio';
+import { Ideas, type Idea } from './Ideas';
 import { RecortadorVideo } from './RecortadorVideo';
 import { abrirVideo, subirDiseno, subirTramo, type VideoAbierto } from './subir';
 import type { Tramo } from './video';
@@ -17,7 +18,7 @@ import type { Tramo } from './video';
 const Estudio = dynamic(() => import('./Estudio'), { ssr: false });
 
 /** Lo que el estudio puede traer de la web. */
-type Web = { traidos: Traido[]; fotos: FotoWeb[]; logo: string; hoy: NonNullable<Diseno['fecha']> };
+type Web = { traidos: Traido[]; fotos: FotoWeb[]; ideas: Idea[]; logo: string; hoy: NonNullable<Diseno['fecha']> };
 const FORMATOS: [Formato, string][] = [['publicacion', 'Publicación'], ['historia', 'Historia'], ['reel', 'Reel']];
 const NADA: Record<Formato, MedioIG[]> = { publicacion: [], historia: [], reel: [] };
 const AGREGAR: Record<Formato, [string, string]> = {
@@ -41,6 +42,8 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }
   const setMedios = (f: (m: MedioIG[]) => MedioIG[]) => setTodos((v) => ({ ...v, [formato]: f(v[formato]) }));
   // la pendiente que se está cambiando, o null si es nueva
   const [editando, setEditando] = useState<number | null>(null);
+  // el diseño listo que se tocó: la tarjeta lo abre en el editor
+  const [pedido, setPedido] = useState<Diseno | null>(null);
   const publicacion = () => ({ texto: historia ? '' : texto, medios });
   const [error, setError] = useState(''), [aviso, setAviso] = useState('');
   // "nueva" es la de la tarjeta; si no, una de la lista a la que se le cambia la hora
@@ -109,14 +112,14 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }
 
   return (
     <>
-      <Cabeza titulo="Instagram" meta={admin ? 'Arma la publicación como se verá en Instagram y publícala desde aquí.' : 'Arma la publicación como se verá en Instagram. Un administrador la revisa y la publica.'} />
+      <Cabeza titulo="Instagram" meta={admin ? undefined : 'Arma la publicación como se verá en Instagram. Un administrador la revisa y la publica.'} />
       {cuenta.aviso && <p className="aviso">{cuenta.aviso}</p>}
       <div className="ig">
         <div className="ig-armar" ref={tarjeta}>
           <div className="segmento" role="group" aria-label="Qué vas a subir">
             {FORMATOS.map(([f, nombre]) => <button key={f} type="button" aria-pressed={formato === f} disabled={ocupado || subiendo} onClick={() => { setFormato(f); setError(''); setAviso(''); }}>{nombre}</button>)}
           </div>
-          <Tarjeta key={editando ?? 'nueva'} formato={formato} otros={Object.values(todos).flat()} cuenta={cuenta} texto={texto} setTexto={setTexto} medios={medios} setMedios={setMedios} trabado={ocupado} setSubiendo={setSubiendo} web={web} />
+          <Tarjeta key={editando ?? 'nueva'} formato={formato} otros={Object.values(todos).flat()} cuenta={cuenta} texto={texto} setTexto={setTexto} medios={medios} setMedios={setMedios} trabado={ocupado} setSubiendo={setSubiendo} web={web} pedido={pedido} atendido={() => setPedido(null)} />
           <p className="error" role="alert">{error}</p>
           <p className="nota" role="status">{aviso}</p>
           {abierta?.programada && <p className="nota">{admin ? 'Si la guardas con cambios, pierde la hora hasta que la programes otra vez.' : 'Si la cambias pierde la hora. Un administrador tiene que programarla otra vez.'}</p>}
@@ -130,31 +133,30 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }
         </div>
 
         <div className="ig-listas">
-          <section aria-labelledby="ig-por">
+          {abiertas.length > 0 && <section aria-labelledby="ig-por">
             <h2 id="ig-por">Por publicar</h2>
-            {abiertas.length ? (
-              <ul className="ig-lista">
-                {abiertas.map((p) => (
-                  <li key={p.id} aria-current={editando === p.id || undefined}>
-                    <img src={portada(p.medios[0])} alt="" loading="lazy" />
-                    <div>
-                      <b>{resumen(p)}</b>
-                      {p.estado === 'enviando' ? <Siguiendo id={p.id} admin={admin} /> : <span>{esHistoria(p.medios) && 'Historia. '}{editando === p.id ? 'La estás cambiando' : `La preparó ${p.autor}`}</span>}
-                      {p.estado === 'pendiente' && p.programada && <strong>Sale {enTexto(p.programada)}</strong>}
-                      {p.estado === 'pendiente' && p.fallo && <span className="error">{p.fallo}</span>}
-                      {p.estado === 'pendiente' && editando !== p.id && (
-                        <div className="acciones chicas">
-                          <button type="button" disabled={ocupado || subiendo || !cabeAbrir(p)} title={cabeAbrir(p) ? undefined : 'Primero guarda o publica la que estás armando'} aria-label={`Abrir: ${resumen(p)}`} onClick={() => abrir(p)}>{admin && !p.programada ? 'Revisar y publicar' : 'Cambiar'}</button>
-                          {admin && p.programada && <button type="button" disabled={ocupado} aria-busy={esperando(`hora${p.id}`)} aria-label={`Cambiar la hora: ${resumen(p)}`} onClick={() => setHorario(p)}>{esperando(`hora${p.id}`) ? 'Guardando…' : 'Cambiar la hora'}</button>}
-                          {(admin || p.mia) && <button type="button" disabled={ocupado} aria-busy={esperando(`no${p.id}`)} aria-label={`Quitar: ${resumen(p)}`} onClick={() => hacer(`no${p.id}`, async () => { const r = await quitarInstagram(p.id); return r.ok ? 'Se quitó.' : r; })}>{esperando(`no${p.id}`) ? 'Quitando…' : 'Quitar'}</button>}
-                        </div>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="nota">No hay ninguna esperando.</p>}
-          </section>
+            <ul className="ig-lista">
+              {abiertas.map((p) => (
+                <li key={p.id} aria-current={editando === p.id || undefined}>
+                  <img src={portada(p.medios[0])} alt="" loading="lazy" />
+                  <div>
+                    <b>{resumen(p)}</b>
+                    {p.estado === 'enviando' ? <Siguiendo id={p.id} admin={admin} /> : <span>{esHistoria(p.medios) && 'Historia. '}{editando === p.id ? 'La estás cambiando' : `La preparó ${p.autor}`}</span>}
+                    {p.estado === 'pendiente' && p.programada && <strong>Sale {enTexto(p.programada)}</strong>}
+                    {p.estado === 'pendiente' && p.fallo && <span className="error">{p.fallo}</span>}
+                    {p.estado === 'pendiente' && editando !== p.id && (
+                      <div className="acciones chicas">
+                        <button type="button" disabled={ocupado || subiendo || !cabeAbrir(p)} title={cabeAbrir(p) ? undefined : 'Primero guarda o publica la que estás armando'} aria-label={`Abrir: ${resumen(p)}`} onClick={() => abrir(p)}>{admin && !p.programada ? 'Revisar y publicar' : 'Cambiar'}</button>
+                        {admin && p.programada && <button type="button" disabled={ocupado} aria-busy={esperando(`hora${p.id}`)} aria-label={`Cambiar la hora: ${resumen(p)}`} onClick={() => setHorario(p)}>{esperando(`hora${p.id}`) ? 'Guardando…' : 'Cambiar la hora'}</button>}
+                        {(admin || p.mia) && <button type="button" disabled={ocupado} aria-busy={esperando(`no${p.id}`)} aria-label={`Quitar: ${resumen(p)}`} onClick={() => hacer(`no${p.id}`, async () => { const r = await quitarInstagram(p.id); return r.ok ? 'Se quitó.' : r; })}>{esperando(`no${p.id}`) ? 'Quitando…' : 'Quitar'}</button>}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>}
+          {web.ideas.length > 0 && <Ideas ideas={web.ideas} historia={historia} logo={web.logo} trabado={ocupado || subiendo || (historia ? medios.length > 0 : todos.publicacion.length >= MAX_FOTOS)} abrir={(d) => { if (formato === 'reel') setFormato('publicacion'); setPedido(d); }} />}
           {publicadas.length > 0 && (
             <section aria-labelledby="ig-ya">
               <h2 id="ig-ya">Publicadas desde aquí</h2>
@@ -238,10 +240,11 @@ type PropsTarjeta = {
   formato: Formato; /** Lo que hay en todos los formatos. */ otros: MedioIG[];
   cuenta: Props['cuenta']; texto: string; setTexto: (t: string) => void;
   medios: MedioIG[]; setMedios: (f: (m: MedioIG[]) => MedioIG[]) => void; trabado: boolean; setSubiendo: (s: boolean) => void; web: Web;
+  pedido: Diseno | null; atendido: () => void;
 };
 
 /** La publicación tal como sale: se toca la foto para ponerla y se escribe el texto en su sitio. */
-function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, trabado, setSubiendo, web }: PropsTarjeta) {
+function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, trabado, setSubiendo, web, pedido, atendido }: PropsTarjeta) {
   const entrada = useRef<HTMLInputElement>(null), idTexto = useId(), idAlt = useId();
   const [ver, setVer] = useState(0), [avance, setAvance] = useState<number | null>(null), [error, setError] = useState('');
   const [clip, setClip] = useState<VideoAbierto | null>(null), [abriendo, setAbriendo] = useState(false);
@@ -251,6 +254,12 @@ function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, t
   const historia = formato === 'historia', caben = formato === 'publicacion' ? MAX_FOTOS - medios.length : 1 - medios.length;
 
   useEffect(() => { setSubiendo(ocupada || !!clip || !!estudio); }, [ocupada, clip, estudio, setSubiendo]);
+
+  useEffect(() => {
+    if (!pedido) return;
+    setError(''); setMesa({ d: pedido, propia: null }); setEstudio({ cual: null, archivos: [] });
+    atendido();
+  }, [pedido, atendido]);
 
   async function elegirVideo(archivo?: File) {
     if (!archivo) return;
