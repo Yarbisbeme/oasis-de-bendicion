@@ -16,10 +16,12 @@ import { clienteSesion } from './supabase';
    panel, el siguiente pedido ya la usa: no hay nada que entrenar. */
 
 /** Los modelos que se prueban, en orden, con lo que ayuda a cada uno a no gastar la respuesta pensando. Los de Gemini van primero:
-    los gratuitos de NVIDIA a veces tardan más de medio minuto, y quedan de respaldo. El nombre es el de la API, que a veces no es el de la página. */
+    los gratuitos de NVIDIA a veces tardan más de medio minuto, y quedan de respaldo. Entre los de Gemini va delante el que más contesta según los
+    registros, y hay varios porque cada uno se satura por su cuenta. El nombre es el de la API, que a veces no es el de la página. */
 const AJUSTES: Record<string, object> = {
-  'gemini-helium': { reasoning_effort: 'minimal' },
   'gemini-4-hydrogen': { reasoning_effort: 'low' },
+  'gemini-3.5-flash-lite': {},
+  'gemini-helium': { reasoning_effort: 'minimal' },
   'qwen/qwen4-35b-a3b': { chat_template_kwargs: { enable_thinking: false } },
   'z-ai/glm-5.3-flash': { reasoning_effort: 'low' },
 };
@@ -38,8 +40,11 @@ function opciones(): Opcion[] {
   });
 }
 
-/** Lo que se espera a cada modelo sin que escriba nada, y a todos juntos. La ruta permite 120 segundos: siempre alcanza para contestar algo. */
-const ESPERA = 20000, PLAZO = 80000;
+/** Lo que se espera la primera palabra mientras quede otro modelo por probar, lo que se espera al último o entre una palabra y otra, y a todos juntos.
+    La ruta permite 120 segundos: siempre alcanza para contestar algo. */
+const PRIMERA = 12000, ESPERA = 20000, PLAZO = 80000;
+/** Antes de volver a preguntarle a un modelo que estaba saturado. */
+const RESPIRO = 1500;
 /** Un texto usa unos 500. El resto es para los modelos que piensan antes de escribir. */
 const MAX_TOKENS = 3000;
 const EJEMPLOS = 6;
@@ -239,18 +244,23 @@ export async function preparar(pedido: PedidoTexto | PedidoRetoque | PedidoCharl
 /** Lo que va escribiendo la IA. "corte" avisa si la persona se fue. */
 export async function* escribir({ messages, tardo }: Preparado, corte: AbortSignal): AsyncGenerator<Trozo, void> {
   const quienes = opciones(), limite = Date.now() + PLAZO;
-  let ocupado = false, cortada: Trozo | null = null;
+  // los saturados (503) se prueban otra vez, una sola, antes de pasar al servicio de respaldo: suele durar segundos
+  const cola = quienes.map((q) => ({ ...q, otraVez: false }));
+  let ocupado = false, saturado = false, cortada: Trozo | null = null;
   // servicios que no aceptaron la clave: no se les vuelve a preguntar
   const cerrados = new Set<string>();
-  for (const { modelo, url, clave } of quienes) {
+  while (cola.length) {
+    const quien = cola.shift()!, { modelo, url, clave } = quien;
     if (cerrados.has(url)) continue;
+    if (quien.otraVez) await new Promise((r) => setTimeout(r, RESPIRO));
+    if (corte.aborted) return;
     const empieza = Date.now();
     if (limite - empieza < 5000) break;
     // el reloj cuenta hasta la primera palabra y vuelve a empezar con cada una: escribir un texto largo no es estar colgado
     const colgado = new AbortController();
     let reloj: ReturnType<typeof setTimeout> | undefined;
-    const esperar = () => { clearTimeout(reloj); reloj = setTimeout(() => colgado.abort(new DOMException('', 'TimeoutError')), Math.max(0, Math.min(ESPERA, limite - Date.now()))); };
-    esperar();
+    const esperar = (ms: number) => { clearTimeout(reloj); reloj = setTimeout(() => colgado.abort(new DOMException('', 'TimeoutError')), Math.max(0, Math.min(ms, limite - Date.now()))); };
+    esperar(cola.length ? PRIMERA : ESPERA);
     let crudo = '', visto = '', primera = 0, entero = false;
     try {
       const r = await fetch(`${url}/chat/completions`, {
@@ -261,6 +271,11 @@ export async function* escribir({ messages, tardo }: Preparado, corte: AbortSign
       });
       if (!r.ok || !r.body) {
         if (r.status === 429) ocupado = true;
+        if (r.status === 503) {
+          saturado = true;
+          const respaldo = cola.findIndex((q) => q.url !== url);
+          if (!quien.otraVez) cola.splice(respaldo < 0 ? cola.length : respaldo, 0, { ...quien, otraVez: true });
+        }
         if (r.status === 401 || r.status === 403) cerrados.add(url);
         console.warn('La IA rechazó el pedido:', modelo, r.status);
         continue;
@@ -273,7 +288,7 @@ export async function* escribir({ messages, tardo }: Preparado, corte: AbortSign
         const va = limpio(crudo);
         if (!va || va === visto) continue;
         primera ||= Date.now();
-        esperar();
+        esperar(ESPERA);
         visto = va;
         yield { va };
       }
@@ -290,5 +305,6 @@ export async function* escribir({ messages, tardo }: Preparado, corte: AbortSign
   }
   if (cortada) return yield cortada;
   if (quienes.every((q) => cerrados.has(q.url))) return yield no('El servicio de IA no aceptó la clave. Revísala en Vercel.');
-  yield no(ocupado ? 'Se hicieron muchos pedidos seguidos. Espera un minuto y vuelve a intentarlo.' : 'La IA no respondió. Inténtalo en un momento.');
+  yield no(ocupado ? 'Se hicieron muchos pedidos seguidos. Espera un minuto y vuelve a intentarlo.'
+    : saturado ? 'El servicio de IA está saturado ahora mismo. No es por tu texto. Inténtalo en unos minutos.' : 'La IA no respondió. Inténtalo en un momento.');
 }
