@@ -6,12 +6,13 @@
 .avisar .avisar-acciones{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .hoja:has(.avisar){padding-bottom:260px}
 /* después de la primera vez: un botón, sin letras alrededor */
-.avisar-corto{display:flex;align-items:center;height:44px;border-radius:22px;background:var(--blue);box-shadow:0 0 0 3px var(--bg),0 6px 18px rgba(18,19,22,.24)}
-.panel-app .avisar-corto button{height:44px;border:0;background:none;color:#fff;font-size:15px;font-weight:500;border-radius:22px}
+.avisar-corto{display:flex;align-items:center;height:44px;border-radius:22px;overflow:hidden;background:var(--blue);box-shadow:0 0 0 3px var(--bg),0 6px 18px rgba(18,19,22,.24)}
+.panel-app .avisar-corto button{height:44px;border:0;background:none;color:#fff;font-size:15px;font-weight:500;border-radius:0}
 .avisar-corto .avisar-boton{padding:0 18px}
 .avisar-corto .avisar-boton:not(:last-child){padding-right:12px}
-.avisar-corto .avisar-duda{width:44px;padding:0;border-left:1px solid rgba(255,255,255,.28)!important;border-radius:0 22px 22px 0!important}
-.avisar-corto button:hover:not(:disabled){background:var(--blue2)}
+.panel-app .avisar-corto .avisar-duda{width:44px;padding:0;border-left:1px solid rgba(255,255,255,.28)}
+@media(hover:hover){.panel-app .avisar-corto button:hover:not(:disabled){background:var(--blue2)}}
+.panel-app .avisar-corto button:focus-visible{outline:2px solid #fff;outline-offset:-5px;border-radius:22px}
 .avisado{padding:8px 14px;border-radius:20px;background:var(--paper);color:var(--soft);font-size:14px;font-weight:500;box-shadow:0 0 0 1px var(--line)}
 @media(max-width:759px){
   .avisar{width:calc(100vw - 2*var(--pad));gap:10px;padding:12px 14px;font-size:14px}
