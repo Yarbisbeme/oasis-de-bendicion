@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { anchoDeTitulo } from '@/contenido/portada';
 import { TEXTOS, textosDe, type ClaveTexto } from '@/contenido/textos';
 import type { Contenido } from '@/contenido/tipos';
 import type { Cambia } from './Editor';
@@ -64,7 +65,7 @@ export function Vivo({ como, nombre, valor, max, ayuda, ejemplo, corto, comillas
     if (sobra > 0) e.style.marginLeft = `${-sobra}px`;
   });
   return (
-    <span className={`vivo v-${como}${corto ? ' corto' : ''}${comillas && valor ? ' comillas' : ''}`}>
+    <span className={`vivo v-${como}${corto ? ' corto' : ''}${comillas && valor ? ' comillas' : ''}`} style={como === 'titulo' ? { '--em': anchoDeTitulo(valor || ejemplo || nombre) } as CSSProperties : undefined}>
       <span className={valor ? 'espejo' : 'espejo sin'} aria-hidden="true">
         {!valor ? ejemplo ?? `+ ${nombre}` : corte < 0 ? valor : <>{valor.slice(0, corte)}<em className={resalta!.color}>{valor.slice(corte, fin)}</em>{valor.slice(fin)}</>}
         {comillas && valor && '”'}{'\u200b'}

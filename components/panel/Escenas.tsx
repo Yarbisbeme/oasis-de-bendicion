@@ -170,9 +170,9 @@ export function Fe(p: Parte) {
           <div className="papel"><T {...p} k="vision" como="titulo" /><T {...p} k="visionTexto" como="texto" /></div>
         </div>
       </div>
-      <div className="escena noche"><T {...p} k="valoresTitulo" como="titulo" /><Items nombre={t.valoresTitulo} como="enlace" max={120} tope={40} valor={c.fe.valores} cambiar={(l) => cambiar((x) => { x.fe.valores = l; })} /></div>
-      <div className="escena claro"><T {...p} k="credoTitulo" como="titulo" /><Items nombre={t.credoTitulo} como="texto" max={120} tope={40} valor={c.fe.credo} cambiar={(l) => cambiar((x) => { x.fe.credo = l; })} /></div>
-      <div className="escena noche"><T {...p} k="principiosTitulo" como="titulo" /><Items nombre={t.principiosTitulo} como="enlace" max={120} tope={40} valor={c.fe.principios} cambiar={(l) => cambiar((x) => { x.fe.principios = l; })} /></div>
+      <div className="escena noche lado"><T {...p} k="valoresTitulo" como="titulo" /><Items nombre={t.valoresTitulo} como="enlace" max={120} tope={40} valor={c.fe.valores} cambiar={(l) => cambiar((x) => { x.fe.valores = l; })} /></div>
+      <div className="escena claro lado"><T {...p} k="credoTitulo" como="titulo" /><Items nombre={t.credoTitulo} como="texto" max={120} tope={40} valor={c.fe.credo} cambiar={(l) => cambiar((x) => { x.fe.credo = l; })} /></div>
+      <div className="escena noche lado"><T {...p} k="principiosTitulo" como="titulo" /><Items nombre={t.principiosTitulo} como="enlace" max={120} tope={40} valor={c.fe.principios} cambiar={(l) => cambiar((x) => { x.fe.principios = l; })} /></div>
     </>
   );
 }
