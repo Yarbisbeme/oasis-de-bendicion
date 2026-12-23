@@ -461,8 +461,13 @@ html.sin-scroll{overflow:hidden}
 .ig-cuenta img{flex:none;width:34px;height:34px;border-radius:50%;object-fit:cover}
 .ig-cuenta img.logo{border-radius:0;object-fit:contain}
 .ig-medio{display:block;width:100%;aspect-ratio:4/5;padding:0;border:0;background:var(--plaster);color:var(--soft);font-weight:500}
-.ig-medio.nuevo:hover:not(:disabled){color:var(--ink);background:#dedcd6}
-.panel-app .ig-medio.nuevo:disabled{opacity:1}
+.ig-medio.historia{aspect-ratio:9/16}
+.ig-nuevo{display:grid;grid-template-rows:1fr 1fr}
+.ig-nuevo button{display:grid;place-content:center;gap:4px;padding:16px;border:0;background:none;color:var(--ink);font-weight:600;font-size:18px;letter-spacing:-.02em;text-align:center}
+.ig-nuevo button+button{border-top:1px solid var(--line)}
+.ig-nuevo button:hover:not(:disabled){background:#dedcd6}
+.ig-nuevo small{font-weight:400;letter-spacing:0}
+.panel-app .ig-aviso{margin-inline:14px;color:var(--soft);font-size:15px}
 .ig-medio :is(img,video){display:block;width:100%;height:100%;object-fit:cover}
 .ig-medio.video{background:var(--night)}.ig-medio.video video{object-fit:contain}
 .ig-avance{position:relative;padding:0 14px 8px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}

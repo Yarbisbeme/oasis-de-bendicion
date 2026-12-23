@@ -4,13 +4,14 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { refresh, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
 import { z } from 'zod';
 import { ETIQUETA } from '@/contenido';
 import { esquemaContenido, esquemaFoto, esquemaFrase, primerError } from '@/contenido/esquema';
 import { conHorario } from '@/contenido/horario';
 import type { MedioIG } from '@/contenido/instagram';
 import type { Contenido, Foto, Frase } from '@/contenido/tipos';
-import { enviar, esquemaPublicacion, seguir } from '@/servidor/instagram';
+import { enviar, esquemaPublicacion, seguir, vigilar } from '@/servidor/instagram';
 import { conPermiso, quienEs } from '@/servidor/sesion';
 import { clienteServidor, clienteSesion, configurado } from '@/servidor/supabase';
 
@@ -198,11 +199,12 @@ export async function quitarInstagram(id: number): Promise<Hecho> {
 export async function enviarInstagram(id: number, revision: number): Promise<Hecho> {
   if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede publicar.');
   const mal = await enviar(z.number().int().parse(id), z.number().int().parse(revision));
+  if (!mal) after(() => vigilar(id));
   refresh();
   return mal ? fallo(mal) : { ok: true };
 }
 
-/** Pregunta si ya está lista y la publica. true: terminó, bien o mal. */
+/** Pregunta si ya salió. Si el servidor la dejó a medias, la termina. true: ya no hay que esperar. */
 export async function seguirInstagram(id: number): Promise<boolean> {
   if (!(await conPermiso('admin'))) return false;
   const termino = await seguir(z.number().int().parse(id));
