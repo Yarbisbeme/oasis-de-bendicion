@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { guardar, publicar } from '@/app/(panel)/panel/acciones';
+import { avisar, guardar, publicar } from '@/app/(panel)/panel/acciones';
 import { portadaDe } from '@/contenido/portada';
 import { porCompletar } from '@/contenido/retoques';
 import { claves, nombreZona, TEXTOS, textosDe, zonas, type Zona } from '@/contenido/textos';
 import type { Contenido } from '@/contenido/tipos';
+import type { Aviso } from '@/servidor/avisos';
 import { AbrirAsistente } from './AlLado';
+import { Avisar } from './Avisar';
 import { Actividades } from './Actividades';
 import { Cabeza } from './Cabeza';
 import { Fe, Google, Invitaciones, MenuPie, Muro, NombreZona, Pasos, Pastores, Reuniones, Versiculo } from './Escenas';
@@ -53,17 +55,18 @@ const falta = (v: unknown): string | undefined => {
   if (v && typeof v === 'object') for (const x of Object.values(v)) { const f = falta(x); if (f) return f; }
 };
 
-type Props = { inicial: Contenido; revision: number; publicado: Contenido; admin: boolean; conIA: boolean };
+type Props = { inicial: Contenido; revision: number; publicado: Contenido; admin: boolean; conIA: boolean; aviso: Aviso | null };
 type Estado = 'guardado' | 'pendiente' | 'guardando' | 'error';
 export type Cambia = (f: (c: Contenido) => void) => void;
 
-export function Editor({ inicial, revision, publicado, admin, conIA }: Props) {
+export function Editor({ inicial, revision, publicado, admin, conIA, aviso: avisoInicial }: Props) {
   const [c, setC] = useState(inicial);
   const [zona, setZona] = useState<Zona>('muro');
   const [estado, setEstado] = useState<Estado>('guardado');
   const [error, setError] = useState('');
   const [enWeb, setEnWeb] = useState(publicado);
   const [paso, setPaso] = useState<'va' | 'hecho' | 'sale' | null>(null);
+  const [aviso, setAviso] = useState(avisoInicial), [avisando, setAvisando] = useState(false);
   const actual = useRef(inicial), enBorrador = useRef(inicial), rev = useRef(revision), sucio = useRef(false), cerrado = useRef(false);
   const cola = useRef<Promise<boolean>>(Promise.resolve(true)), reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -122,11 +125,29 @@ export function Editor({ inicial, revision, publicado, admin, conIA }: Props) {
   const cambiadas = zonas.filter((z) => huella(parte(c, z)) !== huella(parte(enWeb, z)));
   const fase: Fase = paso === 'sale' && cambiadas.length ? 'mas' : paso ?? (cambiadas.length && estado !== 'error' ? 'mas' : 'no');
 
+  /** Lo que quedó por completar se dice una vez: si está bien así, el segundo toque sigue. */
+  function porTerminar(boton: string) {
+    const incompleta = cambiadas.map((z) => ({ z, f: falta(parte(actual.current, z)) })).find((x) => x.f), aviso = incompleta ? `${incompleta.z} ${incompleta.f}` : '';
+    if (incompleta && avisado.current !== aviso) { avisado.current = aviso; setError(`Falta completar ${incompleta.f} en ${nombreZona(c, incompleta.z)}. Si está bien así, pulsa ${boton} otra vez.`); return true; }
+    return false;
+  }
+
+  async function alAvisar() {
+    quitarPrueba.current?.();
+    if (porTerminar('Avisar')) return;
+    setAvisando(true); setError('');
+    try {
+      if (await guardarYa()) {
+        const r = await avisar(cambiadas);
+        if (r.ok) setAviso(r.aviso); else setError(r.error);
+      }
+    } catch { setError('No hay conexión. Tus cambios están guardados; avisa otra vez en un momento.'); }
+    setAvisando(false);
+  }
+
   async function alPublicar() {
     quitarPrueba.current?.();
-    // se avisa una vez: si está bien así, el segundo toque publica
-    const incompleta = cambiadas.map((z) => ({ z, f: falta(parte(actual.current, z)) })).find((x) => x.f), aviso = incompleta ? `${incompleta.z} ${incompleta.f}` : '';
-    if (incompleta && avisado.current !== aviso) { avisado.current = aviso; return setError(`Falta completar ${incompleta.f} en ${nombreZona(c, incompleta.z)}. Si está bien así, pulsa Publicar otra vez.`); }
+    if (porTerminar('Publicar')) return;
     setPaso('va'); setError('');
     // con menos tiempo el aro no se alcanza a ver
     const minimo = new Promise((r) => setTimeout(r, 700));
@@ -137,7 +158,7 @@ export function Editor({ inicial, revision, publicado, admin, conIA }: Props) {
         const enviado = enBorrador.current;
         try {
           const r = await publicar(rev.current);
-          if (r.ok) { bien = true; setEnWeb(enviado); } else { if (r.conflicto) cerrado.current = true; setError(r.error); }
+          if (r.ok) { bien = true; setEnWeb(enviado); dispatchEvent(new Event('avisos')); } else { if (r.conflicto) cerrado.current = true; setError(r.error); }
         } catch { setError('No hay conexión. Revisa la web antes de intentarlo otra vez.'); }
       });
       cola.current = publicacion.then(() => true);
@@ -147,7 +168,7 @@ export function Editor({ inicial, revision, publicado, admin, conIA }: Props) {
     setPaso(bien ? 'hecho' : null);
   }
 
-  const Escena = ESCENAS[zona];
+  const Escena = ESCENAS[zona], partes = cambiadas.map((z) => nombreZona(c, z)).join(', ').replace(/, ([^,]*)$/, ' y $1');
   return (
     <>
       <Cabeza titulo="Contenido" />
@@ -182,7 +203,10 @@ export function Editor({ inicial, revision, publicado, admin, conIA }: Props) {
               : estado === 'error' && <button type="button" onClick={() => guardarYa()}>Reintentar</button>}
           </div>
         )}
-        {admin && <Publicar fase={fase} partes={cambiadas.map((z) => nombreZona(c, z)).join(', ').replace(/, ([^,]*)$/, ' y $1')} alPulsar={alPublicar} />}
+        {admin && <Publicar fase={fase} partes={partes} alPulsar={alPublicar} />}
+        {!admin && cambiadas.length > 0 && estado !== 'error' && (
+          <Avisar partes={partes} aviso={aviso} nuevo={!aviso || estado !== 'guardado' || rev.current > aviso.revision} ocupado={avisando} alPulsar={alAvisar} />
+        )}
         <span className="oculto" role="status">{fase === 'va' ? 'Publicando…' : fase === 'hecho' ? 'Publicado. Ya está en la web.' : ''}</span>
       </div>
     </>

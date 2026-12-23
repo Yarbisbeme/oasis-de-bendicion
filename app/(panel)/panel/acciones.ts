@@ -18,6 +18,8 @@ import { enviar, esquemaPublicacion, ponerHora, seguir, vigilar } from '@/servid
 import { borrarDe } from '@/servidor/medios';
 import { conPermiso, quienEs } from '@/servidor/sesion';
 import { clienteServidor, clienteSesion, configurado } from '@/servidor/supabase';
+import type { Aviso } from '@/servidor/avisos';
+import { nombreZona, zonas, type Zona } from '@/contenido/textos';
 
 /* Cada acción es una puerta pública: todas comprueban quién llama y qué manda. */
 
@@ -104,6 +106,25 @@ export async function publicar(revision: number): Promise<Hecho> {
   if (error) return error.message === 'conflicto' ? fallo(CONFLICTO, true) : fallo('No se pudo publicar. La web sigue como estaba.');
   updateTag(ETIQUETA);
   return { ok: true };
+}
+
+/** Un editor no publica: le avisa a los administradores de que hay cambios listos. */
+export async function avisar(cuales: Zona[]): Promise<Hecho<{ aviso: Aviso }>> {
+  if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
+  const partes = z.array(z.enum(zonas)).min(1).max(zonas.length).parse(cuales);
+  const supabase = await clienteSesion();
+  const { data: b } = await supabase.from('borrador').select('nombres:contenido->nombres').single();
+  const nombres = partes.map((p) => nombreZona({ nombres: b?.nombres as Contenido['nombres'] }, p));
+  const { data, error } = await supabase.rpc('avisar', { p_partes: nombres.join(', ').replace(/, ([^,]*)$/, ' y $1').slice(0, 400) });
+  if (error) return fallo(error.message === 'sin_cambios' ? 'Ya no hay cambios por publicar. Vuelve a cargar la página.' : error.code === 'PGRST202' ? 'Los avisos todavía no están instalados. Avísale tú a un administrador.' : 'No se pudo avisar. Revisa tu conexión.');
+  return { ok: true, aviso: { creado: data.creado, revision: data.revision, atendido: false, publicado: false } };
+}
+
+/** Un administrador lo quita sin publicar. */
+export async function quitarAviso(id: number): Promise<Hecho> {
+  if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede quitarlo.');
+  const { error } = await (await clienteSesion()).rpc('quitar_aviso', { p_id: z.number().int().parse(id) });
+  return error ? fallo('No se pudo quitar el aviso. Inténtalo otra vez.') : { ok: true };
 }
 
 /** Trae una versión publicada al borrador. La web no cambia hasta publicar. */
@@ -211,23 +232,39 @@ export async function quitarInstagram(id: number): Promise<Hecho> {
   return { ok: true };
 }
 
+/** Publicar y programar los hace el servidor, sin la sesión de nadie: aquí se anota quién lo pidió. */
+async function anotarInstagram(yo: { id: string; nombre: string }, campo: 'enviada' | 'programada' | 'sin_hora' | 'en_facebook' | 'sin_facebook', id: number) {
+  const db = clienteServidor();
+  if (!db) return;
+  const { data } = await db.from('instagram').select('texto').eq('id', id).maybeSingle();
+  const { error } = await db.from('registro').insert({ quien: yo.id, nombre: yo.nombre, area: 'instagram', campo, despues: { texto: data?.texto ?? '' } });
+  // PGRST205: el registro todavía no está instalado
+  if (error && error.code !== 'PGRST205') console.error('No se anotó en el registro:', error.code);
+}
+
 const siFacebook = z.boolean().optional();
 
 /** Empieza a publicar. La revisión es la que el administrador tenía delante. facebook: también en la página; sin él, no está conectada. */
 export async function enviarInstagram(id: number, revision: number, facebook?: boolean): Promise<Hecho> {
-  if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede publicar.');
+  const yo = await conPermiso('admin');
+  if (!yo) return fallo('Solo un administrador puede publicar.');
   const mal = await enviar(z.number().int().parse(id), z.number().int().parse(revision), { facebook: siFacebook.parse(facebook) });
-  if (!mal) after(() => vigilar(id));
+  if (!mal) {
+    after(() => anotarInstagram(yo, 'enviada', id));
+    after(() => vigilar(id));
+  }
   refresh();
   return mal ? fallo(mal) : { ok: true };
 }
 
 /** Deja lista la que el administrador tenía delante para que salga sola a esa hora de Santo Domingo. null: le quita la hora. */
 export async function programarInstagram(id: number, revision: number, cuando: { fecha: string; hora: string } | null, facebook?: boolean): Promise<Hecho> {
-  if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede programar.');
+  const yo = await conPermiso('admin');
+  if (!yo) return fallo('Solo un administrador puede programar.');
   const c = z.object({ fecha: z.string(), hora: z.string() }).nullable().parse(cuando), mal = c && problemaHora(c.fecha, c.hora);
   if (mal) return fallo(mal);
   const no = await ponerHora(z.number().int().parse(id), z.number().int().parse(revision), c && aInstante(c.fecha, c.hora), siFacebook.parse(facebook));
+  if (!no) after(() => anotarInstagram(yo, c ? 'programada' : 'sin_hora', id));
   refresh();
   return no ? fallo(no) : { ok: true };
 }
@@ -242,19 +279,27 @@ export async function seguirInstagram(id: number): Promise<boolean> {
 
 /** Otra vez, solo en Facebook. La pide un administrador que ya vio que no salió. */
 export async function repetirFacebook(id: number): Promise<Hecho> {
-  if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede publicar.');
+  const yo = await conPermiso('admin');
+  if (!yo) return fallo('Solo un administrador puede publicar.');
   const db = clienteServidor(), turno = db && (await tomarFacebook(db, z.number().int().parse(id), ['fallo', 'duda']));
-  if (turno) after(() => publicarEnFacebook(db, id, turno));
+  if (turno) {
+    after(() => anotarInstagram(yo, 'en_facebook', id));
+    after(() => publicarEnFacebook(db, id, turno));
+  }
   refresh();
   return turno ? { ok: true } : fallo('Ya no se puede: alguien la publicó o la dejó así.');
 }
 
 /** Se queda solo en Instagram, y sus archivos se borran. */
 export async function dejarFacebook(id: number): Promise<Hecho> {
-  if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede hacerlo.');
+  const yo = await conPermiso('admin');
+  if (!yo) return fallo('Solo un administrador puede hacerlo.');
   const db = clienteServidor();
   const { data } = db ? await db.from('instagram').update({ facebook: null, facebook_fallo: null }).eq('id', z.number().int().parse(id)).in('facebook', ['fallo', 'duda']).select('medios') : { data: null };
-  if (db && data?.length) after(() => borrarDe(db, data[0].medios));
+  if (db && data?.length) {
+    after(() => anotarInstagram(yo, 'sin_facebook', id));
+    after(() => borrarDe(db, data[0].medios));
+  }
   refresh();
   return data?.length ? { ok: true } : fallo('No se pudo quitar el aviso. Vuelve a cargar la página.');
 }

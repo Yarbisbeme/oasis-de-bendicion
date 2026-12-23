@@ -1,0 +1,51 @@
+/* el editor: hasta dónde llega y a quién le toca publicar */
+.avisar{display:grid;gap:12px;width:min(340px,calc(100vw - 2*var(--pad)));padding:16px 18px;border-radius:8px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 8px 26px 3px rgba(18,19,22,.22);font-size:15px;line-height:1.4}
+.avisar>div{display:grid;gap:4px}
+.avisar b{font-weight:600;font-size:16px;letter-spacing:-.01em}
+.avisar small{color:var(--soft);font-size:14px;line-height:1.35}
+.avisar .avisar-acciones{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.hoja:has(.avisar){padding-bottom:260px}
+/* después de la primera vez: un botón, sin letras alrededor */
+.avisar-corto{display:flex;align-items:center;height:44px;border-radius:22px;overflow:hidden;background:var(--blue);box-shadow:0 0 0 3px var(--bg),0 6px 18px rgba(18,19,22,.24)}
+.panel-app .avisar-corto button{height:44px;border:0;background:none;color:#fff;font-size:15px;font-weight:500;border-radius:0}
+.avisar-corto .avisar-boton{padding:0 18px}
+.avisar-corto .avisar-boton:not(:last-child){padding-right:12px}
+.panel-app .avisar-corto .avisar-duda{width:44px;padding:0;border-left:1px solid rgba(255,255,255,.28)}
+@media(hover:hover){.panel-app .avisar-corto button:hover:not(:disabled){background:var(--blue2)}}
+.panel-app .avisar-corto button:focus-visible{outline:2px solid #fff;outline-offset:-5px;border-radius:22px}
+.avisado{padding:8px 14px;border-radius:20px;background:var(--paper);color:var(--soft);font-size:14px;font-weight:500;box-shadow:0 0 0 1px var(--line)}
+@media(max-width:759px){
+  .avisar{width:calc(100vw - 2*var(--pad));gap:10px;padding:12px 14px;font-size:14px}
+  .avisar b{font-size:15px}
+  .avisar small{font-size:13px}
+  /* mientras se escribe no tapa el texto */
+  .dentro:has(#zona :is(textarea,input):focus) :is(.avisar,.avisar-corto,.avisado){display:none}
+}
+.yo summary small{padding-left:8px;border-left:1px solid var(--line);color:var(--soft);font-size:14px;font-weight:500}
+
+/* el administrador: quién espera */
+.avisos{display:grid;gap:8px}
+.avisos:empty{display:none}
+.aviso-pub{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 28px;padding:14px 18px;border-radius:8px;background:var(--paper);box-shadow:0 0 0 1px var(--gold)}
+.aviso-pub p{display:grid;gap:2px;flex:1 1 300px;line-height:1.4}
+.aviso-pub b{font-weight:600}
+.aviso-pub p span,.aviso-pista{color:var(--soft);font-size:14px}
+.aviso-pub>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px}
+
+/* quién cambió qué */
+.registro h2{padding-bottom:10px;border-bottom:1px solid var(--ink);font-size:17px;font-weight:600;letter-spacing:-.02em}
+.registro h2::first-letter{text-transform:uppercase}
+.registro ul{list-style:none;padding:0}
+.registro li{display:grid;gap:8px;padding:16px 0;border-bottom:1px solid var(--line)}
+.registro li>p:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+.registro li>p b{font-weight:600}
+.registro li>div{display:grid;gap:8px}
+.registro time,.registro small,.registro dt,.registro-cambio>span{color:var(--soft);font-size:14px}
+.registro-cambio{display:grid;gap:4px}
+.registro dl{display:grid;gap:6px;max-width:80ch}
+.registro dl>div{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:baseline}
+.registro dd{margin:0;white-space:pre-line;overflow-wrap:anywhere;font-size:15px;line-height:1.45}
+.registro dd.antes{color:var(--soft)}
+.registro dd img{display:block;height:88px;width:auto;max-width:100%;border-radius:var(--r)}
+.registro dl>div:has(img){align-items:start}
+@media(min-width:900px){.registro li{grid-template-columns:200px 1fr;gap:6px 32px}.registro li>p:first-child{flex-direction:column}}

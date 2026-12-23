@@ -37,7 +37,11 @@
   .dentro:has(>.lado) .hoja{margin-right:max(var(--lado),calc(50vw - 660px - var(--pad)))}
   .dentro:has(>.lado) .flota{right:calc(max(var(--lado),50vw - 660px - var(--pad)) + var(--pad))}
 }
-@media(min-width:760px) and (max-width:1199px){.lado{box-shadow:-14px 0 40px rgba(0,0,0,.16)}}
+@media(min-width:760px) and (max-width:1199px){
+  .lado{box-shadow:-14px 0 40px rgba(0,0,0,.16)}
+  /* publicar y avisar quedan a la vista, al lado del asistente */
+  .dentro:has(>.lado) .flota{right:calc(var(--lado) + 16px)}
+}
 @media(max-width:759px){
   .lado{z-index:35;top:auto;left:0;width:auto;bottom:var(--teclado,0px);height:min(62dvh,calc(var(--alto,100dvh) - 12px));border:0;border-radius:12px 12px 0 0;box-shadow:0 0 0 1px var(--line),0 -14px 40px rgba(0,0,0,.24)}
   .lado form .acciones small{font-size:12px}
