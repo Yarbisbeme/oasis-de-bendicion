@@ -79,7 +79,7 @@ Luego abre http://localhost:3000. Para revisar los tipos, usa `npm run tipos`.
 
 ## Panel de contenido
 
-En `/panel` el equipo de la iglesia cambia fotos, videos, horarios y textos sin tocar código. Cada parte se edita sobre su propio diseño. Los cambios se guardan en un borrador y salen cuando un administrador los publica. Cada publicación queda en el historial y se puede recuperar.
+En `/panel` el equipo de la iglesia cambia fotos, videos, horarios y textos sin tocar código. Cada parte se edita sobre su propio diseño. Encima se ve la web de verdad, en computadora y en celular, con lo que se está escribiendo: son las mismas páginas (`components/Inicio.tsx` y `components/NuestraFe.tsx`) dibujadas con el borrador en `/panel/vista`. Los cambios se guardan en un borrador y salen cuando un administrador los publica. Cada publicación queda en el historial y se puede recuperar.
 
 - Los permisos se aplican en la base de datos, no solo en la pantalla.
 - Las fotos se preparan en el navegador: varios tamaños, con un peso máximo para cada uno y sin los datos de ubicación del celular.
