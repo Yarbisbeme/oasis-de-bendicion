@@ -449,3 +449,47 @@ html.sin-scroll{overflow:hidden}
 .red-nueva :is(small,.error){grid-column:1/-1}
 .marca{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;font-size:15px;cursor:pointer}
 .marca input{width:20px;height:20px;margin:0;accent-color:var(--blue)}
+
+/* ---------- instagram: la publicación se arma sobre su propia tarjeta ---------- */
+.ig{display:grid;gap:40px;align-items:start}
+.ig-armar{display:grid;gap:14px;scroll-margin-top:90px}
+.ig-armar>p:empty{display:none}
+.ig-tarjeta{display:grid;gap:12px;padding-bottom:16px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ig-tarjeta>:is(.error,.ig-texto,.campo,.ig-tira){margin-inline:14px}
+.ig-cuenta{display:flex;align-items:center;gap:10px;padding:12px 14px 0;font-size:15px}
+.ig-cuenta b{font-weight:600;overflow-wrap:anywhere}
+.ig-cuenta img{flex:none;width:34px;height:34px;border-radius:50%;object-fit:cover}
+.ig-cuenta img.logo{border-radius:0;object-fit:contain}
+.ig-medio{display:block;width:100%;aspect-ratio:4/5;padding:0;border:0;background:var(--plaster);color:var(--soft);font-weight:500}
+.ig-medio.nuevo:hover:not(:disabled){color:var(--ink);background:#dedcd6}
+.panel-app .ig-medio.nuevo:disabled{opacity:1}
+.ig-medio :is(img,video){display:block;width:100%;height:100%;object-fit:cover}
+.ig-medio.video{background:var(--night)}.ig-medio.video video{object-fit:contain}
+.ig-avance{position:relative;padding:0 14px 8px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.ig-avance i{position:absolute;left:0;bottom:0;height:3px;background:var(--ink);transition:width .2s}
+.ig-tira{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ig-tira .acciones{flex:1 0 100%}
+.ig-mini{width:44px;height:55px;padding:0;overflow:hidden;border:0;border-radius:4px;background:none}
+.ig-mini img{display:block;width:100%;height:100%;object-fit:cover}
+.ig-mini[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.ig-mini.mas{border:1px dashed rgba(20,21,24,.4);font-size:20px}
+.ig-texto{display:grid;gap:4px}
+.ig-texto textarea{width:100%;min-height:76px;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;resize:none;field-sizing:content;line-height:1.45}
+.ig-texto textarea:focus{outline:0;border-color:var(--blue)}
+.ig-listas{display:grid;gap:40px}
+.ig-listas section{display:grid;gap:14px}
+.ig-lista{list-style:none;padding:0;border-top:1px solid var(--line)}
+.ig-lista li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ig-lista li>img{width:64px;aspect-ratio:4/5;object-fit:cover;border-radius:4px}
+.ig-lista li>div{display:grid;align-content:start;gap:2px}
+.ig-lista b{font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+.ig-lista span{color:var(--soft);font-size:14px}
+.ig-lista span.error{color:var(--mal)}
+.ig-hechas{align-items:start;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:18px 10px}
+.ig-hechas li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px}
+.ig-hechas img{grid-column:1/-1;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:4px}
+.ig-hechas a{display:inline-flex;align-items:center;gap:4px;min-height:36px;font-size:14px;font-weight:500}
+.ig-esq{width:100%;aspect-ratio:4/6}
+@media(min-width:900px){
+  .ig{grid-template-columns:400px minmax(0,1fr);gap:64px}
+}

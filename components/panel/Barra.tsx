@@ -14,7 +14,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
   const ruta = usePathname();
   const [abierto, setAbierto] = useState(false);
   const secciones: [string, string][] = [
-    ['/panel', 'Contenido'], ['/panel/reserva', 'Reserva'], ['/panel/historial', 'Historial'], ['/panel/metricas', 'Métricas'],
+    ['/panel', 'Contenido'], ['/panel/instagram', 'Instagram'], ['/panel/reserva', 'Reserva'], ['/panel/historial', 'Historial'], ['/panel/metricas', 'Métricas'],
     ...(admin ? [['/panel/equipo', 'Equipo'] as [string, string]] : []),
   ];
   const aqui = secciones.find(([href]) => href === ruta)?.[1] ?? (ruta === '/panel/clave' ? 'Mi clave' : '');

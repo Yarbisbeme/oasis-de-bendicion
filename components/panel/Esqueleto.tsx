@@ -28,6 +28,10 @@ export const CargandoReserva = () => (
   <Cargando><Texto pc={42} cel={63} /><i className="esqueleto franja" /><div className="rejilla">{varios(6, 'foto')}</div></Cargando>
 );
 
+export const CargandoInstagram = () => (
+  <Cargando><Texto pc={21} cel={42} /><div className="ig"><i className="esqueleto ig-esq" /><div className="esq-lista">{varios(3, 'fila')}</div></div></Cargando>
+);
+
 export const CargandoLista = () => (
   <Cargando><Texto pc={21} cel={42} /><div className="esq-lista">{varios(5, 'fila')}</div></Cargando>
 );

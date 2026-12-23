@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { ANCHO_MINIMO, pintar, sinBordes, type Corte, type Zona } from './subir';
 
-const RAZON = 3 / 4;
-
 type Props = {
   /** null mientras se abre. */
   foto: ImageBitmap | null;
   /** La foto ya estaba en la web: si no se mueve nada, no hay que guardarla otra vez. */
   puesta?: boolean;
+  /** Ancho entre alto. La web usa 3:4. */
+  razon?: number;
   error?: string;
   usar: (c: Corte) => void;
   cancelar: () => void;
@@ -18,13 +18,13 @@ type Props = {
 };
 
 /** Todas las fotos de la web son verticales. Aquí se elige qué parte se ve, para que nadie salga cortado. */
-export function Recortador({ foto, puesta, error, usar, cancelar, otra }: Props) {
+export function Recortador({ foto, puesta, razon = 3 / 4, error, usar, cancelar, otra }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialogo.current?.showModal(); }, []);
   return (
     <dialog ref={dialogo} className="dialogo recorte" aria-labelledby="recorte-t" onCancel={(e) => { e.preventDefault(); cancelar(); }}>
       <h2 id="recorte-t">Acomoda la foto</h2>
-      {foto ? <Mesa key={`${foto.width}x${foto.height}${puesta}`} foto={foto} puesta={puesta} usar={usar} cancelar={cancelar} otra={otra} /> : (
+      {foto ? <Mesa key={`${foto.width}x${foto.height}${puesta}`} foto={foto} puesta={puesta} razon={razon} usar={usar} cancelar={cancelar} otra={otra} /> : (
         <>
           <p role={error ? 'alert' : 'status'}>{error || 'Abriendo la foto…'}</p>
           <div className="acciones"><button type="button" className="boton" onClick={cancelar}>Cancelar</button><button type="button" className="boton fuerte" onClick={otra}>Cambiar foto</button></div>
@@ -34,7 +34,7 @@ export function Recortador({ foto, puesta, error, usar, cancelar, otra }: Props)
   );
 }
 
-function Mesa({ foto, puesta, usar, cancelar, otra }: Omit<Props, 'foto' | 'error'> & { foto: ImageBitmap }) {
+function Mesa({ foto, puesta, razon: RAZON, usar, cancelar, otra }: Omit<Props, 'foto' | 'error' | 'razon'> & { foto: ImageBitmap; razon: number }) {
   const lienzo = useRef<HTMLCanvasElement>(null), agarre = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
   const [limpia] = useState(() => sinBordes(foto)), [quitar, setQuitar] = useState(!!limpia);
   const [zoom, setZoom] = useState(1), [centro, setCentro] = useState({ x: 0.5, y: 0.5 }), [tocada, setTocada] = useState(false);
@@ -48,7 +48,7 @@ function Mesa({ foto, puesta, usar, cancelar, otra }: Omit<Props, 'foto' | 'erro
   const x = limita(centro.x, ancho / area.ancho), y = limita(centro.y, alto / area.alto);
   const corte: Corte = { x: area.x + x * area.ancho - ancho / 2, y: area.y + y * area.alto - alto / 2, ancho, alto, area };
 
-  useEffect(() => { pintar(lienzo.current!.getContext('2d')!, foto, corte, 600, 800); });
+  useEffect(() => { pintar(lienzo.current!.getContext('2d')!, foto, corte, 800 * RAZON, 800); });
 
   const mueve = (cx: number, cy: number) => { setTocada(true); setCentro({ x: cx, y: cy }); };
   const mover = (e: PointerEvent<HTMLCanvasElement>) => {
@@ -63,7 +63,7 @@ function Mesa({ foto, puesta, usar, cancelar, otra }: Omit<Props, 'foto' | 'erro
     <>
       <p>Arrástrala hasta que las caras queden dentro.</p>
       <canvas
-        ref={lienzo} width={600} height={800} tabIndex={0} aria-label="Foto. Muévela con las flechas del teclado."
+        ref={lienzo} width={800 * RAZON} height={800} tabIndex={0} aria-label="Foto. Muévela con las flechas del teclado."
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); agarre.current = { x: e.clientX, y: e.clientY, cx: x, cy: y }; }}
         onPointerMove={mover} onPointerUp={() => { agarre.current = null; }} onPointerCancel={() => { agarre.current = null; }}
         onKeyDown={(e) => {
