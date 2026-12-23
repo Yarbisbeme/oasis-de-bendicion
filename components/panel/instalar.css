@@ -1,0 +1,16 @@
+/* El aviso de instalar: una hoja más de las que suben de la barra, pero por encima de lo que flota y del asistente,
+   y con la barra a la vista para seguir usándola. */
+.panel-app .instalar-fondo{z-index:29}
+.instalar-hoja{z-index:29;gap:16px;padding:20px var(--pad) 14px}
+.instalar-hoja.abierta{display:flex;flex-direction:column}
+.instalar-cabeza{display:grid;grid-template-columns:56px 1fr;column-gap:14px;row-gap:6px;align-items:start}
+/* el icono tal como se verá en la pantalla de inicio */
+.instalar-cabeza img{grid-row:span 2;display:block;width:56px;height:56px;border-radius:13px;box-shadow:0 0 0 1px var(--line)}
+.panel-app .instalar-cabeza h2{font-size:26px;line-height:1;padding-top:2px}
+.instalar-cabeza p{color:var(--soft);font-size:15px;line-height:1.4}
+.instalar-cabeza p b{color:var(--ink);font-weight:600}
+.instalar-hoja .instalar-pasos{border-top:1px solid var(--line);padding-block:14px 0;font-size:16px;line-height:1.35}
+.instalar-acciones{display:flex;align-items:center;gap:24px}
+.instalar-acciones .boton{flex:1}
+.panel-app .instalar-luego{font-size:13px;line-height:1.35}
+@media(min-width:900px){.instalar-hoja,.instalar-fondo{display:none!important}}
