@@ -3,8 +3,8 @@
 .lado{position:fixed;z-index:28;top:61px;right:0;bottom:0;width:var(--lado);display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--paper);border-left:1px solid var(--line);font-size:15px;line-height:1.5}
 .lado>header{display:flex;align-items:center;gap:18px;min-height:56px;padding:0 20px;border-bottom:1px solid var(--line)}
 .panel-app .lado h2{flex:1;font-size:17px;font-weight:600;letter-spacing:-.015em}
-.lado>header button,.l-usar button{min-height:44px;padding:0;border:0;background:none;color:inherit;font-size:14px;font-weight:500;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
-.lado button:disabled{color:var(--soft)}
+.lado>header button,.charla>header button,.l-usar button{min-height:44px;padding:0;border:0;background:none;color:inherit;font-size:14px;font-weight:500;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.lado button:disabled,.charla button:disabled{color:var(--soft)}
 .l-charla{display:grid;align-content:start;gap:18px;overflow-y:auto;overscroll-behavior:contain;padding:20px}
 .l-charla:focus{outline:0}
 .l-charla p{white-space:pre-line;overflow-wrap:anywhere}
@@ -21,11 +21,11 @@
 .l-usar>p{font-weight:500;padding-bottom:8px}
 .l-usar>small{display:block;padding-bottom:8px}
 .l-usar>div{display:flex;flex-wrap:wrap;gap:0 18px;border-top:1px solid var(--line)}
-.lado small{color:var(--soft);font-size:13px;line-height:1.4}
+:is(.lado,.charla) small{color:var(--soft);font-size:13px;line-height:1.4}
 .lado form{display:grid;gap:8px;padding:12px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .l-destino{color:var(--soft);font-size:14px;overflow-wrap:anywhere}
-.lado textarea{width:100%;min-height:64px;max-height:180px;padding:10px 12px;border:1px solid rgba(20,21,24,.22);border-radius:var(--r);background:#fff;color:var(--ink);font:inherit;font-size:16px;resize:none;field-sizing:content}
-.lado textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px rgba(27,47,134,.14)}
+:is(.lado,.charla) textarea{width:100%;min-height:64px;max-height:180px;padding:10px 12px;border:1px solid rgba(20,21,24,.22);border-radius:var(--r);background:#fff;color:var(--ink);font:inherit;font-size:16px;resize:none;field-sizing:content}
+:is(.lado,.charla) textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px rgba(27,47,134,.14)}
 .lado form .acciones{flex-wrap:nowrap;align-items:center}
 .lado form .boton{flex:none}
 .zona-cabeza .texto[aria-expanded=true]{text-decoration-color:currentColor}

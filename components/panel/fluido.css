@@ -17,7 +17,7 @@
 .suave.se-va{animation:cierra var(--paso) linear forwards}
 .suave.encima{display:contents}
 /* páginas, partes y piezas nuevas */
-.hoja>*,#zona,.persona,.indice .cambio,.act-una,.lado .l-yo,.lado .l-ia,.ig-avance,.as-respuesta,.panel-app :is(.error,.aviso,.vacio):not(.suave *){animation:llega var(--paso) linear}
+.hoja>*,#zona,.persona,.indice .cambio,.act-una,:is(.lado,.charla) :is(.l-yo,.l-ia),.ig-avance,.as-respuesta,.panel-app :is(.error,.aviso,.vacio):not(.suave *){animation:llega var(--paso) linear}
 /* la espera entra sin empujar */
 @keyframes giro-llega{from{width:0;margin-right:0;opacity:0}}
 .panel-app button[aria-busy=true]::before{animation:gira .7s linear infinite,giro-llega var(--paso) linear}
