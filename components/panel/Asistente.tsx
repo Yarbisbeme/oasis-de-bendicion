@@ -8,15 +8,18 @@ import { BotonEmpieza, ConversacionPagina } from './AlLado';
 import { Cabeza } from './Cabeza';
 import { Campo } from './Campo';
 import { Partes } from './Partes';
+import { useParte } from './paso';
 import './asistente.css';
 
-type Props = NonNullable<Awaited<ReturnType<typeof leerAsistente>>> & { conClave: boolean };
-type Ver = 'conversar' | 'sabe';
+/** proxima: el nombre de la actividad publicada más cercana, si hay una. */
+type Props = NonNullable<Awaited<ReturnType<typeof leerAsistente>>> & { conClave: boolean; proxima: string | null };
+const VER = ['conversar', 'sabe'] as const;
+type Ver = (typeof VER)[number];
 type Ultimo = { cuando: string; autor: string | null } | null;
 
-/** Primero lo que cambia cada semana; lo que casi nunca se toca, al final. */
-const ORDEN: CampoPerfil[] = ['ahora', 'fechas', 'voz', 'publico', 'si', 'no', 'biblia'];
-const AYUDA: Partial<Record<CampoPerfil, string>> = { fechas: 'Una por línea.', biblia: 'Si lo dejas vacío, usa la Reina-Valera 1960.' };
+/** Primero lo que cambia cada semana; lo que casi nunca se toca, al final. Las fechas no se escriben aquí: salen de las actividades. */
+const ORDEN: CampoPerfil[] = ['ahora', 'voz', 'publico', 'si', 'no', 'biblia'];
+const AYUDA: Partial<Record<CampoPerfil, string>> = { biblia: 'Si lo dejas vacío, usa la Reina-Valera 1960.' };
 /** Pasado este tiempo sin cambios, la conversación lo recuerda: lo de cada semana se queda viejo. */
 const VIEJO = 14;
 const cuando = (iso: string) => new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date(iso));
@@ -28,8 +31,9 @@ const Flecha = () => <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 4l5
  * Una sola conversación: la misma que se abre al lado de los textos, aquí a todo lo ancho. Lo que sabe de la iglesia es la otra parte.
  * En el celular se pasa de una a otra con la barra de abajo; en computadora van juntas, lo que sabe en una columna a la derecha.
  */
-export function Asistente({ perfil: inicial, revision: revInicial, actualizado, autor, conClave }: Props) {
-  const [ver, setVer] = useState<Ver>('conversar');
+export function Asistente({ perfil: inicial, revision: revInicial, actualizado, autor, conClave, proxima }: Props) {
+  // la parte va en la dirección: «atrás» vuelve de Lo que sabe a la conversación
+  const [ver, setVer] = useParte<Ver>('ver', VER, 'conversar');
   const [abierto, setAbierto] = useState<CampoPerfil | null>(null);
   const [guardado, setGuardado] = useState<Perfil>(inicial);
   const [revision, setRevision] = useState(revInicial);
@@ -37,18 +41,18 @@ export function Asistente({ perfil: inicial, revision: revInicial, actualizado, 
 
   const abrir = (k: CampoPerfil) => { setVer('sabe'); setAbierto(k); scrollTo({ top: 0 }); };
   const viejo = ultimo ? dias(ultimo.cuando) : 0;
-  const recuerda = !guardado.ahora?.trim() ? { texto: <><b>Lo que está pasando ahora</b> está vacío</>, accion: 'Agregar' }
-    : viejo >= VIEJO ? { texto: <><b>Lo que sabe</b> se cambió hace {viejo} días</>, accion: 'Revisar' } : null;
+  // lo de cada semana, como una opción más: vacío o sin cambios en mucho tiempo
+  const recuerda = !guardado.ahora?.trim() ? 'Está vacío' : viejo >= VIEJO ? `Sin cambios hace ${viejo} días` : null;
 
   const empezar = (
     <div className="c-empieza">
-      {recuerda && <p className="c-recuerda"><span>{recuerda.texto}</span><button type="button" className="texto" onClick={() => abrir('ahora')}>{recuerda.accion}</button></p>}
       <h2>¿Qué escribimos hoy?</h2>
       <div className="c-opciones">
         <BotonEmpieza texto="" deja="Un texto para Instagram sobre ">Texto para una publicación<Flecha /></BotonEmpieza>
         <BotonEmpieza texto="Ideas para publicar esta semana">Ideas para esta semana<Flecha /></BotonEmpieza>
         <BotonEmpieza texto="" deja="Etiquetas para una publicación sobre ">Etiquetas para una publicación<Flecha /></BotonEmpieza>
-        <BotonEmpieza texto="Un mensaje para la próxima fecha especial">Un mensaje para la próxima fecha especial<Flecha /></BotonEmpieza>
+        {proxima && <BotonEmpieza texto={`Un mensaje para invitar a «${proxima}»`}>Invitar a «{proxima}»<Flecha /></BotonEmpieza>}
+        {recuerda && <button type="button" onClick={() => abrir('ahora')}><span>Contarle lo que está pasando<small>{recuerda}</small></span><Flecha /></button>}
       </div>
     </div>
   );
@@ -63,7 +67,7 @@ export function Asistente({ perfil: inicial, revision: revInicial, actualizado, 
           alGuardar={(p, r) => { setGuardado(p); setRevision(r); setUltimo({ cuando: new Date().toISOString(), autor: null }); }}
           alCambiarOtro={(p, r) => { setGuardado(p); setRevision(r); setUltimo(null); }} />
       </div>
-      <Partes etiqueta="Asistente" actual={ver} elegir={(v) => setVer(v as Ver)} items={[
+      <Partes etiqueta="Asistente" actual={ver} elegir={(v, reemplazar) => setVer(v as Ver, reemplazar)} items={[
         { clave: 'conversar', nombre: 'Conversar', breve: 'Textos, ideas y etiquetas' },
         { clave: 'sabe', nombre: 'Lo que sabe', breve: 'Lo que la web no dice de la iglesia' },
       ]} />

@@ -18,7 +18,7 @@ export function ElegirColor({ valor, usados, cambiar }: { valor: Color; usados: 
             <label key={p.color} className="tono" style={estiloColor(p.color) as CSSProperties} title={de ? `${p.nombre}, lo usa ${de.nombre}` : p.nombre}>
               <input type="radio" name={id} checked={igual(p.color, valor)} onChange={() => { setAjustado(false); cambiar(p.color); }} />
               <span className="oculto">{p.nombre}{de && `, lo usa ${de.nombre}`}</span>
-              {de && <i aria-hidden="true" />}
+              {de && <i aria-hidden="true">En uso</i>}
             </label>
           );
         })}

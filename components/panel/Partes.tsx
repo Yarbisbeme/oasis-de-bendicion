@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
-import { abrirHojaBaja, EnBarra, useDeslizar, useHojaBaja } from './HojaBaja';
+import type { MouseEvent, ReactNode } from 'react';
+import { abrirHojaBaja, EnBarra, hojaEnHistoria, useDeslizar, useHojaBaja } from './HojaBaja';
+import { marcarPaso } from './paso';
 
 /** Una parte de la página: se elige con un botón o, si tiene dirección, con un enlace. */
 export type Parte = { clave: string; nombre: string; breve?: string; cambio?: boolean; href?: string };
-type Props = { items: Parte[]; actual: string; elegir?: (clave: string) => void; etiqueta: string; acciones?: ReactNode };
+type Props = { items: Parte[]; actual: string; elegir?: (clave: string, reemplazar?: boolean) => void; etiqueta: string; acciones?: ReactNode };
 
 const Flecha = ({ d }: { d: string }) => <svg viewBox="0 0 22 22" aria-hidden="true"><path d={d} /></svg>;
 const IZQ = 'M13 5l-6 6 6 6', DER = 'M9 5l6 6-6 6';
@@ -24,13 +25,21 @@ export function Partes({ items, actual, elegir, etiqueta, acciones }: Props) {
   const i = Math.max(0, items.findIndex((p) => p.clave === actual)), aqui = items[i];
   const antes = items[(i - 1 + items.length) % items.length], despues = items[(i + 1) % items.length];
 
-  const pasar = (p: Parte) => { if (p.href) router.push(p.href); else { elegir?.(p.clave); scrollTo({ top: 0 }); } };
+  const pasar = (p: Parte) => { marcarPaso('adelante'); if (p.href) router.push(p.href); else { elegir?.(p.clave); scrollTo({ top: 0 }); } };
   // deslizar a los lados sobre la barra hace lo mismo que las flechas
   useDeslizar((paso) => { if (items.length > 1) pasar(paso === 1 ? despues : antes); });
 
   const ir = (p: Parte, clase: string, contenido: ReactNode, etiquetaIr?: string, cerrar = false) => {
     // con un enlace se va a otra página, que ya ocupa el sitio en el historial
-    const alTocar = () => { if (cerrar) setAbierta(false, !!p.href && p.clave !== actual); if (!p.href) { elegir?.(p.clave); scrollTo({ top: 0 }); } };
+    // desde la hoja, lo elegido ocupa la entrada que dejó la hoja: «atrás» vuelve directo a la parte de antes
+    const otra = p.clave !== actual;
+    const alTocar = (e: MouseEvent) => {
+      const sustituye = cerrar && otra && hojaEnHistoria();
+      if (otra) marcarPaso('adelante');
+      if (cerrar) setAbierta(false, otra);
+      if (p.href) { if (sustituye) { e.preventDefault(); router.replace(p.href); } }
+      else { elegir?.(p.clave, sustituye); scrollTo({ top: 0 }); }
+    };
     return p.href
       ? <Link href={p.href} className={clase} aria-label={etiquetaIr} aria-current={cerrar && p.clave === actual ? 'page' : undefined} onClick={alTocar}>{contenido}</Link>
       : <button type="button" className={clase} aria-label={etiquetaIr} aria-current={cerrar && p.clave === actual ? 'true' : undefined} onClick={alTocar}>{contenido}</button>;

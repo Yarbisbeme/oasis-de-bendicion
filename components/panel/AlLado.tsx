@@ -45,8 +45,6 @@ const EMPIEZA = {
   nada: ['Ideas para publicar esta semana', 'Un mensaje para la próxima fecha especial'],
 };
 export const EN_CELULAR = '(max-width:759px)';
-/** Una vez y corto: lo que se escribe va a un servicio de fuera. */
-const AVISO = 'Sin datos personales: la IA puede guardarlos.';
 
 /** El texto elegido va aparte del estado de React: cambia con cada letra, y solo tiene que enterarse la conversación cuando está abierta.
     Con un setState en un efecto, al escribir muy rápido los cambios se amontonaban y React terminaba perdiendo letras. */
@@ -233,10 +231,9 @@ function Charla({ lado, charla, setCharla, cerrar, enPagina }: PropsCharla) {
             ? <button type="button" className="l-enviar" aria-label="Detener" onClick={() => corte.current?.abort()}><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="1" /></svg></button>
             : <button className="l-enviar" aria-label="Enviar" disabled={!mensaje.trim()}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5" /></svg></button>)}
         </div>
-        {enPagina ? <small>{AVISO}</small> : (
+        {!enPagina && (
           <div className="acciones">
             {pensando ? <button type="button" className="boton" onClick={() => corte.current?.abort()}>Detener</button> : <button className="boton fuerte" disabled={!mensaje.trim()}>Enviar</button>}
-            <small>{AVISO}</small>
           </div>
         )}
       </form>

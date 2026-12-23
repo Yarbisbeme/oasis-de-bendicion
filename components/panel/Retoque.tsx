@@ -237,7 +237,6 @@ function Dentro({ campo, clase, nombre, max, valor, foto, tarjeta, trabado, colo
             <form onSubmit={(e: FormEvent) => { e.preventDefault(); e.stopPropagation(); if (pedido.trim()) pedir('otra', abierto); }}>
               <label htmlFor="retoque-pedido">¿Qué necesitas?</label>
               <textarea id="retoque-pedido" rows={3} maxLength={MAX_PEDIDO} placeholder="Que mencione el ayuno de enero" value={pedido} onChange={(e) => setPedido(e.target.value)} />
-              <small>No escribas datos personales de nadie: el servicio de IA puede guardar lo que recibe.</small>
               <div className="acciones"><button className="boton fuerte" disabled={!pedido.trim()}>Escribir</button><button type="button" className="texto" onClick={() => cerrar(true)}>Cancelar</button></div>
             </form>
           )}

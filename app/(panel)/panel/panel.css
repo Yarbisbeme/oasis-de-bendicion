@@ -235,7 +235,7 @@ html.sin-scroll{overflow:hidden}
 .tono input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .tono:has(:checked),.tono.puesto{outline:2px solid var(--ink);outline-offset:2px}
 .tono:has(:focus-visible){outline:3px solid var(--sky);outline-offset:2px}
-.tono>i{position:absolute;left:50%;bottom:8px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--ci)}
+.tono>i{position:absolute;inset:auto 0 6px;font-style:normal;font-size:10px;font-weight:600;line-height:1;text-align:center;color:var(--ci)}
 .tono.libre:not(.puesto){display:grid;place-items:center;background:none;border:1px dashed rgba(20,21,24,.4);font-size:20px}
 @media(max-width:600px){.tonos{grid-template-columns:repeat(6,1fr)}.tono{height:52px}}
 
@@ -250,7 +250,8 @@ html.sin-scroll{overflow:hidden}
 .indice button[aria-selected=true] .nombre{font-weight:600}
 /* la raya mide lo mismo que la palabra, sin contar el punto de los cambios */
 .indice button[aria-selected=true] .nombre::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--ink)}
-.cambio{align-self:center;width:7px;height:7px;border-radius:50%;background:var(--gold)}
+/* lo que no se ha publicado se dice con palabras, sin puntos de color */
+.panel-app .cambio{align-self:center;font-size:12px;font-weight:600;color:var(--goldink);white-space:nowrap}
 .zona{display:grid;gap:24px;align-content:start}
 .zona-cabeza{display:grid;gap:8px}
 .zona-cabeza p{color:var(--soft);max-width:54ch}
