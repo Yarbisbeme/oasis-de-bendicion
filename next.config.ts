@@ -24,6 +24,8 @@ const config: NextConfig = {
     return [
       { source: '/index.html', destination: '/', permanent: true },
       { source: '/fe.html', destination: '/fe', permanent: true },
+      // los diseños se hacen ahora desde Instagram
+      { source: '/panel/disenos', destination: '/panel/instagram', permanent: false },
     ];
   },
 };

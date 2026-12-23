@@ -10,6 +10,7 @@ import { ETIQUETA } from '@/contenido';
 import { esquemaContenido, esquemaFoto, esquemaFrase, primerError } from '@/contenido/esquema';
 import { conHorario } from '@/contenido/horario';
 import { CUBO_IG, MAX_FOTOS, type MedioIG } from '@/contenido/instagram';
+import { MAX_FOTOS_HOJA } from '@/contenido/plantillas';
 import type { Contenido, Foto, Frase } from '@/contenido/tipos';
 import { aInstante, problemaHora } from '@/contenido/programar';
 import { enviar, esquemaPublicacion, ponerHora, seguir, vigilar } from '@/servidor/instagram';
@@ -123,8 +124,8 @@ type Extension = 'webp' | 'jpg' | 'mp4' | 'webm';
 
 /** A dónde va un archivo: a la web, donde se queda, o a Instagram, donde es temporal. */
 export type Destino = 'web' | 'instagram';
-/** Cada foto con la que sirvió para el diseño, y la miniatura. */
-const TOPE = { web: 4, instagram: MAX_FOTOS * 2 + 1 };
+/** Cada foto con las que sirvieron para el diseño, y la miniatura. */
+const TOPE = { web: 4, instagram: MAX_FOTOS * (1 + MAX_FOTOS_HOJA) + 1 };
 
 /** Da permiso para subir cada archivo directo al almacén, sin pasar por el servidor de la web. */
 export async function prepararSubida(extensiones: Extension[], para: Destino): Promise<Hecho<{ archivos: { destino: string; publica: string }[] }>> {

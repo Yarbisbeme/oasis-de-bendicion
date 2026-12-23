@@ -5,7 +5,9 @@ import { esArchivoIG, esquemaDiseno } from '@/contenido/esquema';
 import { esHistoria, esVideoIG, MAX_ALT, MAX_FOTOS, problema, type MedioIG } from '@/contenido/instagram';
 import { SITIO } from '@/contenido/iglesia';
 import { diceHora } from '@/contenido/programar';
+import { deDiseno } from '@/contenido/plantillas';
 import { borrarDe } from './medios';
+import { esquemaHoja } from './plantillas';
 import { conPermiso } from './sesion';
 import { clienteServidor, clienteSesion } from './supabase';
 
@@ -71,7 +73,7 @@ const anotar = (que: string, e: unknown) => console.error(`Instagram, ${que}:`, 
 const subido = (tipo: string) => z.string().max(500).refine((r) => r.startsWith('http') && r.endsWith(tipo) && esArchivoIG(r), 'Ese archivo no se subió desde el panel.');
 const imagen = z.string().max(500).refine(esArchivoIG, 'Ese archivo no es de la web.');
 
-const foto = z.strictObject({ foto: subido('.jpg'), alt: z.string().trim().max(MAX_ALT, `La descripción de la foto pasa de ${MAX_ALT} letras.`), diseno: esquemaDiseno.optional() });
+const foto = z.strictObject({ foto: subido('.jpg'), alt: z.string().trim().max(MAX_ALT, `La descripción de la foto pasa de ${MAX_ALT} letras.`), diseno: z.union([esquemaHoja, esquemaDiseno.transform((d) => deDiseno(d, true))]).optional() });
 
 const esquemaMediosIG = z.array(z.union([
   foto.extend({ historia: z.literal(true).optional(), mini: imagen.optional() }),

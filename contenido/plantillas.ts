@@ -1,6 +1,6 @@
-import { COLORES, tonos, type Traido } from './diseno';
+import { COLORES, tonos, type Diseno, type Traido } from './diseno';
 
-/* Las plantillas del editor de diseños. Cada una es una hoja de 1080 de ancho con capas (foto, texto, franjas, logo).
+/* Los diseños de Instagram y sus plantillas. Cada uno es una hoja de 1080 de ancho con capas (foto, texto, franjas, logo).
    Las medidas están en píxeles de la publicación de Instagram (1080 × 1350) y cada capa dice cómo se acomoda en
    los demás tamaños: pegada arriba, pegada abajo o estirada con la hoja. Así una misma plantilla sirve para la
    publicación, la historia, el cuadrado y la hoja para imprimir sin dibujarla cuatro veces. */
@@ -36,7 +36,7 @@ export type CapaTexto = Caja & {
   /** Se escribió a mano: al cambiar de actividad no se reemplaza. */
   mano?: boolean;
 };
-/** La foto siempre llena su marco. fx y fy: qué punto manda (0 a 1). */
+/** fx y fy: qué punto de la foto manda (0 a 1). Con zoom 1 llena su marco; con menos se ve completa y alrededor queda el fondo. */
 export type CapaFoto = Caja & { tipo: 'foto'; src: string | null; fx: number; fy: number; zoom: number };
 /** Franja del color del fondo que se funde con la foto. pasos: [opacidad, dónde], de abajo hacia arriba. */
 export type CapaVelo = Caja & { tipo: 'velo'; pasos: [number, number][] };
@@ -45,10 +45,12 @@ export type CapaForma = Caja & { tipo: 'forma'; color: Tinta };
 export type CapaLogo = Caja & { tipo: 'logo' };
 export type Capa = CapaTexto | CapaFoto | CapaVelo | CapaForma | CapaLogo;
 
-export type Plantilla = { nombre: string; fondo: string; capas: Capa[] };
+/** Un diseño: lo que se edita y lo que se guarda con la publicación para poder volver a abrirlo. */
+export type Hoja = { fondo: string; capas: Capa[] };
+export type Plantilla = Hoja & { nombre: string };
 export type Guardada = { id: number; nombre: string; plantilla: Plantilla; autor: string | null; mia: boolean };
 
-export const MAX_CAPAS = 16, MAX_TEXTO_CAPA = 300, MAX_NOMBRE = 40;
+export const MAX_FOTOS_HOJA = 6, MAX_CAPAS = 16, MAX_TEXTO_CAPA = 300, MAX_NOMBRE = 40;
 
 /* ---------- cómo se acomoda en cada tamaño ---------- */
 
@@ -94,7 +96,10 @@ const firma = (caja: Omit<Caja, 'id'>): CapaTexto => texto('firma', undefined, '
 const foto = (caja: Omit<Caja, 'id'>): CapaFoto => ({ id: 'foto', tipo: 'foto', src: null, fx: 0.5, fy: 0.25, zoom: 1, ...caja });
 const velo = (caja: Omit<Caja, 'id'>, pasos: [number, number][]): CapaVelo => ({ id: 'velo', tipo: 'velo', pasos, ...caja });
 
-/** Los seis estilos del estudio de Instagram, más un aviso para imprimir. */
+/** La foto tal como está. */
+export const SOLA: Plantilla & { id: string } = { id: 'sola', nombre: 'Sin diseño', fondo: NEGRO, capas: [foto({ x: 0, y: 0, w: 1080, h: 1350, ancla: 'escala' })] };
+
+
 export const DE_LA_IGLESIA: (Plantilla & { id: string })[] = [
   {
     id: 'grande', nombre: 'Título grande', fondo: NEGRO,
@@ -169,7 +174,7 @@ export const DE_LA_IGLESIA: (Plantilla & { id: string })[] = [
 /* ---------- llenar con lo que ya está en la web ---------- */
 
 /** Pone en la plantilla el título, el detalle, la fecha y la foto de algo de la web. Lo escrito a mano se queda. */
-export function llenar(p: Plantilla, t: Traido | null, hoy: { numero: string; dia: string }): Plantilla {
+export function llenar<H extends Hoja>(p: H, t: Traido | null, hoy: { numero: string; dia: string }): H {
   const valores: Record<Campo, string | undefined> = t
     ? { titulo: t.pone.titulo, detalle: t.pone.detalle, numero: (t.pone.fecha ?? hoy).numero, dia: (t.pone.fecha ?? hoy).dia }
     : { titulo: undefined, detalle: undefined, numero: hoy.numero, dia: hoy.dia };
@@ -184,11 +189,41 @@ export function llenar(p: Plantilla, t: Traido | null, hoy: { numero: string; di
 }
 
 /** Pone una foto en todos los marcos que no tienen. */
-export const conFoto = (p: Plantilla, src: string | null): Plantilla => ({ ...p, capas: p.capas.map((c) => (c.tipo === 'foto' && !c.src ? { ...c, src } : c)) });
+export const conFoto = <H extends Hoja>(p: H, src: string | null): H => ({ ...p, capas: p.capas.map((c) => (c.tipo === 'foto' && !c.src ? { ...c, src } : c)) });
+
+/** Cambia de plantilla sin perder lo que ya se puso: los textos y las fotos pasan a la nueva. */
+export function aplicar(antes: Hoja, { fondo, capas }: Hoja, t: Traido | null, hoy: { numero: string; dia: string }, foto: string | null): Hoja {
+  const textos = new Map(antes.capas.flatMap((c) => (c.tipo === 'texto' && c.campo ? [[c.campo, c] as const] : []))), fotos = fotosDe(antes);
+  let n = 0;
+  return conFoto({
+    fondo, capas: llenar({ fondo, capas }, t, hoy).capas.map((c) => {
+      if (c.tipo === 'texto' && c.campo) { const x = textos.get(c.campo); return x ? { ...c, texto: x.texto, mano: x.mano } : c; }
+      if (c.tipo === 'foto') { const x = fotos[n++]; return x ? { ...c, src: x.src, fx: x.fx, fy: x.fy, zoom: Math.max(1, x.zoom) } : c; }
+      return c;
+    }),
+  }, foto);
+}
+
+/** Así se guardaban antes los diseños de Instagram: un estilo fijo con su título, su detalle y su foto. */
+export function deDiseno(d: Diseno, mano?: boolean): Hoja {
+  const { capas } = DE_LA_IGLESIA.find((p) => p.id === d.estilo) ?? SOLA, valores: Record<Campo, string | undefined> = { titulo: d.titulo, detalle: d.detalle, numero: d.fecha?.numero, dia: d.fecha?.dia };
+  return {
+    fondo: d.color, capas: capas.map((c) => {
+      if (c.tipo === 'texto' && c.campo && valores[c.campo] !== undefined) return { ...c, texto: valores[c.campo]!, ...(mano && { mano }) };
+      return c.tipo === 'foto' ? { ...c, src: d.foto, fx: d.x, fy: d.y, zoom: d.zoom } : c;
+    }),
+  };
+}
+
+/** Las fotos que se ven en el diseño. */
+export const fotosDe = (h: Hoja) => h.capas.filter((c): c is CapaFoto & { src: string } => c.tipo === 'foto' && !!c.src);
+/** Lo escrito en la imagen, sin el nombre de la iglesia. */
+export const textosDe = (h: Hoja) => h.capas.filter((c): c is CapaTexto => c.tipo === 'texto' && c.id !== 'firma').map((c) => c.texto.replace(/\s+/g, ' ').trim()).filter(Boolean);
+export const tituloDe = (h: Hoja) => (h.capas.find((c): c is CapaTexto => c.tipo === 'texto' && c.campo === 'titulo')?.texto ?? textosDe(h)[0] ?? '').replace(/\s+/g, ' ').trim();
 
 /** Lo que Instagram le lee a las personas ciegas: lo escrito en la imagen. */
-export function leidoDe(p: Plantilla, max: number) {
-  const s = p.capas.filter((c): c is CapaTexto => c.tipo === 'texto' && c.id !== 'firma').map((c) => c.texto.replace(/\s+/g, ' ').trim()).filter(Boolean).join('. ');
+export function leidoDe(p: Hoja, max: number) {
+  const s = textosDe(p).join('. ');
   return s.length <= max ? s : `${s.slice(0, s.lastIndexOf(' ', max - 1))}…`;
 }
 

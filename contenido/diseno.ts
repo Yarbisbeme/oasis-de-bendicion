@@ -18,6 +18,7 @@ export const ESTILOS = [
 ] as const;
 export type Estilo = (typeof ESTILOS)[number]['id'];
 
+/** La forma vieja de guardar un diseño. Todavía describe lo que se trae de la web y los diseños listos; el editor trabaja con capas (plantillas.ts). */
 export type Diseno = {
   estilo: Estilo;
   /** Fondo, "#rrggbb". El del texto se elige solo para que se lea. */
@@ -115,9 +116,3 @@ export function ideasDe(traidos: Traido[], fotos: FotoWeb[], dia = hoy()) {
     return { d, chica: conFoto ? web?.chica ?? foto ?? null : null };
   });
 }
-
-/** Con qué se abre el editor: la foto sola. El texto ya está puesto para cuando se elija un estilo. */
-export const disenoInicial = (traidos: Traido[]): Diseno => ({ color: COLORES[0].hex, foto: null, x: 0.5, y: 0.25, zoom: 1, ...(traidos[0]?.pone ?? { titulo: '', detalle: '' }), estilo: 'foto' });
-
-/** Lo que Instagram le lee a las personas ciegas: lo escrito en la imagen. */
-export const leido = (d: Diseno, max: number) => d.estilo === 'foto' ? '' : corta([d.titulo, d.detalle].map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean).join('. '), max);

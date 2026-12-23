@@ -1,5 +1,6 @@
 import { prepararSubida, type Destino } from '@/app/(panel)/panel/acciones';
-import { esVideoIG, portadaDe, type FotoIG, type MedioIG } from '@/contenido/instagram';
+import { fotosDe, type Hoja } from '@/contenido/plantillas';
+import { esTemporal, esVideoIG, portadaDe, type FotoIG, type MedioIG } from '@/contenido/instagram';
 import type { Foto, Video } from '@/contenido/tipos';
 import type { Fragmento } from './unir';
 import type { Tramo } from './video';
@@ -156,8 +157,12 @@ export async function prepararOriginal(foto: ImageBitmap) {
   const ancho = Math.round(foto.width * Math.min(1, 2200 / Math.max(foto.width, foto.height)));
   return (await lienzo(foto, { x: 0, y: 0, ancho: foto.width, alto: foto.height }, ancho, { peso: 3 * 1024 * 1024 })).blob;
 }
-/** La foto de una plantilla: se queda, como las de la web. */
-export const subirDePlantilla = async (foto: Blob) => (await subirTodos([foto], () => {}))[0];
+/** Una plantilla se queda: sus fotos propias pasan al almacén de la web, aunque vengan de una publicación. */
+export async function conFotosFijas(h: Hoja): Promise<Hoja> {
+  const van = [...new Set(fotosDe(h).map((c) => c.src))].filter((r) => esLocal(r) || esTemporal(r)), ya = new Map<string, string>();
+  for (const r of van) ya.set(r, (await subirTodos([await traer(r)], () => {}))[0]);
+  return { fondo: h.fondo, capas: h.capas.map((c) => (c.tipo === 'foto' && c.src ? { ...c, src: ya.get(c.src) ?? c.src } : c)) };
+}
 
 /* ---------- Instagram ----------
    Mientras se arma, todo vive en el navegador con una dirección "blob:". Se sube al guardar, a un cubo temporal. */
@@ -181,12 +186,13 @@ async function miniatura(ruta: string) {
 /** Sube lo que todavía está solo en este navegador y devuelve los medios con sus direcciones. La primera lleva la miniatura de las listas. */
 export async function subirTemporales(medios: MedioIG[], avance: Avance): Promise<MedioIG[]> {
   const mini = medios[0].mini ?? urlLocal(await miniatura(portadaDe(medios[0])));
+  const rutasDe = (f?: Omit<FotoIG, 'historia' | 'mini'>) => (f ? [f.foto, ...(f.diseno ? fotosDe(f.diseno).map((c) => c.src) : [])] : []);
   const lista = medios.map(({ mini: _, ...m }, i): MedioIG => (i ? m : { ...m, mini }));
-  const nuevas = [...new Set(lista.flatMap((m) => [m.mini, ...(esVideoIG(m) ? [m.video, m.poster, m.base?.foto, m.base?.diseno?.foto] : [m.foto, m.diseno?.foto])]).filter(esLocal))];
+  const nuevas = [...new Set(lista.flatMap((m) => [m.mini, ...(esVideoIG(m) ? [m.video, m.poster, ...rutasDe(m.base)] : rutasDe(m))]).filter(esLocal))];
   if (!nuevas.length) return lista;
   const rutas = await subirTodos(await Promise.all(nuevas.map(traer)), avance, 'instagram'), ya = new Map(nuevas.map((u, i) => [u, rutas[i]]));
   const de = (u: string) => ya.get(u) ?? u;
-  const foto = (f: Omit<FotoIG, 'historia' | 'mini'>) => ({ foto: de(f.foto), ...(f.diseno && { diseno: { ...f.diseno, foto: f.diseno.foto && de(f.diseno.foto) } }) });
+  const foto = (f: Omit<FotoIG, 'historia' | 'mini'>) => ({ foto: de(f.foto), ...(f.diseno && { diseno: { ...f.diseno, capas: f.diseno.capas.map((c) => (c.tipo === 'foto' && c.src ? { ...c, src: de(c.src) } : c)) } }) });
   return lista.map((m) => ({
     ...m, ...(m.mini && { mini: de(m.mini) }),
     ...(esVideoIG(m) ? { video: de(m.video), poster: de(m.poster), ...(m.base && { base: { ...m.base, ...foto(m.base) } }) } : foto(m)),

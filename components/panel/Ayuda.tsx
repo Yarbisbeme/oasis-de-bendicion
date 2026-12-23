@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject, type TransitionStartFunction } from 'react';
 import { MAX_PEDIDO, type Tarjeta } from '@/contenido/asistente';
-import { leido } from '@/contenido/diseno';
+import { leidoDe, textosDe } from '@/contenido/plantillas';
 import { esVideoIG, MAX_ALT, problemaTexto, type Formato, type MedioIG } from '@/contenido/instagram';
 import { escribir } from './escribir';
 
@@ -11,10 +11,9 @@ const tarjetaDe = (formato: Formato, medios: MedioIG[]): Tarjeta => ({
   formato: formato === 'reel' ? 'reel' : 'publicacion',
   fotos: medios.flatMap((m) => {
     if (esVideoIG(m)) return [];
-    const d = m.diseno && m.diseno.estilo !== 'foto' ? m.diseno : null, fecha = d?.estilo === 'fecha' && d.fecha ? `${d.fecha.numero} ${d.fecha.dia}` : '';
-    const escrito = d ? [d.titulo, d.detalle, fecha].map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean).join('. ') : '';
+    const escrito = m.diseno ? textosDe(m.diseno).join('. ') : '';
     // al hacer un diseño la descripción se llena con sus textos: no hace falta mandarlos dos veces
-    return [{ escrito, seVe: d && m.alt === leido(d, MAX_ALT) ? '' : m.alt }];
+    return [{ escrito, seVe: escrito && m.alt === leidoDe(m.diseno!, MAX_ALT) ? '' : m.alt }];
   }),
 });
 

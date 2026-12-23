@@ -1,9 +1,9 @@
 /* Lo que admite Instagram en una publicación: https://developers.facebook.com/docs/instagram-platform/content-publishing */
 
-import type { Diseno } from './diseno';
+import type { Hoja } from './plantillas';
 
 /** "historia" sale en Historias y va sola. "diseno" es con qué se hizo, para poder cambiarla. "mini" es lo único que queda después de publicar. */
-export type FotoIG = { foto: string; alt: string; historia?: true; diseno?: Diseno; mini?: string };
+export type FotoIG = { foto: string; alt: string; historia?: true; diseno?: Hoja; mini?: string };
 /** "base" es la foto a la que se le puso música: con ella se puede cambiar o quitar. */
 export type VideoIG = { video: string; poster: string; historia?: true; mini?: string; base?: Omit<FotoIG, 'historia' | 'mini'> };
 export type MedioIG = FotoIG | VideoIG;

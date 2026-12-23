@@ -32,7 +32,7 @@ const srcSet = z.string().max(1500).refine(
 const medida = z.number().int().min(1).max(10000);
 const alt = z.string().trim().max(160, 'La descripción de la foto pasa de 160 letras.');
 
-/** Un diseño del estudio de Instagram. La fecha solo la usa el estilo que la muestra. */
+/** Un diseño de Instagram como se guardaba antes del editor de capas. La fecha solo la usa el estilo que la muestra. */
 export const esquemaDiseno = z.strictObject({
   estilo: z.enum(ESTILOS.map((e) => e.id)), color: z.string().regex(/^#[0-9a-f]{6}$/),
   titulo: z.string().max(MAX_TITULO_DISENO), detalle: z.string().max(MAX_DETALLE),
