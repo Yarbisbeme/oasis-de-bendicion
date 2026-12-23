@@ -4,36 +4,47 @@ import dynamic from 'next/dynamic';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { enviarInstagram, guardarInstagram, programarInstagram, quitarInstagram, seguirInstagram, type Fallo } from '@/app/(panel)/panel/acciones';
 import { disenoInicial, leido, type Diseno, type FotoWeb, type Traido } from '@/contenido/diseno';
-import { esHistoria, esVideoIG, MAX_ALT, MAX_FOTOS, MAX_TEXTO, problema, RAZON_FOTO, RAZON_VIDEO, SEGUNDOS_VIDEO, type MedioIG } from '@/contenido/instagram';
+import { esHistoria, esVideoIG, formatoDe, MAX_ALT, MAX_FOTOS, MAX_TEXTO, problema, RAZON_VIDEO, SEGUNDOS_VIDEO, type Formato, type MedioIG } from '@/contenido/instagram';
 import { hoy, sumarDias } from '@/contenido/actividades';
 import { aInstante, deInstante, diceHora, MAX_DIAS_PROGRAMADA, problemaHora } from '@/contenido/programar';
 import type { leerInstagram, Publicacion } from '@/servidor/instagram';
 import { Cabeza } from './Cabeza';
 import type { Mesa } from './Estudio';
-import { Recortador } from './Recortador';
+import { Ideas, type Idea } from './Ideas';
 import { RecortadorVideo } from './RecortadorVideo';
-import { abrirFoto, abrirVideo, subirDiseno, subirFotoIG, subirTramo, type Corte, type VideoAbierto } from './subir';
+import { abrirVideo, subirDiseno, subirTramo, type VideoAbierto } from './subir';
 import type { Tramo } from './video';
 
 const Estudio = dynamic(() => import('./Estudio'), { ssr: false });
 
 /** Lo que el estudio puede traer de la web. */
-type Web = { traidos: Traido[]; fotos: FotoWeb[]; logo: string; hoy: NonNullable<Diseno['fecha']> };
+type Web = { traidos: Traido[]; fotos: FotoWeb[]; ideas: Idea[]; logo: string; hoy: NonNullable<Diseno['fecha']> };
+const FORMATOS: [Formato, string][] = [['publicacion', 'Publicación'], ['historia', 'Historia'], ['reel', 'Reel']];
+const NADA: Record<Formato, MedioIG[]> = { publicacion: [], historia: [], reel: [] };
+const AGREGAR: Record<Formato, [string, string]> = {
+  publicacion: ['Agregar fotos', 'Hasta 10, con diseño o tal como están'], historia: ['Agregar foto o video', 'Con diseño o tal como está'], reel: ['Agregar video', `Hasta ${SEGUNDOS_VIDEO} segundos, con su sonido`],
+};
 type Props = NonNullable<Awaited<ReturnType<typeof leerInstagram>>> & { admin: boolean; web: Web };
 
 const dia = (iso: string) => new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'short', timeZone: 'America/Santo_Domingo' }).format(new Date(iso));
 const portada = (m: MedioIG) => (esVideoIG(m) ? m.poster : m.foto);
 const resumen = (p: Publicacion) => {
-  const [m] = p.medios, titulo = 'diseno' in m && m.diseno?.titulo.replace(/\s+/g, ' ');
+  const [m] = p.medios, titulo = 'diseno' in m && m.diseno?.estilo !== 'foto' && m.diseno?.titulo.replace(/\s+/g, ' ');
   return (esHistoria(p.medios) ? '' : p.texto.split('\n')[0].slice(0, 90)) || titulo || (esVideoIG(m) ? 'Video sin texto' : 'Foto sin texto');
 };
 /** Instagram quita las historias a las 24 horas: después el enlace no lleva a nada. */
 const sigueAhi = (p: Publicacion) => !esHistoria(p.medios) || Date.now() - Date.parse(p.publicado!) < 86400000;
 
 export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }: Props) {
-  const [texto, setTexto] = useState(''), [medios, setMedios] = useState<MedioIG[]>([]);
+  // cada formato guarda lo suyo: cambiar de uno a otro no borra nada
+  const [formato, setFormato] = useState<Formato>('publicacion'), [todos, setTodos] = useState(NADA), [texto, setTexto] = useState('');
+  const medios = todos[formato], historia = formato === 'historia';
+  const setMedios = (f: (m: MedioIG[]) => MedioIG[]) => setTodos((v) => ({ ...v, [formato]: f(v[formato]) }));
   // la pendiente que se está cambiando, o null si es nueva
   const [editando, setEditando] = useState<number | null>(null);
+  // el diseño listo que se tocó: la tarjeta lo abre en el editor
+  const [pedido, setPedido] = useState<Diseno | null>(null);
+  const publicacion = () => ({ texto: historia ? '' : texto, medios });
   const [error, setError] = useState(''), [aviso, setAviso] = useState('');
   // "nueva" es la de la tarjeta; si no, una de la lista a la que se le cambia la hora
   const [confirmar, setConfirmar] = useState(false), [horario, setHorario] = useState<Publicacion | 'nueva' | null>(null), [subiendo, setSubiendo] = useState(false);
@@ -41,8 +52,9 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }
   const esperando = (id: string) => ocupado && cual === id;
   const tarjeta = useRef<HTMLDivElement>(null);
 
-  const vacia = !texto.trim() && !medios.length, falta = problema(texto, medios);
-  const limpiar = () => { setTexto(''); setMedios([]); setEditando(null); };
+  const vacia = !medios.length && (historia || !texto.trim()), falta = problema(texto, medios);
+  const abierta = abiertas.find((p) => p.id === editando);
+  const limpiar = () => { if (!historia) setTexto(''); setTodos((v) => ({ ...v, [formato]: [], ...(abierta && { [formatoDe(abierta.medios)]: [] }) })); setEditando(null); };
   const hacer = (id: string, tarea: () => Promise<string | Fallo>) => {
     setCual(id); setError(''); setAviso('');
     empezar(async () => {
@@ -53,7 +65,7 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }
     });
   };
   const guardar = () => hacer('guardar', async () => {
-    const r = await guardarInstagram(editando, { texto, medios });
+    const r = await guardarInstagram(editando, publicacion());
     if (!r.ok) return r;
     limpiar();
     return admin ? 'Quedó en Por publicar.' : 'Lista. Un administrador la revisa y la publica.';
@@ -61,7 +73,7 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }
   const publicar = () => {
     setConfirmar(false);
     hacer('publicar', async () => {
-      const r = await guardarInstagram(editando, { texto, medios });
+      const r = await guardarInstagram(editando, publicacion());
       if (!r.ok) return r;
       // ya está guardada: si Instagram falla, queda en Por publicar con el motivo
       limpiar();
@@ -73,21 +85,24 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }
     const cual = horario!;
     setHorario(null);
     hacer(cual === 'nueva' ? 'programar' : `hora${cual.id}`, async () => {
-      const r = cual === 'nueva' ? await guardarInstagram(editando, { texto, medios }) : { ok: true as const, id: cual.id, revision: cual.revision };
+      const r = cual === 'nueva' ? await guardarInstagram(editando, publicacion()) : { ok: true as const, id: cual.id, revision: cual.revision };
       if (!r.ok) return r;
       if (cual === 'nueva') limpiar();
       const e = await programarInstagram(r.id, r.revision, cuando);
       return e.ok ? (cuando ? `Sale sola ${enTexto(aInstante(cuando.fecha, cuando.hora).toISOString())}` : 'Ya no tiene hora. Quedó en Por publicar.') : e;
     });
   };
-  const abierta = abiertas.find((p) => p.id === editando);
+  // para no perder lo que hay a medias en la tarjeta
+  const cabeAbrir = (p: Publicacion) => { const f = formatoDe(p.medios); return editando === null && !todos[f].length && (f === 'historia' || !texto.trim()); };
   const abrir = (p: Publicacion) => {
-    setTexto(p.texto); setMedios(p.medios); setEditando(p.id); setError(''); setAviso('');
+    const f = formatoDe(p.medios);
+    if (f !== 'historia') setTexto(p.texto);
+    setFormato(f); setTodos((v) => ({ ...v, [f]: p.medios })); setEditando(p.id); setError(''); setAviso('');
     tarjeta.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   };
 
   // lo escrito se pierde al cerrar la pestaña: el navegador pregunta antes
-  const hayCambios = (!vacia || subiendo) && !ocupado;
+  const hayCambios = (!!texto.trim() || Object.values(todos).some((m) => m.length) || subiendo) && !ocupado;
   useEffect(() => {
     if (!hayCambios) return;
     const antes = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -97,11 +112,14 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }
 
   return (
     <>
-      <Cabeza titulo="Instagram" meta={admin ? 'Arma la publicación como se verá en Instagram y publícala desde aquí.' : 'Arma la publicación como se verá en Instagram. Un administrador la revisa y la publica.'} />
+      <Cabeza titulo="Instagram" meta={admin ? undefined : 'Arma la publicación como se verá en Instagram. Un administrador la revisa y la publica.'} />
       {cuenta.aviso && <p className="aviso">{cuenta.aviso}</p>}
       <div className="ig">
         <div className="ig-armar" ref={tarjeta}>
-          <Tarjeta key={editando ?? 'nueva'} cuenta={cuenta} texto={texto} setTexto={setTexto} medios={medios} setMedios={setMedios} trabado={ocupado} setSubiendo={setSubiendo} web={web} />
+          <div className="segmento" role="group" aria-label="Qué vas a subir">
+            {FORMATOS.map(([f, nombre]) => <button key={f} type="button" aria-pressed={formato === f} disabled={ocupado || subiendo} onClick={() => { setFormato(f); setError(''); setAviso(''); }}>{nombre}</button>)}
+          </div>
+          <Tarjeta key={editando ?? 'nueva'} formato={formato} otros={Object.values(todos).flat()} cuenta={cuenta} texto={texto} setTexto={setTexto} medios={medios} setMedios={setMedios} trabado={ocupado} setSubiendo={setSubiendo} web={web} pedido={pedido} atendido={() => setPedido(null)} />
           <p className="error" role="alert">{error}</p>
           <p className="nota" role="status">{aviso}</p>
           {abierta?.programada && <p className="nota">{admin ? 'Si la guardas con cambios, pierde la hora hasta que la programes otra vez.' : 'Si la cambias pierde la hora. Un administrador tiene que programarla otra vez.'}</p>}
@@ -115,32 +133,30 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }
         </div>
 
         <div className="ig-listas">
-          <section aria-labelledby="ig-por">
+          {abiertas.length > 0 && <section aria-labelledby="ig-por">
             <h2 id="ig-por">Por publicar</h2>
-            {abiertas.length ? (
-              <ul className="ig-lista">
-                {abiertas.map((p) => (
-                  <li key={p.id} aria-current={editando === p.id || undefined}>
-                    <img src={portada(p.medios[0])} alt="" loading="lazy" />
-                    <div>
-                      <b>{resumen(p)}</b>
-                      {p.estado === 'enviando' ? <Siguiendo id={p.id} admin={admin} /> : <span>{esHistoria(p.medios) && 'Historia. '}{editando === p.id ? 'La estás cambiando' : `La preparó ${p.autor}`}</span>}
-                      {p.estado === 'pendiente' && p.programada && <strong>Sale {enTexto(p.programada)}</strong>}
-                      {p.estado === 'pendiente' && p.fallo && <span className="error">{p.fallo}</span>}
-                      {p.estado === 'pendiente' && editando !== p.id && (
-                        <div className="acciones chicas">
-                          {/* para no perder lo que hay a medias en la tarjeta */}
-                          <button type="button" disabled={ocupado || subiendo || !vacia} title={vacia ? undefined : 'Primero guarda o publica la que estás armando'} aria-label={`Abrir: ${resumen(p)}`} onClick={() => abrir(p)}>{admin && !p.programada ? 'Revisar y publicar' : 'Cambiar'}</button>
-                          {admin && p.programada && <button type="button" disabled={ocupado} aria-busy={esperando(`hora${p.id}`)} aria-label={`Cambiar la hora: ${resumen(p)}`} onClick={() => setHorario(p)}>{esperando(`hora${p.id}`) ? 'Guardando…' : 'Cambiar la hora'}</button>}
-                          {(admin || p.mia) && <button type="button" disabled={ocupado} aria-busy={esperando(`no${p.id}`)} aria-label={`Quitar: ${resumen(p)}`} onClick={() => hacer(`no${p.id}`, async () => { const r = await quitarInstagram(p.id); return r.ok ? 'Se quitó.' : r; })}>{esperando(`no${p.id}`) ? 'Quitando…' : 'Quitar'}</button>}
-                        </div>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="nota">No hay ninguna esperando.</p>}
-          </section>
+            <ul className="ig-lista">
+              {abiertas.map((p) => (
+                <li key={p.id} aria-current={editando === p.id || undefined}>
+                  <img src={portada(p.medios[0])} alt="" loading="lazy" />
+                  <div>
+                    <b>{resumen(p)}</b>
+                    {p.estado === 'enviando' ? <Siguiendo id={p.id} admin={admin} /> : <span>{esHistoria(p.medios) && 'Historia. '}{editando === p.id ? 'La estás cambiando' : `La preparó ${p.autor}`}</span>}
+                    {p.estado === 'pendiente' && p.programada && <strong>Sale {enTexto(p.programada)}</strong>}
+                    {p.estado === 'pendiente' && p.fallo && <span className="error">{p.fallo}</span>}
+                    {p.estado === 'pendiente' && editando !== p.id && (
+                      <div className="acciones chicas">
+                        <button type="button" disabled={ocupado || subiendo || !cabeAbrir(p)} title={cabeAbrir(p) ? undefined : 'Primero guarda o publica la que estás armando'} aria-label={`Abrir: ${resumen(p)}`} onClick={() => abrir(p)}>{admin && !p.programada ? 'Revisar y publicar' : 'Cambiar'}</button>
+                        {admin && p.programada && <button type="button" disabled={ocupado} aria-busy={esperando(`hora${p.id}`)} aria-label={`Cambiar la hora: ${resumen(p)}`} onClick={() => setHorario(p)}>{esperando(`hora${p.id}`) ? 'Guardando…' : 'Cambiar la hora'}</button>}
+                        {(admin || p.mia) && <button type="button" disabled={ocupado} aria-busy={esperando(`no${p.id}`)} aria-label={`Quitar: ${resumen(p)}`} onClick={() => hacer(`no${p.id}`, async () => { const r = await quitarInstagram(p.id); return r.ok ? 'Se quitó.' : r; })}>{esperando(`no${p.id}`) ? 'Quitando…' : 'Quitar'}</button>}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>}
+          {web.ideas.length > 0 && <Ideas ideas={web.ideas} historia={historia} logo={web.logo} trabado={ocupado || subiendo || (historia ? medios.length > 0 : todos.publicacion.length >= MAX_FOTOS)} abrir={(d) => { if (formato === 'reel') setFormato('publicacion'); setPedido(d); }} />}
           {publicadas.length > 0 && (
             <section aria-labelledby="ig-ya">
               <h2 id="ig-ya">Publicadas desde aquí</h2>
@@ -157,7 +173,7 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }
           )}
         </div>
       </div>
-      {confirmar && <Confirmar historia={esHistoria(medios)} usuario={cuenta.usuario} si={publicar} no={() => setConfirmar(false)} />}
+      {confirmar && <Confirmar formato={formato} usuario={cuenta.usuario} si={publicar} no={() => setConfirmar(false)} />}
       {horario && <Horario usuario={cuenta.usuario} antes={(horario === 'nueva' ? abierta : horario)?.programada ?? null} puesta={horario !== 'nueva'} otras={abiertas.filter((p) => p.programada && p.id !== (horario === 'nueva' ? editando : horario.id)).map((p) => p.programada!)} si={programar} no={() => setHorario(null)} />}
     </>
   );
@@ -207,13 +223,13 @@ function Horario({ usuario, antes, puesta, otras, si, no }: { usuario: string | 
   );
 }
 
-function Confirmar({ usuario, historia, si, no }: { usuario: string | null; historia: boolean; si: () => void; no: () => void }) {
+function Confirmar({ usuario, formato, si, no }: { usuario: string | null; formato: Formato; si: () => void; no: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialogo.current?.showModal(); }, []);
   return (
     <dialog ref={dialogo} className="dialogo" aria-labelledby="ig-conf" onCancel={(e) => { e.preventDefault(); no(); }}>
-      <h2 id="ig-conf">{historia ? '¿Publicar la historia?' : '¿Publicarla ahora?'}</h2>
-      <p>Sale enseguida en <b>@{usuario}</b> para todos los que siguen la cuenta{historia && ', durante 24 horas'}. Desde el panel no se puede deshacer: para borrarla hay que entrar a Instagram.</p>
+      <h2 id="ig-conf">{{ publicacion: '¿Publicarla ahora?', historia: '¿Publicar la historia?', reel: '¿Publicar el reel?' }[formato]}</h2>
+      <p>Sale enseguida en <b>@{usuario}</b> para todos los que siguen la cuenta{formato === 'historia' && ', durante 24 horas'}. Desde el panel no se puede deshacer: para borrarla hay que entrar a Instagram.</p>
       <p>Revisa que las personas que salen estén de acuerdo, y con los niños, sus padres.</p>
       <div className="acciones"><button type="button" className="boton" onClick={no}>Todavía no</button><button type="button" className="boton fuerte" onClick={si}>Publicar</button></div>
     </dialog>
@@ -221,80 +237,70 @@ function Confirmar({ usuario, historia, si, no }: { usuario: string | null; hist
 }
 
 type PropsTarjeta = {
+  formato: Formato; /** Lo que hay en todos los formatos. */ otros: MedioIG[];
   cuenta: Props['cuenta']; texto: string; setTexto: (t: string) => void;
   medios: MedioIG[]; setMedios: (f: (m: MedioIG[]) => MedioIG[]) => void; trabado: boolean; setSubiendo: (s: boolean) => void; web: Web;
+  pedido: Diseno | null; atendido: () => void;
 };
 
 /** La publicación tal como sale: se toca la foto para ponerla y se escribe el texto en su sitio. */
-function Tarjeta({ cuenta, texto, setTexto, medios, setMedios, trabado, setSubiendo, web }: PropsTarjeta) {
+function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, trabado, setSubiendo, web, pedido, atendido }: PropsTarjeta) {
   const entrada = useRef<HTMLInputElement>(null), idTexto = useId(), idAlt = useId();
   const [ver, setVer] = useState(0), [avance, setAvance] = useState<number | null>(null), [error, setError] = useState('');
-  // las fotos elegidas se acomodan una por una
-  const [cola, setCola] = useState<File[]>([]), [foto, setFoto] = useState<ImageBitmap | null>(null), [clip, setClip] = useState<VideoAbierto | null>(null);
-  const [abriendo, setAbriendo] = useState(false);
-  // al cerrar el estudio el diseño se queda como estaba; "cual" es el que se está cambiando
-  const [mesa, setMesa] = useState<Mesa | null>(null), [estudio, setEstudio] = useState<{ cual: number | null } | null>(null);
+  const [clip, setClip] = useState<VideoAbierto | null>(null), [abriendo, setAbriendo] = useState(false);
+  // al cerrar el editor lo empezado se queda como estaba. "cual" es la foto que se está cambiando
+  const [mesa, setMesa] = useState<Mesa | null>(null), [estudio, setEstudio] = useState<{ cual: number | null; archivos: File[] } | null>(null);
   const n = Math.min(ver, Math.max(0, medios.length - 1)), actual = medios[n], ocupada = avance !== null || abriendo;
-  const historia = esHistoria(medios), caben = medios.some(esVideoIG) || historia ? 0 : MAX_FOTOS - medios.length;
+  const historia = formato === 'historia', caben = formato === 'publicacion' ? MAX_FOTOS - medios.length : 1 - medios.length;
 
-  useEffect(() => { setSubiendo(ocupada || !!foto || !!clip || !!estudio); }, [ocupada, foto, clip, estudio, setSubiendo]);
+  useEffect(() => { setSubiendo(ocupada || !!clip || !!estudio); }, [ocupada, clip, estudio, setSubiendo]);
 
-  async function siguiente(archivos: File[]) {
-    const [uno, ...resto] = archivos;
-    setCola(resto);
-    if (!uno) return;
-    setAbriendo(true);
-    try { setFoto(await abrirFoto(uno)); } catch (e) { setError((e as Error).message); setCola([]); }
+  useEffect(() => {
+    if (!pedido) return;
+    setError(''); setMesa({ d: pedido, propia: null }); setEstudio({ cual: null, archivos: [] });
+    atendido();
+  }, [pedido, atendido]);
+
+  async function elegirVideo(archivo?: File) {
+    if (!archivo) return;
+    setEstudio(null); setMesa(null); setError(''); setAbriendo(true);
+    try { setClip(await abrirVideo(archivo, true)); } catch (e) { setError((e as Error).message); }
     setAbriendo(false);
   }
-  async function elegir(lista: File[]) {
-    if (!lista.length) return;
-    setError('');
-    const video = lista.find((a) => a.type.startsWith('video/'));
-    if (!video) {
-      if (lista.length > caben) setError(`Caben ${MAX_FOTOS} fotos. Se tomaron las primeras.`);
-      return siguiente(lista.slice(0, caben));
-    }
-    if (medios.length || lista.length > 1) return setError('El video va solo, sin fotos.');
-    setAbriendo(true);
-    try { setClip(await abrirVideo(video, true)); } catch (e) { setError((e as Error).message); }
-    setAbriendo(false);
-  }
-  async function subir(tarea: () => Promise<MedioIG>) {
-    setAvance(0);
-    try { const m = await tarea(); setMedios((v) => [...v, m]); setVer(medios.length); return true; } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo subir.'); return false; } finally { setAvance(null); }
-  }
-  const usarFoto = async (corte: Corte) => {
-    const f = foto!, faltan = cola;
-    setFoto(null);
-    const bien = await subir(async () => { try { return { foto: await subirFotoIG(f, corte, setAvance), alt: '' }; } finally { f.close(); } });
-    if (bien) siguiente(faltan); else setCola([]);
-  };
-  const usarClip = (t: Tramo) => {
+  const usarClip = async (t: Tramo) => {
     const { archivo, url } = clip!;
-    URL.revokeObjectURL(url); setClip(null);
-    subir(async () => { const { video, poster } = await subirTramo(archivo, t, setAvance, true); return { video, poster }; });
+    URL.revokeObjectURL(url); setClip(null); setAvance(0);
+    try {
+      const { video, poster } = await subirTramo(archivo, t, setAvance, true);
+      setMedios(() => [{ video, poster, ...(historia && { historia: true }) }]);
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo subir.'); } finally { setAvance(null); }
   };
-  const disenar = (cual: number | null) => {
-    const m = cual === null ? null : medios[cual];
+  const editar = (cual: number | null) => {
     setError('');
-    if (m && 'diseno' in m && m.diseno) setMesa({ d: m.diseno, historia: !!m.historia, propia: null });
-    else setMesa((v) => v ?? { d: disenoInicial(web.traidos, web.fotos), historia: false, propia: null });
-    setEstudio({ cual });
+    const inicial = disenoInicial(web.traidos), m = cual === null ? undefined : medios[cual];
+    if (m && !esVideoIG(m)) setMesa({ d: m.diseno ?? { ...inicial, foto: m.foto }, propia: null });
+    else if (!mesa) {
+      // lo que se hizo para otro formato sirve de punto de partida
+      const otra = medios.length ? undefined : otros.find((o) => 'diseno' in o && o.diseno);
+      setMesa({ d: otra && 'diseno' in otra ? otra.diseno! : inicial, propia: null });
+    }
+    setEstudio({ cual, archivos: [] });
   };
-  const usarDiseno = async (imagen: Blob) => {
-    const { d, historia: sola, propia } = mesa!, { cual } = estudio!, nueva = propia && d.foto === propia.url && d.estilo !== 'letras' ? propia : null;
+  const usarDiseno = async (imagen: Blob, resto: File[]) => {
+    const { d, propia } = mesa!, { cual } = estudio!, nueva = propia && d.foto === propia.url && d.estilo !== 'letras' ? propia : null, antes = cual === null ? undefined : medios[cual];
     setEstudio(null); setAvance(0);
     try {
       const s = await subirDiseno(imagen, nueva?.archivo ?? null, setAvance);
       // una foto elegida que no se ve en este estilo tampoco se guarda
       const diseno = { ...d, foto: nueva ? s.foto : d.foto?.startsWith('blob:') ? null : d.foto };
-      const m: MedioIG = { foto: s.final, alt: leido(d, MAX_ALT), diseno, ...(sola && { historia: true }) };
+      // la descripción escrita a mano se conserva mientras siga siendo la misma foto
+      const escrita = antes && 'foto' in antes && (antes.diseno?.estilo ?? 'foto') === 'foto' && !nueva ? antes.alt : '';
+      const m: MedioIG = { foto: s.final, alt: leido(d, MAX_ALT) || escrita, diseno, ...(historia && { historia: true }) };
       setMedios((v) => (cual === null ? [...v, m] : v.map((x, i) => (i === cual ? m : x))));
       setVer(cual ?? medios.length);
       if (propia) URL.revokeObjectURL(propia.url);
-      setMesa(null);
-    } catch (e) { setError(`${e instanceof Error ? e.message : 'No se pudo subir.'} El diseño sigue ahí: ábrelo e inténtalo otra vez.`); } finally { setAvance(null); }
+      if (resto.length) { setMesa({ d: { ...d, foto: null, zoom: 1 }, propia: null }); setEstudio({ cual: null, archivos: resto }); } else setMesa(null);
+    } catch (e) { setError(`${e instanceof Error ? e.message : 'No se pudo subir.'} Tu edición sigue ahí: ábrela e inténtalo otra vez.`); } finally { setAvance(null); }
   };
   const mover = (d: number) => { setMedios((v) => { const s = [...v]; [s[n], s[n + d]] = [s[n + d], s[n]]; return s; }); setVer(n + d); };
   const quitar = () => { setMedios((v) => v.filter((_, i) => i !== n)); setVer(Math.max(0, n - 1)); };
@@ -303,24 +309,20 @@ function Tarjeta({ cuenta, texto, setTexto, medios, setMedios, trabado, setSubie
     <div className="ig-tarjeta">
       <div className="ig-cuenta">{cuenta.retrato ? <img src={cuenta.retrato} alt="" referrerPolicy="no-referrer" /> : <img src="/img/w/logo-m.webp" alt="" className="logo" />}<b>{cuenta.usuario ?? 'Tu cuenta de Instagram'}</b></div>
       {actual ? (
-        <div className={esVideoIG(actual) ? 'ig-medio video' : historia ? 'ig-medio historia' : 'ig-medio'}>
+        <div className={`ig-medio${esVideoIG(actual) ? ' video' : ''}${historia ? ' historia' : ''}`}>
           {esVideoIG(actual) ? <video key={actual.video} src={actual.video} poster={actual.poster} controls playsInline preload="none" /> : <img src={actual.foto} alt={actual.alt || `Foto ${n + 1}`} />}
         </div>
       ) : (
-        <div className="ig-medio ig-nuevo">
-          <button type="button" disabled={ocupada || trabado} onClick={() => disenar(null)}>{mesa ? 'Seguir con el diseño' : 'Diseñar'}<small>Con los textos, fotos y colores de la iglesia</small></button>
-          <button type="button" disabled={ocupada || trabado} onClick={() => entrada.current?.click()}>Subir fotos o un video<small>Tal como están</small></button>
-        </div>
+        <button type="button" className="ig-medio ig-nuevo" disabled={ocupada || trabado} onClick={() => (formato === 'reel' ? entrada.current?.click() : editar(null))}>{mesa && formato !== 'reel' ? 'Seguir editando' : AGREGAR[formato][0]}<small>{AGREGAR[formato][1]}</small></button>
       )}
       {ocupada && <p className="ig-avance" role="status">{avance === null ? 'Abriendo…' : `${avance < 1 ? 'Subiendo' : 'Terminando'} ${Math.round(avance * 100)} %`}<i style={{ width: `${(avance ?? 0) * 100}%` }} /></p>}
-      <input ref={entrada} type="file" hidden multiple aria-label="Fotos o video para Instagram" accept={medios.length ? 'image/*' : 'image/*,video/*'} onChange={(e) => { elegir([...(e.target.files ?? [])]); e.target.value = ''; }} />
+      <input ref={entrada} type="file" hidden aria-label="Video para el reel" accept="video/*" onChange={(e) => { elegirVideo(e.target.files?.[0]); e.target.value = ''; }} />
       {actual && (
         <div className="ig-tira">
           {!esVideoIG(actual) && !historia && medios.map((m, i) => <button key={portada(m)} type="button" className="ig-mini" aria-pressed={i === n} aria-label={`Ver la foto ${i + 1}`} onClick={() => setVer(i)}><img src={portada(m)} alt="" /></button>)}
-          {caben > 0 && <button type="button" className="ig-mini mas" disabled={ocupada || trabado} aria-label="Agregar más fotos" onClick={() => entrada.current?.click()}>+</button>}
+          {caben > 0 && <button type="button" className="ig-mini mas" disabled={ocupada || trabado} aria-label="Agregar más fotos" onClick={() => editar(null)}>+</button>}
           <div className="acciones chicas">
-            {'diseno' in actual && actual.diseno && <button type="button" disabled={ocupada || trabado} onClick={() => disenar(n)}>Cambiar el diseño</button>}
-            {caben > 0 && <button type="button" disabled={ocupada || trabado} onClick={() => { if (!mesa || mesa.historia) setMesa({ d: { ...disenoInicial(web.traidos, web.fotos), ...(mesa?.d) }, historia: false, propia: mesa?.propia ?? null }); setError(''); setEstudio({ cual: null }); }}>Diseñar otra</button>}
+            {!esVideoIG(actual) && <button type="button" disabled={ocupada || trabado} onClick={() => editar(n)}>Editar</button>}
             {medios.length > 1 && <button type="button" disabled={!n || trabado} onClick={() => mover(-1)}>Antes</button>}
             {medios.length > 1 && <button type="button" disabled={n === medios.length - 1 || trabado} onClick={() => mover(1)}>Después</button>}
             <button type="button" disabled={ocupada || trabado} onClick={quitar}>Quitar {esVideoIG(actual) ? 'el video' : 'la foto'}</button>
@@ -339,9 +341,8 @@ function Tarjeta({ cuenta, texto, setTexto, medios, setMedios, trabado, setSubie
           <small>No se ve en la publicación. Instagram se lo lee a las personas ciegas.</small>
         </div>
       )}
-      {foto && <Recortador foto={foto} razon={RAZON_FOTO} usar={usarFoto} cancelar={() => { foto.close(); setFoto(null); setCola([]); }} otra={() => entrada.current?.click()} />}
-      {estudio && mesa && <Estudio mesa={mesa} setMesa={(f) => setMesa((v) => (typeof f === 'function' ? f(v!) : f))} traidos={web.traidos} fotos={web.fotos} logo={web.logo} hoy={web.hoy} acompanada={medios.length > (estudio.cual === null ? 0 : 1)} usar={usarDiseno} cerrar={() => { if (estudio.cual !== null) setMesa(null); setEstudio(null); }} />}
-      {clip && <RecortadorVideo video={clip} razon={RAZON_VIDEO} tope={SEGUNDOS_VIDEO} nota="Sale como reel, con su sonido." usar={usarClip} cancelar={() => { URL.revokeObjectURL(clip.url); setClip(null); }} />}
+      {estudio && mesa && <Estudio mesa={mesa} setMesa={(f) => setMesa((v) => (typeof f === 'function' ? f(v!) : f))} traidos={web.traidos} fotos={web.fotos} logo={web.logo} hoy={web.hoy} historia={historia} archivos={estudio.archivos} caben={estudio.cual === null ? caben : 1} usar={usarDiseno} conVideo={elegirVideo} cerrar={() => { if (estudio.cual !== null) setMesa(null); setEstudio(null); }} />}
+      {clip && <RecortadorVideo video={clip} razon={RAZON_VIDEO} tope={SEGUNDOS_VIDEO} nota={historia ? 'Va con su sonido.' : 'Sale como reel, con su sonido.'} usar={usarClip} cancelar={() => { URL.revokeObjectURL(clip.url); setClip(null); }} />}
     </div>
   );
 }

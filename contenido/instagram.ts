@@ -4,15 +4,17 @@ import type { Diseno } from './diseno';
 
 /** "historia" sale en Historias y va sola. "diseno" es con qué se hizo, para poder cambiarla. */
 export type FotoIG = { foto: string; alt: string; historia?: true; diseno?: Diseno };
-export type VideoIG = { video: string; poster: string };
+export type VideoIG = { video: string; poster: string; historia?: true };
 export type MedioIG = FotoIG | VideoIG;
 export const esVideoIG = (m: MedioIG): m is VideoIG => 'video' in m;
-export const esHistoria = (medios: MedioIG[]) => medios.some((m) => 'historia' in m && m.historia);
+export const esHistoria = (medios: MedioIG[]) => medios.some((m) => m.historia);
+
+export type Formato = 'publicacion' | 'historia' | 'reel';
+/** Instagram publica como reel todos los videos que no son historias. */
+export const formatoDe = (medios: MedioIG[]): Formato => (esHistoria(medios) ? 'historia' : medios.some(esVideoIG) ? 'reel' : 'publicacion');
 
 export const MAX_TEXTO = 2200, MAX_ETIQUETAS = 30, MAX_MENCIONES = 20, MAX_FOTOS = 10, MAX_ALT = 160;
-/** Vertical de 4:5, lo más alto que Instagram acepta en una foto. */
-export const RAZON_FOTO = 4 / 5;
-export const RAZON_VIDEO = 9 / 16, RAZON_HISTORIA = 9 / 16;
+export const RAZON_VIDEO = 9 / 16;
 
 const cuenta = (t: string, signo: string) => t.match(new RegExp(`(^|[^\\p{L}\\p{N}_])${signo}[\\p{L}\\p{N}_]`, 'gu'))?.length ?? 0;
 

@@ -462,10 +462,11 @@ html.sin-scroll{overflow:hidden}
 .ig-cuenta img.logo{border-radius:0;object-fit:contain}
 .ig-medio{display:block;width:100%;aspect-ratio:4/5;padding:0;border:0;background:var(--plaster);color:var(--soft);font-weight:500}
 .ig-medio.historia{aspect-ratio:9/16}
-.ig-nuevo{display:grid;grid-template-rows:1fr 1fr}
-.ig-nuevo button{display:grid;place-content:center;gap:4px;padding:16px;border:0;background:none;color:var(--ink);font-weight:600;font-size:18px;letter-spacing:-.02em;text-align:center}
-.ig-nuevo button+button{border-top:1px solid var(--line)}
-.ig-nuevo button:hover:not(:disabled){background:#dedcd6}
+.ig-medio.ig-nuevo{display:grid;place-content:center;gap:4px;padding:16px;color:var(--ink);font-weight:600;font-size:20px;letter-spacing:-.02em;text-align:center}
+.ig-nuevo:hover:not(:disabled){background:#dedcd6}
+.segmento{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:8px;background:rgba(20,21,24,.08)}
+.segmento button{min-height:40px;padding:0 10px;border:0;border-radius:6px;background:none;font-weight:500;font-size:15px}
+.segmento [aria-pressed=true]{background:var(--paper)}
 .ig-nuevo small{font-weight:400;letter-spacing:0}
 .panel-app .ig-aviso{margin-inline:14px;color:var(--soft);font-size:15px}
 .ig-medio :is(img,video){display:block;width:100%;height:100%;object-fit:cover}
@@ -483,6 +484,11 @@ html.sin-scroll{overflow:hidden}
 .ig-texto textarea:focus{outline:0;border-color:var(--blue)}
 .ig-listas{display:grid;gap:40px}
 .ig-listas section{display:grid;gap:14px}
+.ig-ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ig-ideas button{padding:0;border:0;border-radius:4px;overflow:hidden;background:none;transition:opacity .15s}
+.ig-ideas button:hover:not(:disabled){opacity:.88}
+.ig-ideas .pieza{pointer-events:none}
+@media(max-width:899px){.ig-ideas{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(58%,240px);overflow-x:auto;scroll-snap-type:x proximity;margin-inline:calc(-1*var(--pad));padding-inline:var(--pad);scroll-padding-inline:var(--pad)}.ig-ideas button{scroll-snap-align:start}}
 .ig-lista{list-style:none;padding:0;border-top:1px solid var(--line)}
 .ig-lista li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
 .ig-lista li>img{width:64px;aspect-ratio:4/5;object-fit:cover;border-radius:4px}

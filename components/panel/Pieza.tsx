@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { tonos, type Diseno } from '@/contenido/diseno';
+import './pieza.css';
 import { ajustar, encuadre, marcoDe, pintura, veloDe } from './lienzo';
 
 type Props = {
@@ -38,7 +39,7 @@ export function Pieza({ d, historia, foto, logo, cambia, cabe, hoja }: Props) {
           {texto('pz-num', 'Número del día', d.fecha.numero, (v) => cambia!({ fecha: { ...d.fecha!, numero: v.replace(/\D/g, '').slice(0, 2) } }), '1')}
         </>
       )}
-      <div className="pz-caja">{titulo}{pie}</div>
+      {d.estilo !== 'foto' && <div className="pz-caja">{titulo}{pie}</div>}
     </div>
   );
 }

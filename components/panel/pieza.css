@@ -1,0 +1,39 @@
+/* ---------- la pieza ---------- */
+.pieza{position:relative;text-align:left;overflow:hidden;container-type:inline-size;background:var(--c);color:var(--t);font-family:var(--title);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;--k:1;--kd:1;--arr:7cqw;--aba:7cqw}
+.pieza.historia{--arr:25cqw;--aba:27cqw}
+.pieza>*{position:absolute}
+.pz-foto{overflow:hidden;touch-action:none}
+.es-lugar .pz-foto{cursor:grab}.es-lugar .pz-foto:active{cursor:grabbing}
+.panel-app .pz-foto img{position:absolute;max-width:none}
+.pz-velo{left:0;right:0;pointer-events:none}
+.pz-caja{left:7cqw;right:7cqw;display:grid;grid-template-columns:minmax(0,1fr);gap:3.4cqw;pointer-events:none}
+.pz-caja :is(.pz-ti,.pz-de){pointer-events:auto}
+.pz-pie{display:flex;align-items:flex-end;justify-content:space-between;gap:5cqw}
+.pieza [data-letras]{white-space:pre-wrap;overflow-wrap:normal;word-break:normal;font-variant-ligatures:none}
+.pz-ti{font-weight:800;letter-spacing:-.055em;line-height:.88;text-wrap:balance}
+.pz-de{font-weight:500;letter-spacing:-.015em;line-height:1.2;font-size:calc(var(--kd)*4.4cqw);text-wrap:balance;min-width:20cqw}
+.panel-app .pz-logo{flex:none;width:15cqw;height:auto}
+.panel-app .pz-logo.letra{width:auto;font-weight:700;font-size:4cqw;line-height:.98;letter-spacing:-.035em}
+.pieza [contenteditable]{outline:0;cursor:text;user-select:text;-webkit-user-select:text;border-radius:.6cqw}
+.pieza [contenteditable]:hover{box-shadow:0 0 0 1px currentColor}
+.pieza [contenteditable]:focus{box-shadow:0 0 0 2px var(--sky)}
+.pieza [data-guia]:empty::before{content:attr(data-guia);opacity:.5}
+
+.p-grande .pz-caja{bottom:var(--aba)}
+.p-grande .pz-ti{font-size:calc(var(--k)*19cqw)}
+.p-bloque .pz-caja{top:60%;bottom:var(--aba);align-content:space-between;gap:2cqw}
+.p-bloque .pz-ti{font-size:calc(var(--k)*21cqw);margin-top:-.42em}
+.p-verso .pz-caja{bottom:var(--aba);gap:4cqw}
+.p-verso .pz-ti{font:italic 400 calc(var(--k)*10.6cqw)/1.04 var(--serif);letter-spacing:-.02em}
+.p-verso .pz-de{font-size:calc(var(--kd)*3.9cqw);color:var(--a)}
+.p-fecha .pz-num{left:4cqw;top:var(--arr);min-width:20cqw;font-weight:800;font-size:58cqw;line-height:.76;letter-spacing:-.08em;color:var(--a)}
+.p-fecha .pz-dia{left:7cqw;top:calc(var(--arr) + 50cqw);max-width:27cqw;font-weight:600;font-size:4.2cqw;line-height:1.08;letter-spacing:-.025em}
+.p-fecha .pz-caja{bottom:var(--aba);gap:3cqw}
+.p-fecha .pz-ti{font-size:calc(var(--k)*14cqw)}
+.p-letras .pz-caja{top:var(--arr);bottom:var(--aba);align-content:space-between;gap:4cqw}
+.p-letras .pz-ti{font-size:calc(var(--k)*25cqw);line-height:.86}
+.p-marco .pz-caja{left:5cqw;right:5cqw;bottom:6cqw;gap:1.6cqw}
+.p-marco.historia .pz-caja{bottom:var(--aba)}
+.p-marco .pz-ti{font-size:calc(var(--k)*8.4cqw);line-height:.95;letter-spacing:-.045em}
+.p-marco .pz-de{font-size:calc(var(--kd)*3.6cqw)}
+.panel-app .p-marco img.pz-logo{width:12cqw;margin-top:-6cqw}
