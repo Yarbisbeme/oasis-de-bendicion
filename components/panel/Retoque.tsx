@@ -3,7 +3,8 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { MAX_PEDIDO, type Tarjeta } from '@/contenido/asistente';
-import { caben, claseDe, conVersion, MAX_ALREDEDOR, MAX_VISTAS, ofrece, opcion, porCompletar, versionesDe, type Clase, type Retoque as Cual } from '@/contenido/retoques';
+import { caben, claseDe, conVersion, enUnRenglon, MAX_VISTAS, ofrece, opcion, porCompletar, versionesDe, type Clase, type Retoque as Cual } from '@/contenido/retoques';
+import { alrededorDe, ConLado, type Manos } from './AlLado';
 import { escribir } from './escribir';
 import './retoque.css';
 
@@ -68,6 +69,30 @@ function Dentro({ campo, clase, nombre, max, valor, foto, tarjeta, trabado, prue
     const hay = t.selectionStart !== t.selectionEnd && document.activeElement === t;
     setAbierto({ etapa, texto: valor, desde: hay ? t.selectionStart : 0, hasta: hay ? t.selectionEnd : valor.length, foto: foto(), punto });
   };
+
+  // el asistente de al lado: sabe cuál fue el último texto que se tocó, cómo está y qué hacer con él
+  const lado = useContext(ConLado);
+  const poner = (v: string) => {
+    // si había una versión en prueba, se parte del texto de antes
+    const f = abierto?.foto ?? foto(), nuevo = clase === 'instagram' ? v : enUnRenglon(v);
+    cerrar(); f.poner(nuevo);
+    setHecho({ texto: nuevo, volver: f.volver });
+  };
+  const deshacer = () => { hecho?.volver(); setHecho(null); };
+  const manos = useRef<Manos>({ campo: null, poner, deshacer, tarjeta });
+  useEffect(() => { manos.current = { campo: campo.current, poner, deshacer, tarjeta }; });
+  const datos = { nombre, clase, max, valor, trabado: !!trabado, puesto: hecho?.texto === valor }, datosYa = useRef(datos);
+  useEffect(() => { datosYa.current = datos; });
+  useEffect(() => { lado?.alDia(manos, datosYa.current); }, [lado, nombre, clase, max, valor, trabado, datos.puesto]);
+  useEffect(() => {
+    const t = campo.current;
+    if (!t || !lado) return;
+    const tocar = () => lado.apuntar(manos, datosYa.current);
+    t.addEventListener('focus', tocar);
+    return () => { t.removeEventListener('focus', tocar); lado.soltar(manos); };
+  }, [campo, lado]);
+  const abrirLado = () => { cerrar(); lado!.apuntar(manos, datosYa.current); lado!.abrir(); };
+
   const abrirYa = useRef(abrir);
   useEffect(() => { abrirYa.current = abrir; });
 
@@ -150,7 +175,7 @@ function Dentro({ campo, clase, nombre, max, valor, foto, tarjeta, trabado, prue
     corte.current = mio;
     setAbierto({ ...a, etapa: 'versiones', cual }); setVistas(antes); setLista([]); setProbada(null); setError(''); setPensando(true);
     // lo que se lee al lado, tal como está ahora mismo
-    const alrededor = campo.current?.closest<HTMLElement>('.escena')?.innerText.replace(/\s*\n\s*/g, '\n').trim().slice(0, MAX_ALREDEDOR);
+    const alrededor = clase === 'instagram' ? undefined : alrededorDe(campo.current);
     const r = await escribir({
       retoque: cual, clase, campo: nombre, texto: a.texto, desde: a.desde, hasta: a.hasta, caben: Math.max(0, caben(cual, a.texto, a.desde, a.hasta, max)),
       ...(cual === 'otra' && { pedido }), ...(alrededor && { alrededor }), ...(antes.length && { vistas: antes }), ...(tarjeta && { tarjeta: tarjeta() }),
@@ -189,13 +214,14 @@ function Dentro({ campo, clase, nombre, max, valor, foto, tarjeta, trabado, prue
   return (
     <>
       <button type="button" disabled={trabado} onPointerDown={(e) => e.preventDefault()} onClick={() => abrir('menu')}>{claseDe(clase, valor) === 'verso' ? 'Sugerir versículos' : 'Usar IA'}</button>
-      {hecho?.texto === valor && !abierto && <button type="button" disabled={trabado} onPointerDown={(e) => e.preventDefault()} onClick={() => { hecho.volver(); setHecho(null); campo.current?.focus(); }}>Deshacer</button>}
+      {hecho?.texto === valor && !abierto && <button type="button" disabled={trabado} onPointerDown={(e) => e.preventDefault()} onClick={() => { deshacer(); campo.current?.focus(); }}>Deshacer</button>}
       {abierto && createPortal(
         <div ref={caja} className={`retoque r-${etapa}`} role={etapa === 'barra' ? 'group' : 'dialog'} aria-label={etapa === 'versiones' ? op!.nombre : 'Opciones de la IA'}>
           {(etapa === 'barra' || etapa === 'menu') && (
             <>
               {(etapa === 'barra' ? opciones.slice(0, EN_BARRA) : opciones).map((o) => <button key={o} type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => elegir(o)}>{opcion(o).nombre}{o === 'otra' && '…'}</button>)}
               {etapa === 'barra' && opciones.length > EN_BARRA && <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => setAbierto({ ...abierto, etapa: 'menu' })}>Más</button>}
+              {etapa === 'menu' && lado && <button type="button" onClick={abrirLado}>Abrir en el asistente</button>}
               {etapa === 'menu' && punto && <><hr /><button type="button" onClick={() => cortarOCopiar('cut')}>Cortar</button><button type="button" onClick={() => cortarOCopiar('copy')}>Copiar</button></>}
             </>
           )}
