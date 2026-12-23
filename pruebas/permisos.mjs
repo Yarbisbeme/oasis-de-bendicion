@@ -23,6 +23,8 @@ async function persona(perfil) {
 
 const antes = (await raiz.from('borrador').select('*').single()).data;
 const tope = (await raiz.from('versiones').select('id').order('id', { ascending: false }).limit(1)).data[0]?.id ?? 0;
+const ultimo = async (t) => (await raiz.from(t).select('id').order('id', { ascending: false }).limit(1)).data[0]?.id ?? 0;
+const regTope = await ultimo('registro'), avTope = await ultimo('avisos');
 const perfilAntes = (await raiz.from('asistente').select('perfil').single()).data?.perfil;
 try {
   const [admin, editor, extrano, inactivo] = await Promise.all([persona({ rol: 'admin' }), persona({ rol: 'editor' }), persona(null), persona({ rol: 'admin', activo: false })]);
@@ -117,6 +119,54 @@ try {
     ok(`el servidor sí borra de ${cubo}`, (await en(raiz).remove([s.data.path])).data?.length === 1);
   }
 
+  const base = { muro: [['a']], textos: { calle: 'Una' }, prueba: 1 };
+  await guardar(admin, await rev(), base);
+  await admin.c.rpc('publicar', { p_revision: await rev() });
+  const reg = async (campo) => (await raiz.from('registro').select('*').gt('id', regTope).eq('campo', campo).order('id')).data;
+  const avisar = (p) => p.c.rpc('avisar', { p_partes: 'Portada' });
+  ok('no se avisa si no hay nada que publicar', (await avisar(editor)).error?.message === 'sin_cambios');
+  const calle = (t) => ({ ...base, textos: { calle: t } });
+  const n = (await reg('textos.calle')).length;
+  await guardar(editor, await rev(), calle('Do'));
+  await guardar(editor, await rev(), calle('Dos'));
+  const dos = (await reg('textos.calle')).slice(n);
+  ok('lo que se escribe seguido queda como un solo cambio, con su autor', dos.length === 1 && dos[0].antes === 'Una' && dos[0].despues === 'Dos' && dos[0].quien === editor.id);
+  await guardar(admin, await rev(), calle('Tres'));
+  await guardar(editor, await rev(), calle('Cuatro'));
+  ok('lo de dos personas no se mezcla', (await reg('textos.calle')).slice(n).map((r) => [r.quien === editor.id, r.antes, r.despues].join()).join('|') === 'true,Una,Dos|false,Dos,Tres|true,Tres,Cuatro');
+  await guardar(editor, await rev(), calle('Tres'));
+  ok('lo que se deja como estaba no queda anotado', (await reg('textos.calle')).slice(n).length === 2);
+  const vieja = await rev() - 1, antesDe = (await raiz.from('registro').select('id')).data.length;
+  ok('un guardado rechazado no anota nada', (await guardar(editor, vieja, calle('No'))).error?.message === 'conflicto' && (await raiz.from('registro').select('id')).data.length === antesDe);
+
+  for (const [quien, c] of [['el público', anon], ['una cuenta sin perfil', extrano.c], ['alguien sin acceso', inactivo.c]]) {
+    const [r, a, w] = await Promise.all([c.from('registro').select('id'), c.from('avisos').select('id'), avisar({ c })]);
+    ok(`${quien} no ve el registro ni avisa`, (r.error || !r.data.length) && (a.error || !a.data.length) && w.error);
+  }
+  for (const [quien, p] of [['un editor', editor], ['un admin', admin]]) {
+    const t = p.c.from('registro');
+    const [i, u, d, a] = await Promise.all([t.insert({ nombre: 'x', area: 'contenido', campo: 'x' }), t.update({ nombre: 'x' }).gt('id', 0), t.delete().gt('id', 0), p.c.from('avisos').insert({ quien: p.id, partes: 'x', revision: 1 })]);
+    ok(`${quien} no inventa, cambia ni borra lo anotado`, i.error && u.error && d.error && a.error);
+  }
+  await admin.c.from('perfiles').update({ rol: 'admin' }).eq('id', editor.id);
+  await admin.c.from('perfiles').update({ rol: 'editor' }).eq('id', editor.id);
+  const deEquipo = async (c) => (await c.from('registro').select('id').eq('area', 'equipo').gt('id', regTope)).data.length;
+  ok('los permisos cambiados los ve un admin y no un editor', (await deEquipo(admin.c)) === 2 && (await deEquipo(editor.c)) === 0);
+
+  const uno = await avisar(editor), otra = await avisar(editor);
+  const espera = async (c) => (await c.from('avisos').select('id').is('atendido', null).gt('id', avTope)).data.length;
+  ok('avisar dos veces deja un solo aviso', !uno.error && uno.data.id === otra.data.id && (await espera(admin.c)) === 1);
+  await avisar(admin);
+  ok('un editor solo ve el suyo', (await espera(editor.c)) === 1 && (await espera(admin.c)) === 2);
+  ok('un editor no lo quita ni publica', (await editor.c.rpc('quitar_aviso', { p_id: uno.data.id })).error && (await editor.c.rpc('publicar', { p_revision: await rev() })).error);
+  await admin.c.rpc('quitar_aviso', { p_id: uno.data.id });
+  const suyo = async () => (await editor.c.from('avisos').select('atendido, publicado').order('id', { ascending: false }).limit(1).single()).data;
+  const quitado = await suyo();
+  await avisar(editor);
+  await admin.c.rpc('publicar', { p_revision: await rev() });
+  const hecho = await suyo();
+  ok('quitar no es publicar, y publicar atiende a todos', quitado.atendido && !quitado.publicado && hecho.atendido && hecho.publicado && (await espera(admin.c)) === 0);
+
   await admin.c.from('perfiles').update({ activo: false }).eq('id', editor.id);
   ok('quitar el acceso surte efecto al momento', (await guardar(editor, await rev())).error?.message === 'sin_permiso');
 } finally {
@@ -128,6 +178,8 @@ try {
   if (perfilAntes) await raiz.from('asistente').update({ perfil: perfilAntes }).eq('id', 1);
   await raiz.from('versiones').delete().gt('id', tope);
   await raiz.from('borrador').update({ contenido: antes.contenido, revision: antes.revision, actualizado: antes.actualizado, actualizado_por: antes.actualizado_por }).eq('id', 1);
+  await raiz.from('registro').delete().gt('id', regTope);
+  await raiz.from('avisos').delete().gt('id', avTope);
   await Promise.all(creados.map((id) => raiz.auth.admin.deleteUser(id)));
 }
 console.log(mal ? `${mal} fallaron` : 'Todo bien');
