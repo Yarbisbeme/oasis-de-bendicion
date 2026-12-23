@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { Aviso } from '@/servidor/avisos';
 import { cuando } from './cuando';
+import { Muda } from './Suave';
 import './avisos.css';
 
 type Props = { partes: string; aviso: Aviso | null; nuevo: boolean; ocupado: boolean; alPulsar: () => void };
@@ -25,29 +26,32 @@ export function Avisar({ partes, aviso, nuevo, ocupado, alPulsar }: Props) {
 
   const cerrar = () => { anotar(quitado || leer() || 'si'); setAbierta(false); };
   const avisar = () => { cerrar(); alPulsar(); };
-  const boton = ocupado ? 'Avisando…' : espera ? 'Avisar otra vez' : 'Avisar al administrador';
+  const boton = espera ? 'Avisar otra vez' : 'Avisar al administrador';
+  const modo = ocupado ? 'avisando' : listo ? 'avisado' : abierta ? 'abierta' : 'corto';
 
-  if (listo) return <p className="avisado" role="status" title={`Avisaste ${cuando(aviso.creado)}. Tus cambios saldrán en la web cuando los publique.`}>Administrador avisado</p>;
-  if (!abierta) {
-    return (
-      <div className="avisar-corto" role="group" aria-label="Cambios sin publicar">
-        <button type="button" className="avisar-boton" disabled={ocupado} aria-busy={ocupado} title={`Sin publicar: ${partes}`} onClick={avisar}>{boton}</button>
-        {!ocupado && <button type="button" className="avisar-duda" aria-label="Por qué no puedo publicar" onClick={() => setAbierta(true)}>?</button>}
-      </div>
-    );
-  }
   return (
-    <section className="avisar" aria-label="Publicar los cambios">
-      <div role="status">
-        <b>Estos cambios todavía no están en la web</b>
-        <p>{quitado ? 'Un administrador quitó tu último aviso sin publicar. Habla con él antes de avisar otra vez.'
-          : 'Se guardan solos. Como editor los preparas, pero solo un administrador puede publicarlos.'}</p>
-        <small>Sin publicar: {partes}</small>
-      </div>
-      <div className="avisar-acciones">
-        <button type="button" className="boton fuerte" disabled={ocupado} onClick={avisar}>{boton}</button>
-        <button type="button" className="texto" onClick={cerrar}>Entendido</button>
-      </div>
-    </section>
+    <Muda modo={modo} clase="avisar-caja">
+      {ocupado ? <button type="button" className="avisar-boton" disabled aria-busy="true">Avisando…</button>
+        : listo ? <p className="avisado" role="status" title={`Avisaste ${cuando(aviso.creado)}. Tus cambios saldrán en la web cuando los publique.`}>Administrador avisado</p>
+        : abierta ? (
+          <section className="avisar" aria-label="Publicar los cambios">
+            <div role="status">
+              <b>Estos cambios todavía no están en la web</b>
+              <p>{quitado ? 'Un administrador quitó tu último aviso sin publicar. Habla con él antes de avisar otra vez.'
+                : 'Se guardan solos. Como editor los preparas, pero solo un administrador puede publicarlos.'}</p>
+              <small>Sin publicar: {partes}</small>
+            </div>
+            <div className="avisar-acciones">
+              <button type="button" className="boton fuerte" onClick={avisar}>{boton}</button>
+              <button type="button" className="texto" onClick={cerrar}>Entendido</button>
+            </div>
+          </section>
+        ) : (
+          <div className="avisar-corto" role="group" aria-label="Cambios sin publicar">
+            <button type="button" className="avisar-boton" title={`Sin publicar: ${partes}`} onClick={avisar}>{boton}</button>
+            <button type="button" className="avisar-duda" aria-label="Por qué no puedo publicar" onClick={() => setAbierta(true)}>?</button>
+          </div>
+        )}
+    </Muda>
   );
 }

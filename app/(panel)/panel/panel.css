@@ -462,21 +462,6 @@ html.sin-scroll{overflow:hidden}
 .marca{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;font-size:15px;cursor:pointer}
 .marca input{width:20px;height:20px;margin:0;accent-color:var(--blue)}
 
-/* ---------- la web de verdad, encima de lo que se edita ---------- */
-.zona-y-vista{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-content:start}
-.previa{display:grid;gap:8px}
-.previa-cabeza{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px}
-.previa-pantallas{display:flex;justify-content:center;gap:16px}
-.previa figure{display:grid;gap:4px;margin:0}
-.previa figure>div{overflow:hidden;border-radius:6px;background:var(--plaster);box-shadow:0 0 0 1px var(--line)}
-.previa-cabeza>*{display:inline-flex;align-items:center;gap:6px;min-height:36px}
-.previa iframe{display:block;border:0;transform-origin:0 0}
-.previa figcaption{color:var(--soft);font-size:13px;text-align:center}
-@media(min-width:900px) and (min-height:700px){
-  .previa.abierta{position:sticky;top:72px;z-index:15;margin-inline:-8px;padding:8px 8px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
-  .previa.abierta~.zona .vivo textarea{scroll-margin-top:calc(38vh + 170px)}
-}
-
 /* ---------- instagram: la publicación se arma sobre su propia tarjeta ---------- */
 .ig{display:grid;gap:40px;align-items:start}
 .ig-armar{display:grid;gap:14px;scroll-margin-top:90px}

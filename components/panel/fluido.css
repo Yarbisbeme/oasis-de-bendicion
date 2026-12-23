@@ -1,0 +1,63 @@
+/* Nada cambia de golpe en el panel: lo que aparece, se va o cambia de estado lo hace a ritmo constante.
+   Los componentes son Suave (aparecer e irse) y Muda (cambiar de contenido). */
+.panel-app{--paso:.22s;interpolate-size:allow-keywords}
+@keyframes llega{from{opacity:0}}
+@keyframes despide{to{opacity:0}}
+@keyframes abre{from{height:0;margin-top:calc(-1*var(--hueco,0px));opacity:0}from,to{overflow:clip;overflow-clip-margin:36px}}
+@keyframes cierra{from,to{overflow:clip;overflow-clip-margin:36px}to{height:0;margin-top:calc(-1*var(--hueco,0px));opacity:0}}
+
+/* colores y apagado: sin peso, para que cada botón pueda decir otra cosa */
+:where(.panel-app) :where(a,button,summary,select,label,input[type=checkbox]){transition:color var(--paso) linear,background-color var(--paso) linear,border-color var(--paso) linear,opacity var(--paso) linear,text-decoration-color var(--paso) linear}
+.boton{transition:color var(--paso) linear,background-color var(--paso) linear,border-color var(--paso) linear,opacity var(--paso) linear}
+.barra nav a,.pestanas :is(button,a),.indice button{transition:color var(--paso) linear,border-color var(--paso) linear,opacity var(--paso) linear}
+
+/* aparecer e irse */
+/* sin align-self, dentro de una rejilla «auto» sería el alto de la fila y la apertura dejaría de ser constante */
+.suave{align-self:start;animation:abre var(--paso) linear}
+.suave.se-va{animation:cierra var(--paso) linear forwards}
+.suave.encima{display:contents}
+/* páginas, partes y piezas nuevas */
+.hoja>*,#zona,.persona,.indice .cambio,.act-una,.lado .l-yo,.lado .l-ia,.ig-avance,.as-respuesta,.panel-app :is(.error,.aviso,.vacio):not(.suave *){animation:llega var(--paso) linear}
+/* la espera entra sin empujar */
+@keyframes giro-llega{from{width:0;margin-right:0;opacity:0}}
+.panel-app button[aria-busy=true]::before{animation:gira .7s linear infinite,giro-llega var(--paso) linear}
+
+/* ventanas */
+.panel-app dialog[open],.panel-app dialog[open]::backdrop{animation:llega var(--paso) linear}
+.se-va dialog[open],.se-va dialog[open]::backdrop{animation:despide var(--paso) linear forwards}
+
+/* lo que se despliega */
+.panel-app details::details-content{opacity:0;transition:opacity var(--paso) linear,block-size var(--paso) linear,content-visibility var(--paso) allow-discrete}
+.panel-app details[open]::details-content{opacity:1}
+.panel-app details:not(.yo)::details-content{block-size:0;overflow:clip}
+.panel-app details:not(.yo)[open]::details-content{block-size:auto}
+.yo summary::after{transition:transform var(--paso) linear,margin-top var(--paso) linear}
+
+/* el menú del celular */
+@media(max-width:899px){
+  .barra-hoja{opacity:0;transition:opacity var(--paso) linear,display var(--paso) allow-discrete}
+  .barra.abierta .barra-hoja{opacity:1}
+  @starting-style{.barra.abierta .barra-hoja{opacity:0}}
+}
+
+/* el asistente entra desde su lado, y la página le hace sitio al mismo ritmo */
+@keyframes lado-llega{from{transform:translateX(100%)}}
+@keyframes lado-va{to{transform:translateX(100%)}}
+@keyframes hoja-llega{from{transform:translateY(100%)}}
+@keyframes hoja-va{to{transform:translateY(100%)}}
+.lado{animation:lado-llega var(--paso) linear}
+.se-va>.lado{animation:lado-va var(--paso) linear forwards}
+@media(max-width:759px){.lado{animation-name:hoja-llega}.se-va>.lado{animation-name:hoja-va}}
+.flota{transition:right var(--paso) linear}
+.hoja{transition:margin-right var(--paso) linear,padding-bottom var(--paso) linear}
+@media(min-width:1200px){.hoja{margin-right:max(0px,(100% - 1320px)/2 - var(--pad))}}
+
+/* cambiar de contenido */
+.muda{position:relative;display:grid;justify-content:end;align-content:end;overflow:clip;transition:width var(--paso) linear,height var(--paso) linear,background-color var(--paso) linear,border-radius var(--paso) linear,box-shadow var(--paso) linear}
+.muda-capa{width:max-content}
+/* la caja ya cambia de tamaño: si el círculo también creciera, la frenaría en cada cuadro */
+.panel-app .muda button[aria-busy=true]::before{animation:gira .7s linear infinite}
+.muda-capa.entra{animation:llega var(--paso) linear}
+.muda-capa.sale{position:absolute;right:0;bottom:0;animation:despide var(--paso) linear forwards}
+
+@media(prefers-reduced-motion:reduce){.panel-app *,.panel-app *::before,.panel-app *::after,.panel-app *::backdrop,.panel-app *::details-content{animation:none!important;transition:none!important}}

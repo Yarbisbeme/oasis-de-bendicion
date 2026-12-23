@@ -5,6 +5,7 @@ import './panel.css';
 import '@/components/puertas.css';
 import '@/components/actividades.css';
 import './escenas.css';
+import '@/components/panel/fluido.css';
 
 export const metadata: Metadata = { title: 'Panel · Oasis de Bendición II', robots: { index: false, follow: false } };
 export const viewport: Viewport = { themeColor: '#121316' };

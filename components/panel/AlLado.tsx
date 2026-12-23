@@ -1,11 +1,12 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode, type RefObject } from 'react';
 import type { Tarjeta } from '@/contenido/asistente';
 import { MAX_MENSAJE, recuerdo, trozosDe, type Mensaje } from '@/contenido/charla';
 import { claseDe, enUnRenglon, MAX_ALREDEDOR, porCompletar, type Clase } from '@/contenido/retoques';
 import { escribir } from './escribir';
+import { Suave } from './Suave';
 import './allado.css';
 
 /* El asistente al lado de lo que se edita. Vive en el armazón del panel: la conversación sigue al cambiar de parte o de página.
@@ -26,6 +27,11 @@ type Lado = {
 };
 export const ConLado = createContext<Lado | null>(null);
 
+/** Al lado de la página cabe una cosa a la vez: el asistente o la vista previa. */
+type Cual = 'asistente' | 'vista' | null;
+const ConCual = createContext<{ cual: Cual; poner: (c: Cual) => void }>({ cual: null, poner: () => {} });
+export const useAlLado = () => useContext(ConCual);
+
 /** Lo que se lee en esa parte de la web, tal como está ahora mismo. */
 export const alrededorDe = (campo: Element | null) => (campo?.closest<HTMLElement>('.escena') ?? document.getElementById('zona'))?.innerText.replace(/\s*\n\s*/g, '\n').trim().slice(0, MAX_ALREDEDOR) || undefined;
 
@@ -34,7 +40,7 @@ const EMPIEZA = {
   verso: ['Sugiere otros versículos', '¿Encaja este versículo aquí?'],
   nada: ['Ideas para publicar esta semana', 'Un mensaje para la próxima fecha especial'],
 };
-const EN_CELULAR = '(max-width:759px)';
+export const EN_CELULAR = '(max-width:759px)';
 
 /** El texto elegido va aparte del estado de React: cambia con cada letra, y solo tiene que enterarse la conversación cuando está abierta.
     Con un setState en un efecto, al escribir muy rápido los cambios se amontonaban y React terminaba perdiendo letras. */
@@ -53,20 +59,21 @@ function crearLado(abrir: () => void): Lado {
 const NADIE = () => null;
 
 export function AlLado({ children }: { children: ReactNode }) {
-  const [abierto, setAbierto] = useState(false), [lado] = useState(() => crearLado(() => setAbierto(true)));
+  const [cual, poner] = useState<Cual>(null), [lado] = useState(() => crearLado(() => poner('asistente')));
+  const alLado = useMemo(() => ({ cual, poner }), [cual]);
   const [charla, setCharla] = useState<Mensaje[]>([]);
   return (
-    <ConLado value={lado}>
+    <ConLado value={lado}><ConCual value={alLado}>
       {children}
-      {abierto && <Charla lado={lado} charla={charla} setCharla={setCharla} cerrar={() => setAbierto(false)} />}
-    </ConLado>
+      <Suave encima>{cual === 'asistente' && <Charla lado={lado} charla={charla} setCharla={setCharla} cerrar={() => poner(null)} />}</Suave>
+    </ConCual></ConLado>
   );
 }
 
 /** Para abrirlo sin haber elegido un texto. */
 export function AbrirAsistente() {
-  const lado = useContext(ConLado);
-  return lado && <button type="button" className="texto" onClick={lado.abrir}>Abrir el asistente</button>;
+  const { cual, poner } = useAlLado(), abierto = cual === 'asistente';
+  return <button type="button" className="texto" aria-expanded={abierto} onClick={() => poner(abierto ? null : 'asistente')}>Asistente</button>;
 }
 
 type PropsCharla = { lado: Lado; charla: Mensaje[]; setCharla: (f: (v: Mensaje[]) => Mensaje[]) => void; cerrar: () => void };

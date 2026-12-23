@@ -22,6 +22,7 @@ import { RecortadorVideo } from './RecortadorVideo';
 import { abrirAudio, abrirVideo, esLocal, prepararConMusica, prepararReel, soltarLocales, subirParaWeb, subirTemporales, urlLocal, type AudioAbierto, type VideoAbierto } from './subir';
 import type { Fragmento } from './unir';
 import type { Tramo } from './video';
+import { Suave } from './Suave';
 
 const Editor = dynamic(() => import('./EditorDiseno'), { ssr: false });
 
@@ -232,8 +233,8 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, conIA
           )}
         </div>
       </div>
-      {confirmar && <Confirmar formato={formato} usuario={cuenta.usuario} pagina={cuenta.pagina} si={publicar} no={() => setConfirmar(false)} />}
-      {horario && <Horario usuario={cuenta.usuario} pagina={cuenta.pagina} enFacebook={horario === 'nueva' || !horario.programada || !!horario.facebook} antes={(horario === 'nueva' ? abierta : horario)?.programada ?? null} puesta={horario !== 'nueva'} otras={abiertas.filter((p) => p.programada && p.id !== (horario === 'nueva' ? editando : horario.id)).map((p) => p.programada!)} si={programar} no={() => setHorario(null)} />}
+      <Suave encima>{confirmar && <Confirmar formato={formato} usuario={cuenta.usuario} pagina={cuenta.pagina} si={publicar} no={() => setConfirmar(false)} />}</Suave>
+      <Suave encima>{horario && <Horario usuario={cuenta.usuario} pagina={cuenta.pagina} enFacebook={horario === 'nueva' || !horario.programada || !!horario.facebook} antes={(horario === 'nueva' ? abierta : horario)?.programada ?? null} puesta={horario !== 'nueva'} otras={abiertas.filter((p) => p.programada && p.id !== (horario === 'nueva' ? editando : horario.id)).map((p) => p.programada!)} si={programar} no={() => setHorario(null)} />}</Suave>
     </>
   );
 }
@@ -439,9 +440,9 @@ function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, t
           <small>{admin ? 'Va a Reserva ya aprobada, sin el diseño: la web puede usarla en la portada.' : 'Va a Reserva, sin el diseño. Un administrador la aprueba.'} Si no, se borra cuando salga en Instagram.</small>
         </div>
       )}
-      {estudio && mesa && <Editor key={`editor${estudio.archivos.length}`} inicial={mesa} propio={historia ? 'historia' : 'post'} otro={otra === 'historia' ? 'historia' : otra === 'publicacion' ? 'post' : null} web={web} admin={admin} archivos={estudio.archivos} caben={estudio.cual === null ? caben : 1} cambiando={estudio.cual !== null} usar={usarDiseno} conVideo={elegirVideo} cerrar={(h) => { setMesa(estudio.cual === null ? h : null); setEstudio(null); }} />}
-      {audio && base && <ElegirMusica key={audio.url} audio={audio} foto={base.foto} tope={SEGUNDOS_VIDEO} usar={ponerMusica} cancelar={cerrarAudio} otro={() => entradaAudio.current?.click()} />}
-      {clip && <RecortadorVideo video={clip} razon={RAZON_VIDEO} tope={SEGUNDOS_VIDEO} nota={historia ? 'Va con su sonido.' : 'Sale como reel, con su sonido.'} usar={usarClip} cancelar={() => { URL.revokeObjectURL(clip.url); setClip(null); }} />}
+      <Suave encima>{estudio && mesa && <Editor key={`editor${estudio.archivos.length}`} inicial={mesa} propio={historia ? 'historia' : 'post'} otro={otra === 'historia' ? 'historia' : otra === 'publicacion' ? 'post' : null} web={web} admin={admin} archivos={estudio.archivos} caben={estudio.cual === null ? caben : 1} cambiando={estudio.cual !== null} usar={usarDiseno} conVideo={elegirVideo} cerrar={(h) => { setMesa(estudio.cual === null ? h : null); setEstudio(null); }} />}</Suave>
+      <Suave encima>{audio && base && <ElegirMusica key={audio.url} audio={audio} foto={base.foto} tope={SEGUNDOS_VIDEO} usar={ponerMusica} cancelar={cerrarAudio} otro={() => entradaAudio.current?.click()} />}</Suave>
+      <Suave encima>{clip && <RecortadorVideo video={clip} razon={RAZON_VIDEO} tope={SEGUNDOS_VIDEO} nota={historia ? 'Va con su sonido.' : 'Sale como reel, con su sonido.'} usar={usarClip} cancelar={() => { URL.revokeObjectURL(clip.url); setClip(null); }} />}</Suave>
     </div>
   );
 }

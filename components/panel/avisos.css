@@ -1,31 +1,36 @@
 /* el editor: hasta dónde llega y a quién le toca publicar */
-.avisar{display:grid;gap:12px;width:min(340px,calc(100vw - 2*var(--pad)));padding:16px 18px;border-radius:8px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 8px 26px 3px rgba(18,19,22,.22);font-size:15px;line-height:1.4}
+.avisar-caja{border-radius:22px;background:var(--blue);color:#fff;box-shadow:0 0 0 3px var(--bg),0 6px 18px rgba(18,19,22,.24)}
+.avisar-caja[data-modo=abierta]{border-radius:8px;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 8px 26px rgba(18,19,22,.24)}
+.avisar-caja[data-modo=avisado]{background:var(--paper);box-shadow:0 0 0 1px var(--line),0 0 0 rgba(18,19,22,0)}
+.avisar{display:grid;gap:12px;width:min(340px,calc(100vw - 2*var(--pad)));padding:16px 18px;color:var(--ink);font-size:15px;line-height:1.4}
 .avisar>div{display:grid;gap:4px}
 .avisar b{font-weight:600;font-size:16px;letter-spacing:-.01em}
 .avisar small{color:var(--soft);font-size:14px;line-height:1.35}
 .avisar .avisar-acciones{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .hoja:has(.avisar){padding-bottom:260px}
 /* después de la primera vez: un botón, sin letras alrededor */
-.avisar-corto{display:flex;align-items:center;height:44px;border-radius:22px;overflow:hidden;background:var(--blue);box-shadow:0 0 0 3px var(--bg),0 6px 18px rgba(18,19,22,.24)}
-.panel-app .avisar-corto button{height:44px;border:0;background:none;color:#fff;font-size:15px;font-weight:500;border-radius:0}
-.avisar-corto .avisar-boton{padding:0 18px}
-.avisar-corto .avisar-boton:not(:last-child){padding-right:12px}
+.avisar-corto{display:flex}
+.panel-app .avisar-caja :is(.avisar-boton,.avisar-duda){height:44px;border:0;background:none;color:#fff;font-size:15px;font-weight:500;white-space:nowrap}
+.avisar-caja .avisar-boton{padding:0 18px}
+.avisar-corto .avisar-boton{padding-right:12px}
 .panel-app .avisar-corto .avisar-duda{width:44px;padding:0;border-left:1px solid rgba(255,255,255,.28)}
-@media(hover:hover){.panel-app .avisar-corto button:hover:not(:disabled){background:var(--blue2)}}
+@media(hover:hover){.panel-app .avisar-corto button:hover{background:var(--blue2)}}
 .panel-app .avisar-corto button:focus-visible{outline:2px solid #fff;outline-offset:-5px;border-radius:22px}
-.avisado{padding:8px 14px;border-radius:20px;background:var(--paper);color:var(--soft);font-size:14px;font-weight:500;box-shadow:0 0 0 1px var(--line)}
+.avisado{padding:0 16px;color:var(--soft);font-size:14px;font-weight:500;line-height:44px;white-space:nowrap}
 @media(max-width:759px){
   .avisar{width:calc(100vw - 2*var(--pad));gap:10px;padding:12px 14px;font-size:14px}
   .avisar b{font-size:15px}
   .avisar small{font-size:13px}
   /* mientras se escribe no tapa el texto */
-  .dentro:has(#zona :is(textarea,input):focus) :is(.avisar,.avisar-corto,.avisado){display:none}
+  .avisar-caja{transition:width var(--paso) linear,height var(--paso) linear,background-color var(--paso) linear,border-radius var(--paso) linear,box-shadow var(--paso) linear,opacity var(--paso) linear,visibility var(--paso)}
+  .dentro:has(#zona :is(textarea,input):focus) .avisar-caja{opacity:0;visibility:hidden}
 }
 .yo summary small{padding-left:8px;border-left:1px solid var(--line);color:var(--soft);font-size:14px;font-weight:500}
 
 /* el administrador: quién espera */
-.avisos{display:grid;gap:8px}
-.avisos:empty{display:none}
+.avisos{display:grid;gap:8px;transition:margin-bottom var(--paso) linear}
+.avisos:not(:has(>.suave:not(.se-va),>.error)){margin-bottom:-24px}
+@media(min-width:900px){.avisos:not(:has(>.suave:not(.se-va),>.error)){margin-bottom:-32px}}
 .aviso-pub{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 28px;padding:14px 18px;border-radius:8px;background:var(--paper);box-shadow:0 0 0 1px var(--gold)}
 .aviso-pub p{display:grid;gap:2px;flex:1 1 300px;line-height:1.4}
 .aviso-pub b{font-weight:600}
