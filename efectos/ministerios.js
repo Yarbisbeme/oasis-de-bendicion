@@ -13,7 +13,7 @@ puertas.forEach(p=>{p.addEventListener('pointerenter',e=>{if(e.pointerType==='mo
 const vistos=new Set();
 let reloj=0,actual=0,ocupado=false,paso=()=>{};
 /* la rueda y el panel táctil siguen mandando impulso después del gesto: uno nuevo empieza tras una pausa */
-let rueda=-1e9,gira=0,nuevo=true,frena=false,tramo=-1;
+let rueda=-1e9,gira=0,nuevo=true,frena=false,tramo=0,gesto=false,enFin=false;
 dlg.addEventListener('wheel',e=>{nuevo=e.timeStamp-rueda>200;rueda=e.timeStamp;if(nuevo)frena=false;},{passive:true,capture:true});
 const EASE='cubic-bezier(.65,0,.2,1)',SALE='cubic-bezier(.16,1,.3,1)';
 const recorte=(r,b)=>`inset(${Math.max(0,r.top-b.top)}px ${Math.max(0,b.right-r.right)}px ${Math.max(0,b.bottom-r.bottom)}px ${Math.max(0,r.left-b.left)}px round ${r.radio||0}px)`;
@@ -58,17 +58,21 @@ function abrir(i,desde){parar();actual=i;frena=true;activa(puertas[i]);const sig
   tira.addEventListener('scroll',pinta,{passive:true});
   const izq=e=>{const r=tira.getBoundingClientRect();return e.clientX<r.left+r.width*.4;};
   /* tocar a la derecha avanza, a la izquierda regresa; con el mouse también se arrastra */
-  let x0=null,s0=0,movido=false,alFinal=false;
-  tira.addEventListener('pointerdown',e=>{parar();if(viaje)quietoYa();movido=false;if(e.pointerType==='mouse'&&e.button===0){x0=e.clientX;s0=tira.scrollLeft;alFinal=fin();}});
-  tira.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;tira.classList.toggle('izq',izq(e));if(x0===null)return;const d=e.clientX-x0;if(!movido&&Math.abs(d)>6){movido=true;tira.setPointerCapture(e.pointerId);tira.classList.add('arr');}if(movido)tira.scrollLeft=s0-d;});
-  const suelta=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(!movido)return;if(alFinal&&d<-40&&e.type==='pointerup'){tira.classList.remove('arr');cambiar(sig);return;}ir(d<-40?prox()||cerca():d>40?ant()||cerca():cerca());setTimeout(()=>tira.classList.remove('arr'),420);};
+  let x0=null,s0=0,movido=false,alFinal=false,A,P;
+  tira.addEventListener('pointerdown',e=>{parar();if(viaje)quietoYa();movido=false;if(e.pointerType==='mouse'&&e.button===0){x0=e.clientX;s0=tira.scrollLeft;alFinal=fin();A=ant();P=prox();}});
+  tira.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;tira.classList.toggle('izq',izq(e));if(x0===null)return;const d=e.clientX-x0;if(!movido&&Math.abs(d)>6){movido=true;tira.setPointerCapture(e.pointerId);tira.classList.add('arr');}if(movido)tira.scrollLeft=Math.max(A?A.offsetLeft:0,Math.min(P?P.offsetLeft:s0,s0-d));});
+  const suelta=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(!movido)return;if(alFinal&&d<-40&&e.type==='pointerup'){tira.classList.remove('arr');cambiar(sig);return;}ir((d<-40?P:d>40?A:null)||cerca());setTimeout(()=>tira.classList.remove('arr'),420);};
   tira.addEventListener('pointerup',suelta);tira.addEventListener('pointercancel',suelta);
   tira.addEventListener('click',e=>{if(movido){movido=false;return;}if(e.target.closest('.m-fin')){cerrar();return;}if(e.target.closest('.m-sig')){cambiar(sig);return;}paso(izq(e)?-1:1);});
   /* con el siguiente ministerio ya a la vista, seguir deslizando lo abre, igual que tocarlo */
   let dedo=null;tira.addEventListener('touchstart',e=>{const t=e.touches[0];dedo=e.touches.length===1&&fin()?{x:t.clientX,y:t.clientY}:null;},{passive:true});
   tira.addEventListener('touchend',e=>{if(!dedo)return;const t=e.changedTouches[0],dx=t.clientX-dedo.x,dy=t.clientY-dedo.y;dedo=null;if(dx<-45&&-dx>1.5*Math.abs(dy))cambiar(sig);},{passive:true});
   tira.addEventListener('touchcancel',()=>{dedo=null;},{passive:true});
-  tira.addEventListener('wheel',e=>{const lado=Math.abs(e.deltaX)>=Math.abs(e.deltaY),d=lado?e.deltaX:e.deltaY;if(frena){e.preventDefault();return;}if(nuevo)tramo=fin()?0:-1;if(tramo>=0&&d>0){e.preventDefault();tramo+=d;if(tramo>30){tramo=-1;frena=true;cambiar(sig);}return;}if(lado)return;e.preventDefault();parar();if(e.timeStamp-gira<450||Math.abs(e.deltaY)<8)return;gira=e.timeStamp;ir(e.deltaY>0?prox():ant());},{passive:false});
+  /* cada gesto de la rueda o del panel táctil avanza un solo paso, por largo que sea su impulso; una rueda que no para de girar sigue foto a foto */
+  tira.addEventListener('wheel',e=>{e.preventDefault();if(frena)return;parar();const d=(Math.abs(e.deltaX)>=Math.abs(e.deltaY)?e.deltaX:e.deltaY)*(e.deltaMode===1?33:1);
+    if(nuevo){gesto=true;tramo=0;enFin=fin();}else if(!gesto&&Math.abs(d)>=50&&e.timeStamp-gira>700){gesto=true;tramo=0;enFin=false;}
+    if(!gesto)return;tramo+=d;if(Math.abs(tramo)<=30)return;gesto=false;gira=e.timeStamp;
+    if(tramo>0&&enFin){frena=true;cambiar(sig);}else ir(tramo>0?prox():ant());},{passive:false});
   dlg.querySelector('.m-x').onclick=cerrar;
   if(!dlg.open){const p=puertas[i].getBoundingClientRect();dlg.showModal();if(!quieto)dlg.animate([{clipPath:recorte({top:p.top,left:p.left,right:p.right,bottom:p.bottom,radio:14},dlg.getBoundingClientRect())},{clipPath:PLENO}],{duration:700,easing:EASE});document.documentElement.style.overflow='hidden';if(!(history.state&&history.state.min))history.pushState({min:1},'');}
   tira.scrollLeft=0;mide();tira.focus({preventScroll:true});entrar(desde);

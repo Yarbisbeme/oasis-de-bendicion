@@ -125,7 +125,7 @@ dialog.min.entra .m-txt{overflow:visible;position:relative;z-index:3}
 .m-tira::-webkit-scrollbar{display:none}
 .m-tira.izq{cursor:w-resize}.m-tira.arr{cursor:grabbing}.m-tira.arr,.m-tira.va{scroll-snap-type:none}
 .m-tira:focus-visible{outline:3px solid #fff;outline-offset:-3px}
-.m-tira>*{flex:none;height:100%;aspect-ratio:3/4;max-width:100%;margin:0;overflow:hidden;scroll-snap-align:start}
+.m-tira>*{flex:none;height:100%;aspect-ratio:3/4;max-width:100%;margin:0;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always}
 .m-tira img,.m-tira video{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%;-webkit-user-drag:none}
 /* la última lámina es el color del siguiente ministerio: llena justo el espacio libre (--sw) y su nombre aparece cuando se ve entera */
 .m-tira>.m-sig{position:relative;width:var(--sw,100%);aspect-ratio:auto;background:var(--c);color:var(--ci);container-type:inline-size}
