@@ -9,8 +9,8 @@ type Pregunta = Event & { prompt: () => Promise<unknown> };
 declare global { interface Window { instalable?: Pregunta | null } }
 
 /** no: ya está instalada o este navegador no puede. directo: el navegador lo hace. Los demás se instalan a mano. */
-type Modo = 'no' | 'directo' | 'iphone' | 'mac' | 'android';
-function modo(): Modo {
+export type Modo = 'no' | 'directo' | 'iphone' | 'mac' | 'android';
+export function modo(): Modo {
   const n = navigator, ua = n.userAgent;
   if (matchMedia('(display-mode: standalone)').matches || (n as { standalone?: boolean }).standalone) return 'no';
   if (window.instalable) return 'directo';
@@ -19,9 +19,9 @@ function modo(): Modo {
   if (/Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua)) return 'mac';
   return /Android/.test(ua) && /Firefox|SamsungBrowser/.test(ua) ? 'android' : 'no';
 }
-const oir = (f: () => void) => { addEventListener('instalable', f); return () => removeEventListener('instalable', f); };
+export const oir = (f: () => void) => { addEventListener('instalable', f); return () => removeEventListener('instalable', f); };
 
-const PASOS: Record<Exclude<Modo, 'no' | 'directo'>, string[]> = {
+export const PASOS: Record<Exclude<Modo, 'no' | 'directo'>, string[]> = {
   iphone: ['Toca Compartir, el cuadrado con la flecha hacia arriba. Si no lo ves, está en los tres puntos', 'Baja y elige «Agregar a inicio»', 'Toca «Agregar»'],
   mac: ['Abre el menú Archivo, arriba en la pantalla', 'Elige «Agregar al Dock»', 'Pulsa «Agregar»'],
   android: ['Abre el menú del navegador', 'Elige «Instalar» o «Agregar a la pantalla de inicio»', 'Confirma'],
@@ -40,17 +40,21 @@ function Pasos({ pasos, cerrar }: { pasos: string[]; cerrar: () => void }) {
   );
 }
 
+/** La ventana del propio navegador. Cada aviso sirve una sola vez; si dice que no, el navegador manda otro más adelante. */
+export async function instalarYa() {
+  const p = window.instalable;
+  window.instalable = null;
+  await p?.prompt().catch(() => {});
+  dispatchEvent(new Event('instalable'));
+}
+
 /** Solo se ve donde se puede instalar y todavía no lo está. */
 export function Instalar({ clase }: { clase?: string }) {
   const cual = useSyncExternalStore(oir, modo, () => 'no' as Modo), [pasos, setPasos] = useState<string[] | null>(null);
   const pulsar = async () => {
     if (cual === 'no') return;
     if (cual !== 'directo') return setPasos(PASOS[cual]);
-    const p = window.instalable;
-    // cada aviso sirve una sola vez; si dice que no, el navegador manda otro más adelante
-    window.instalable = null;
-    await p?.prompt().catch(() => {});
-    dispatchEvent(new Event('instalable'));
+    await instalarYa();
   };
   if (cual === 'no') return null;
   return (
