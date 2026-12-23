@@ -4,7 +4,7 @@ import { useId, useState, useTransition, type FormEvent } from 'react';
 import { agregarPieza, aprobarPieza, encenderAutomatico, quitarPieza, type Fallo } from '@/app/(panel)/panel/acciones';
 import { esVideo } from '@/contenido/tipos';
 import type { leerReserva, PiezaFoto, PiezaFrase } from '@/servidor/reserva';
-import { Cabeza } from './Cabeza';
+import { Cabeza, Explica } from './Cabeza';
 import { Hueco } from './Hueco';
 
 type Props = NonNullable<Awaited<ReturnType<typeof leerReserva>>> & { admin: boolean };
@@ -44,13 +44,14 @@ export function Reserva({ activo, foto, frase, puestas, fecha, hayVersion, fotos
 
   return (
     <>
-      <Cabeza titulo="Reserva" meta="Si pasan 7 días sin publicar, la web cambia sola una foto de la portada y una de las frases con lo aprobado aquí. Nunca toca los horarios, los ministerios ni Nuestra fe." />
+      <Cabeza titulo="Reserva" />
       <p className="error" role="alert">{error}</p>
 
       <section className="turno">
         <div>
           <h2>{!activo ? 'El cambio automático está apagado' : !hayVersion ? 'Empieza después de la primera publicación' : !foto && !frase ? 'No hay nada listo para cambiar' : fecha ? `Próximo cambio: ${dia(fecha)}` : 'Cambia en la próxima madrugada'}</h2>
           <p className="nota">{!activo ? 'La web se queda como está hasta que alguien publique.' : !hayVersion || foto || frase ? 'Si alguien publica antes, la cuenta de 7 días vuelve a empezar.' : 'Agrega fotos o frases, o aprueba las que están esperando.'}</p>
+          <Explica>Si pasan 7 días sin publicar, la web cambia sola una foto de la portada y una de las frases con lo aprobado aquí. Nunca toca los horarios, los ministerios ni Nuestra fe.</Explica>
           {admin && <button type="button" className={activo ? 'boton' : 'boton fuerte'} disabled={ocupado} aria-busy={esperando('auto')} onClick={() => hacer('auto', () => encenderAutomatico(!activo))}>{esperando('auto') ? (activo ? 'Apagando…' : 'Encendiendo…') : activo ? 'Apagar el cambio automático' : 'Encender el cambio automático'}</button>}
         </div>
         {activo && hayVersion && (foto || frase) && (

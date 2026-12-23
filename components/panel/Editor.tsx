@@ -40,6 +40,20 @@ function donde(c: Contenido, z: Zona) {
     google: 'Lo que sale al buscar la iglesia y al compartir la web. Google tarda unos días en actualizarlo.',
   }[z];
 }
+/** Se dice una vez, la primera vez que se entra, y no en cada parte. */
+const VISTO = 'panel-consejo-tocar';
+function Consejo() {
+  const [ver, setVer] = useState(false);
+  useEffect(() => { try { setVer(!localStorage.getItem(VISTO)); } catch { /* sin almacenamiento, no se enseña */ } }, []);
+  if (!ver) return null;
+  return (
+    <p className="consejo" role="status">
+      <span>Toca un texto o una foto para cambiarlo.</span>
+      <button type="button" className="texto" onClick={() => { try { localStorage.setItem(VISTO, '1'); } catch { /* se quita solo por ahora */ } setVer(false); }}>Entendido</button>
+    </p>
+  );
+}
+
 /** Lo mismo en pocas palabras, para la lista de partes del celular. */
 const BREVE: Record<Zona, string> = {
   muro: 'Título, subtítulo y fotos de entrada', frase: 'El texto grande bajo la portada', paneles: 'Los tres paneles con foto', reuniones: 'Horarios y dirección',
@@ -197,9 +211,10 @@ export function Editor({ inicial, revision, publicado, admin, conIA, aviso: avis
         <section id="zona" className="zona" role="tabpanel" aria-labelledby={`z-${zona}`} key={zona}>
           <header className="zona-cabeza">
             <h2 className="oculto">{nombreZona(c, zona)}</h2>
-            <p>{donde(c, zona)} Toca un texto para cambiarlo.</p>
+            <p>{donde(c, zona)}</p>
             <div className="acciones"><AbrirVista />{conIA && <AbrirAsistente />}</div>
           </header>
+          <Consejo />
           <ConIA value={conIA ? pruebas : null}><Escena c={c} cambiar={cambiar} /></ConIA>
           <NombreZona c={c} cambiar={cambiar} zona={zona} />
         </section>

@@ -38,7 +38,7 @@ export function Equipo({ personas, yo }: { personas: Fila[]; yo: string }) {
   });
   return (
     <>
-      <Cabeza titulo="Equipo" meta="Los editores preparan cambios. Los administradores también publican y manejan las cuentas." />
+      <Cabeza titulo="Equipo" />
       <p className="error" role="alert">{error}</p>
       {clave && <ClaveUnaVez {...clave} />}
       <ul className="personas">
@@ -73,7 +73,7 @@ export function Equipo({ personas, yo }: { personas: Fila[]; yo: string }) {
         <form action={accion} className="agregar">
           <div className="campo"><label htmlFor="nombre">Nombre</label><input id="nombre" name="nombre" required minLength={2} maxLength={80} autoComplete="off" /></div>
           <div className="campo"><label htmlFor="correo">Correo</label><input id="correo" name="correo" type="email" required autoComplete="off" /></div>
-          <div className="campo"><label htmlFor="rol">Permiso</label><select id="rol" name="rol" defaultValue="editor"><option value="editor">Editor</option><option value="admin">Administrador</option></select></div>
+          <div className="campo"><label htmlFor="rol">Permiso</label><select id="rol" name="rol" defaultValue="editor"><option value="editor">Editor</option><option value="admin">Administrador</option></select><small>Los editores preparan cambios. Los administradores también publican y manejan las cuentas.</small></div>
           <button className="boton fuerte" disabled={espera} aria-busy={espera}>{espera ? 'Creando…' : 'Crear cuenta'}</button>
         </form>
         <p className="error" role="alert">{estado?.error}</p>
