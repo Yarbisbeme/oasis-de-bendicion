@@ -1,4 +1,5 @@
 import { esquemaPedido, type Trozo } from '@/contenido/asistente';
+import { esquemaRetoque } from '@/contenido/retoques';
 import { escribir, preparar } from '@/servidor/asistente';
 import { conPermiso } from '@/servidor/sesion';
 
@@ -12,11 +13,12 @@ const RELLENO = ' '.repeat(1024) + '\n';
 export async function POST(pedido: Request) {
   const no = (error: string, status: number) => Response.json({ fin: { ok: false, error } } satisfies Trozo, { status });
   if (!(await conPermiso('editor'))) return no('Tu sesión terminó o no tienes permiso. Entra otra vez.', 403);
-  const leido = esquemaPedido.safeParse(await pedido.json().catch(() => null));
+  const cuerpo: unknown = await pedido.json().catch(() => null);
+  // del Asistente o «Ayúdame a escribir», o de un texto del panel (contenido/retoques.ts)
+  const leido = cuerpo && typeof cuerpo === 'object' && 'retoque' in cuerpo ? esquemaRetoque.safeParse(cuerpo) : esquemaPedido.safeParse(cuerpo);
   if (!leido.success) return no(leido.error.issues[0].message, 400);
-  const { tipo, texto, tarjeta } = leido.data;
 
-  const listo = await preparar(tipo, texto, tarjeta).catch(() => ({ error: 'No se pudo leer lo publicado en la web. Inténtalo otra vez.' }));
+  const listo = await preparar(leido.data).catch(() => ({ error: 'No se pudo leer lo publicado en la web. Inténtalo otra vez.' }));
   if ('error' in listo) return no(listo.error, 503);
 
   const seFue = new AbortController(), letras = new TextEncoder();

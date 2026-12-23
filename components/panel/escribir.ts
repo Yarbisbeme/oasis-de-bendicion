@@ -1,7 +1,8 @@
-import type { Respuesta, Tarjeta, TipoPedido, Trozo } from '@/contenido/asistente';
+import type { PedidoTexto, Respuesta, Trozo } from '@/contenido/asistente';
+import type { PedidoRetoque } from '@/contenido/retoques';
 
 /** Pide un texto y avisa con lo escrito cada vez que llega algo más. Si la conexión se corta a la mitad, devuelve lo que haya. */
-export async function escribir(pedido: { tipo: TipoPedido; texto: string; tarjeta?: Tarjeta }, alLlegar: (texto: string) => void, signal: AbortSignal): Promise<Respuesta> {
+export async function escribir(pedido: PedidoTexto | PedidoRetoque, alLlegar: (texto: string) => void, signal: AbortSignal): Promise<Respuesta> {
   let va = '', resto = '';
   try {
     const r = await fetch('/panel/asistente/escribir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pedido), signal });

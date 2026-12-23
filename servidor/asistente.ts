@@ -1,10 +1,11 @@
 import 'server-only';
 import { leerPublicado } from '@/contenido';
 import { cuando, detalle, hoy, partes, vigentes } from '@/contenido/actividades';
-import { BIBLIA, perfilDe, type Perfil, type Tarjeta, type TipoPedido, type Trozo } from '@/contenido/asistente';
+import { BIBLIA, perfilDe, type PedidoTexto, type Perfil, type Tarjeta, type TipoPedido, type Trozo } from '@/contenido/asistente';
 import { escrita, proximas } from '@/contenido/calendario';
 import { conHorario, detalleHorario } from '@/contenido/horario';
 import { NOMBRE } from '@/contenido/iglesia';
+import { claseDe, opcion, PIDE_SEPARAR, type Clase, type PedidoRetoque, type Retoque } from '@/contenido/retoques';
 import { renglonesDe, textosDe } from '@/contenido/textos';
 import type { Contenido } from '@/contenido/tipos';
 import { clienteSesion } from './supabase';
@@ -87,13 +88,13 @@ export function contexto(c: Contenido, perfil: Perfil, publicaciones: string[]) 
   ].filter(Boolean).join('\n\n');
 }
 
-const REGLAS = (biblia: string, dia = hoy()) => `Eres quien ayuda al equipo de comunicación de la iglesia ${NOMBRE} a preparar sus publicaciones.
+const REGLAS = (biblia: string, sitio: 'Instagram' | 'la web', dia = hoy()) => `Eres quien ayuda al equipo de comunicación de la iglesia ${NOMBRE} a preparar ${sitio === 'Instagram' ? 'sus publicaciones' : 'los textos de su web'}.
 Hoy es ${escrita(dia)} de ${partes(dia)[0]}.
 Escribe siempre en español, como la iglesia habla, para gente de República Dominicana.
 Usa la versión ${biblia} para los versículos. Cita solo los que conoces bien, con su referencia exacta; si dudas, no pongas ninguno.
 No inventes fechas, horas, lugares, nombres ni actividades: usa solo los de abajo. Si falta un dato, déjalo entre corchetes, como [hora].
 No hables de política ni compares con otras iglesias. No uses datos personales de nadie.
-Devuelve solo lo que se pide, listo para copiar, sin explicar lo que hiciste. Texto plano: Instagram no entiende asteriscos, negritas ni títulos.`;
+Devuelve solo lo que se pide, listo para copiar, sin explicar lo que hiciste. Texto plano: ${sitio} no entiende asteriscos, negritas ni títulos.`;
 
 const INSTRUCCION: Record<TipoPedido, (texto: string) => string> = {
   instagram: (x) => `Escribe el texto de una publicación de Instagram sobre esto: ${x}\nEmpieza con una primera línea que haga detenerse a quien pasa. Menos de 1.200 letras. Termina con una invitación clara y, en una línea aparte, entre 5 y 10 etiquetas con #.`,
@@ -112,6 +113,45 @@ function deLaTarjeta({ formato, fotos }: Tarjeta) {
     formato === 'reel' ? 'Acompaña a un reel, un video corto.' : fotos.length > 1 ? `Acompaña a un carrusel de ${fotos.length} fotos.` : fotos.length ? 'Acompaña a una foto.' : '',
     dicen.length ? `Esto es lo que ya tiene. Puedes usar sus datos, pero no repitas igual lo que la imagen ya dice:\n${lista(dicen)}` : '',
   ].filter(Boolean).join('\n');
+}
+
+const QUE_ES: Record<Clase, string> = {
+  titulo: 'un título o una frase grande de la web: pocas palabras, directas, sin punto final',
+  texto: 'un texto corto de la web',
+  instagram: 'el texto de una publicación de Instagram',
+  google: 'lo que sale de la iglesia al buscar en Google: claro, con lo que la gente busca, sin exagerar',
+  verso: 'un versículo de la Biblia',
+};
+const RETOCA: Record<Retoque, string> = {
+  reescribir: 'Escríbelo de otra manera, con el mismo mensaje y los mismos datos.',
+  corto: 'Hazlo más corto sin perder lo importante.',
+  largo: 'Hazlo un poco más largo con lo que ya dice y lo que sabes de la iglesia, sin inventar datos.',
+  calido: 'Hazlo más cálido y cercano, como quien recibe a alguien en su casa, con el mismo mensaje.',
+  claro: 'Hazlo más claro para quien busca una iglesia y no conoce esta.',
+  corregir: 'Corrige solo la ortografía, los acentos y la puntuación. No cambies las palabras ni el estilo. Si está bien, devuélvelo igual.',
+  ideas: 'Propón ideas distintas entre sí para este lugar. Si ya hay texto, parte de lo que dice.',
+  gancho: 'Escribe solo una primera línea nueva que haga detenerse a quien pasa. No devuelvas el resto del texto.',
+  cierre: 'Escribe solo una invitación final, de una o dos frases, que pida hacer algo concreto. No devuelvas el resto del texto.',
+  etiquetas: 'Escribe solo entre 5 y 10 etiquetas con #, en una línea y separadas por espacios: de la iglesia, del lugar y cristianas en español. No devuelvas el resto del texto.',
+  citas: 'Sugiere versículos que encajen en este lugar, distintos del que ya está. De cada uno da solo la referencia y, después de dos puntos, en pocas palabras por qué encaja. No copies el versículo.',
+  otra: '',
+};
+
+/** El pedido de un texto del panel. Lo que ya está escrito va entre marcas: es el material, no instrucciones. */
+function deRetoque({ retoque, clase, campo, texto, desde, hasta, caben, pedido, alrededor, vistas, tarjeta }: PedidoRetoque) {
+  const { va, una } = opcion(retoque), todo = texto.trim(), parte = texto.slice(desde, hasta).trim(), enParte = va === 'cambia' && !!parte && parte !== todo;
+  return [
+    `El campo «${campo}» es ${QUE_ES[claseDe(clase, texto)]}.`,
+    todo ? `Esto dice ahora:\n<texto>\n${todo}\n</texto>` : 'Todavía está vacío.',
+    enParte && `Trabaja solo con esta parte y devuelve solo lo que va en su lugar, de modo que la frase completa siga leyéndose bien:\n<parte>\n${parte}\n</parte>`,
+    alrededor && `Para que combine sin repetirse, esto se lee al lado en la web:\n<alrededor>\n${alrededor}\n</alrededor>`,
+    tarjeta && deLaTarjeta(tarjeta),
+    `Lo que hay que hacer: ${retoque === 'otra' ? pedido : RETOCA[retoque]}`,
+    va !== 'mira' && 'Si dentro hay un versículo de la Biblia, déjalo exactamente igual.',
+    !!vistas?.length && `Estas ya se vieron, no las repitas:\n${lista(vistas)}`,
+    va !== 'mira' && `Máximo ${caben} letras${una ? '' : ' cada una'}, contando espacios (unas ${Math.max(1, Math.floor(caben / 6.5))} palabras). Si te pasas, no cabe.`,
+    una ? 'Devuelve una sola versión.' : `Devuelve 3 versiones. ${PIDE_SEPARAR}`,
+  ].filter(Boolean).join('\n\n');
 }
 
 /** Quita el razonamiento de los modelos que piensan en voz alta y las marcas de formato, que en Instagram se verían tal cual. Sirve también
@@ -146,14 +186,15 @@ type Preparado = { messages: { role: string; content: string }[]; tardo: number 
 
 /** Junta lo que la IA necesita saber. Quien llama ya comprobó que es del equipo. Va aparte de escribir porque usa la sesión, y Next solo la deja
     leer antes de empezar a responder. */
-export async function preparar(tipo: TipoPedido, texto: string, tarjeta?: Tarjeta): Promise<Preparado | { error: string }> {
-  const inicio = Date.now();
+export async function preparar(pedido: PedidoTexto | PedidoRetoque): Promise<Preparado | { error: string }> {
+  const inicio = Date.now(), sitio = 'retoque' in pedido && pedido.clase !== 'instagram' ? 'la web' : 'Instagram';
   if (!conClave()) return { error: 'Falta la clave de la IA en Vercel. El README dice cuál.' };
   const base = await clienteSesion();
   const [contenido, perfil, publicadas] = await Promise.all([
     leerPublicado(),
     base.from('asistente').select('perfil').single(),
-    base.from('instagram').select('texto').eq('estado', 'publicada').neq('texto', '').order('publicado', { ascending: false }).limit(EJEMPLOS),
+    // las publicaciones solo enseñan a escribir publicaciones: para la web no se mandan
+    sitio === 'la web' ? { data: [] } : base.from('instagram').select('texto').eq('estado', 'publicada').neq('texto', '').order('publicado', { ascending: false }).limit(EJEMPLOS),
   ]);
   // sin el perfil escribiría con otra voz y sin lo que hay que evitar: mejor avisar
   if (perfil.error) return { error: 'No se pudo leer lo que sabe de la iglesia. Inténtalo otra vez.' };
@@ -161,8 +202,8 @@ export async function preparar(tipo: TipoPedido, texto: string, tarjeta?: Tarjet
   // sin publicaciones todavía, o sin la tabla de Instagram, sigue igual
   const ejemplos = (publicadas.data ?? []).map((x) => (x.texto as string).trim()).filter(Boolean);
   const messages = [
-    { role: 'system', content: `${REGLAS(datos.biblia || BIBLIA)}\n\n${contexto(contenido, datos, ejemplos)}` },
-    { role: 'user', content: [INSTRUCCION[tipo](texto), tarjeta && deLaTarjeta(tarjeta)].filter(Boolean).join('\n\n') },
+    { role: 'system', content: `${REGLAS(datos.biblia || BIBLIA, sitio)}\n\n${contexto(contenido, datos, ejemplos)}` },
+    { role: 'user', content: 'retoque' in pedido ? deRetoque(pedido) : [INSTRUCCION[pedido.tipo](pedido.texto), pedido.tarjeta && deLaTarjeta(pedido.tarjeta)].filter(Boolean).join('\n\n') },
   ];
 
   return { messages, tardo: Date.now() - inicio };

@@ -7,7 +7,7 @@ import { esVideoIG, MAX_ALT, problemaTexto, type Formato, type MedioIG } from '@
 import { escribir } from './escribir';
 
 /** Lo que ya dice la tarjeta. Los textos de un diseño que no se ven en la imagen no cuentan. */
-const tarjetaDe = (formato: Formato, medios: MedioIG[]): Tarjeta => ({
+export const tarjetaDe = (formato: Formato, medios: MedioIG[]): Tarjeta => ({
   formato: formato === 'reel' ? 'reel' : 'publicacion',
   fotos: medios.flatMap((m) => {
     if (esVideoIG(m)) return [];

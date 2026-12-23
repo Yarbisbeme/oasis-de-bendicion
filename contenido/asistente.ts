@@ -42,16 +42,19 @@ export type TipoPedido = keyof typeof PEDIDOS;
 export const tiposPedido = Object.keys(PEDIDOS) as TipoPedido[];
 export const MAX_PEDIDO = 600;
 
+/** Desde la tarjeta de Instagram: el formato y lo que ya dice cada foto. */
+export const esquemaTarjeta = z.strictObject({
+  formato: z.enum(['publicacion', 'reel']),
+  fotos: z.array(z.strictObject({ escrito: z.string().trim().max(400), seVe: z.string().trim().max(MAX_ALT) })).max(MAX_FOTOS),
+});
+export type Tarjeta = z.infer<typeof esquemaTarjeta>;
+
 export const esquemaPedido = z.object({
   tipo: z.enum(tiposPedido as [TipoPedido, ...TipoPedido[]]),
   texto: z.string().trim().max(MAX_PEDIDO, `El pedido pasa de ${MAX_PEDIDO} letras.`),
-  /** Desde la tarjeta de Instagram: el formato y lo que ya dice cada foto. */
-  tarjeta: z.strictObject({
-    formato: z.enum(['publicacion', 'reel']),
-    fotos: z.array(z.strictObject({ escrito: z.string().trim().max(400), seVe: z.string().trim().max(MAX_ALT) })).max(MAX_FOTOS),
-  }).optional(),
+  tarjeta: esquemaTarjeta.optional(),
 }).refine((p) => p.tipo === 'ideas' || p.texto.length > 0, 'Escribe qué necesitas.');
-export type Tarjeta = NonNullable<z.infer<typeof esquemaPedido>['tarjeta']>;
+export type PedidoTexto = z.infer<typeof esquemaPedido>;
 
 export type Respuesta = { ok: true; texto: string; modelo: string; cortada: boolean } | { ok: false; error: string };
 /** Cada renglón que manda el servidor: lo escrito hasta ahora, completo, y al final la respuesta. */

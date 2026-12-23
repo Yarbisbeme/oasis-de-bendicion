@@ -84,8 +84,8 @@ export function Actividades({ c, cambiar }: Parte) {
             <Hueco etiqueta="foto de la actividad" medio={a.portada} cambiar={(m) => { if (!esVideo(m)) editar((x) => { x.portada = m; }); }} />
             <div className="act-txt">
               {detalle(vista) && <div className="act-detalle">{detalle(vista)}</div>}
-              <h3><Vivo como="igual" nombre="Nombre" valor={a.nombre} max={60} ejemplo="Nombre de la actividad" cambiar={(v) => editar((x) => { x.nombre = v; })} /></h3>
-              <div className="act-desc"><Vivo como="igual" nombre="Descripción" valor={a.descripcion} max={280} ejemplo="Qué es, para quién y qué traer" cambiar={(v) => editar((x) => { x.descripcion = v; })} /></div>
+              <h3><Vivo como="igual" ia="titulo" nombre="Nombre" valor={a.nombre} max={60} ejemplo="Nombre de la actividad" cambiar={(v) => editar((x) => { x.nombre = v; })} /></h3>
+              <div className="act-desc"><Vivo como="igual" ia="texto" nombre="Descripción" valor={a.descripcion} max={280} ejemplo="Qué es, para quién y qué traer" cambiar={(v) => editar((x) => { x.descripcion = v; })} /></div>
             </div>
           </div>
         </div>
