@@ -14,7 +14,8 @@
     "base": "supabase start -x studio,realtime,imgproxy,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor",
     "admin": "node --env-file=.env.local scripts/crear-admin.mjs",
     "restaurar": "node --env-file=.env.local scripts/restaurar.mjs",
-    "pruebas": "node --env-file=.env.local pruebas/permisos.mjs"
+    "pruebas": "node --env-file=.env.local pruebas/permisos.mjs",
+    "claves-avisos": "node scripts/claves-avisos.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
