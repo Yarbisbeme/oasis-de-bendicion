@@ -150,16 +150,6 @@ html.sin-scroll{overflow:hidden}
 .yo>div p span{font-size:14px;color:#b9b7b1}
 .yo>div :is(a,button){display:block;width:100%;padding:11px 16px;border:0;background:none;color:inherit;text-align:left;text-decoration:none;font-weight:500;font-size:15px}
 .yo>div :is(a,button):hover{background:var(--night2)}
-@media(max-width:899px){
-  .hoja{padding-top:16px;padding-bottom:calc(var(--bajo) + 110px)}
-  .dentro .hoja:has(.avisar){padding-bottom:calc(var(--bajo) + 260px)}
-  /* las partes, la explicación de cada una y los botones de al lado ya están en la barra */
-  .indice,.solo-ancho,.zona-cabeza>p,.zona-cabeza>.acciones{display:none}
-  .zona-cabeza{display:contents}
-  .flota{bottom:calc(var(--bajo) + 16px)}
-  /* mientras se escribe, la barra y lo que flota encima le dejan el sitio al teclado */
-  .dentro:has(.hoja :is(textarea,select,input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden])):focus) :is(.barra,.flota){opacity:0;visibility:hidden}
-}
 @media(min-width:900px){
   .barra{position:sticky;inset:auto;top:0;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;column-gap:32px;height:auto;min-height:72px;padding:0 var(--pad);border-top:0;border-bottom:1px solid var(--line)}
   .barra-logo{display:block;padding:8px 0}
@@ -589,4 +579,17 @@ html.sin-scroll{overflow:hidden}
 .ig-esq{width:100%;aspect-ratio:4/6}
 @media(min-width:900px){
   .ig{grid-template-columns:400px minmax(0,1fr);gap:64px}
+}
+
+/* ---------- el celular, con la barra abajo ---------- */
+/* al final, para que gane a lo de arriba */
+@media(max-width:899px){
+  .hoja{padding-top:16px;padding-bottom:calc(var(--bajo) + 110px)}
+  .dentro .hoja:has(.avisar){padding-bottom:calc(var(--bajo) + 260px)}
+  /* las partes, la explicación de cada una y los botones de al lado ya están en la barra */
+  .indice,.solo-ancho,.zona-cabeza>p,.zona-cabeza>.acciones{display:none}
+  .zona-cabeza{display:contents}
+  .flota{bottom:calc(var(--bajo) + 16px)}
+  /* mientras se escribe, la barra y lo que flota encima le dejan el sitio al teclado */
+  .dentro:has(.hoja :is(textarea,select,input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden])):focus) :is(.barra,.flota){opacity:0;visibility:hidden}
 }
