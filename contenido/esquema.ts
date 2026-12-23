@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { dias, esFecha } from './actividades';
 import { seLee, type Color } from './colores';
+import { ESTILOS, MAX_DETALLE, MAX_TITULO_DISENO, MAX_ZOOM } from './diseno';
 import { MAX_FRASES } from './frases';
 import { MAX_SUBTITULO, MAX_TITULO } from './portada';
 import { MAX_REDES, nombreRed, NOMBRES_REDES } from './redes';
@@ -26,6 +27,14 @@ const srcSet = z.string().max(1500).refine(
 );
 const medida = z.number().int().min(1).max(10000);
 const alt = z.string().trim().max(160, 'La descripción de la foto pasa de 160 letras.');
+
+/** Un diseño del estudio. La fecha solo la usa el estilo que la muestra. */
+export const esquemaDiseno = z.strictObject({
+  estilo: z.enum(ESTILOS.map((e) => e.id)), color: z.string().regex(/^#[0-9a-f]{6}$/),
+  titulo: z.string().max(MAX_TITULO_DISENO), detalle: z.string().max(MAX_DETALLE),
+  fecha: z.strictObject({ numero: z.string().max(2), dia: z.string().max(40) }).optional(),
+  foto: archivo.nullable(), x: z.number().min(0).max(1), y: z.number().min(0).max(1), zoom: z.number().min(1).max(MAX_ZOOM),
+});
 
 export const esquemaFoto = z.strictObject({ src: archivo, alt, ancho: medida, alto: medida, srcSet: srcSet.optional() });
 const video = z.strictObject({ video: archivo, poster: archivo, alt });

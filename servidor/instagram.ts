@@ -2,7 +2,8 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { esArchivoPropio } from '@/contenido/esquema';
-import { esVideoIG, MAX_ALT, MAX_FOTOS, problema, type MedioIG } from '@/contenido/instagram';
+import { esquemaDiseno } from '@/contenido/esquema';
+import { esHistoria, esVideoIG, MAX_ALT, MAX_FOTOS, problema, type FotoIG, type MedioIG } from '@/contenido/instagram';
 import { conPermiso } from './sesion';
 import { clienteServidor, clienteSesion } from './supabase';
 
@@ -15,6 +16,10 @@ const API = process.env.INSTAGRAM_API ?? 'https://graph.facebook.com', VERSION =
 const DIA = 86400000, AVISAR_A = 14;
 /** Código nuestro, no de Meta: el permiso sirve pero no tiene ninguna cuenta. */
 const SIN_CUENTA = -77;
+/** Quien publica anota la hora en "enviado" antes de cada paso. Mientras sea reciente, nadie más toca esa publicación. */
+const TURNO = 120000;
+/** Lo que se queda mirando el servidor después de pulsar Publicar. La página permite 300 segundos en total. */
+const VIGILIA = 230000;
 /** Si en este tiempo no quedó anotado el contenedor, el envío se cortó antes de llegar a Instagram. */
 const CORTADO = 3 * 60000;
 
@@ -59,7 +64,7 @@ const subido = (tipo: string) => z.string().max(500).refine((r) => r.startsWith(
 const poster = z.string().max(500).refine(esArchivoPropio, 'Ese archivo no es de la web.');
 
 const esquemaMediosIG = z.array(z.union([
-  z.strictObject({ foto: subido('.jpg'), alt: z.string().trim().max(MAX_ALT, `La descripción de la foto pasa de ${MAX_ALT} letras.`) }),
+  z.strictObject({ foto: subido('.jpg'), alt: z.string().trim().max(MAX_ALT, `La descripción de la foto pasa de ${MAX_ALT} letras.`), historia: z.literal(true).optional(), diseno: esquemaDiseno.optional() }),
   z.strictObject({ video: subido('.mp4'), poster }),
 ])).min(1).max(MAX_FOTOS);
 
@@ -131,6 +136,7 @@ const crear = async (cuenta: string, token: string, datos: Record<string, string
 
 async function preparar(cuenta: string, token: string, texto: string, medios: MedioIG[]) {
   const [uno] = medios;
+  if (esHistoria(medios)) return crear(cuenta, token, { media_type: 'STORIES', image_url: (uno as FotoIG).foto });
   if (esVideoIG(uno)) return crear(cuenta, token, { media_type: 'REELS', video_url: uno.video, caption: texto, share_to_feed: 'true' });
   const foto = (m: MedioIG) => ('foto' in m ? { image_url: m.foto, ...(m.alt && { alt_text: m.alt }) } : null)!;
   if (medios.length === 1) return crear(cuenta, token, { ...foto(uno), caption: texto });
@@ -161,24 +167,59 @@ export async function enviar(id: number, revision: number): Promise<string | nul
   }
 }
 
-/** Segundo paso. Se llama varias veces hasta que devuelve true: publicada o devuelta a pendiente. */
+/** Toma el turno. null: otro lo tomó antes o la publicación ya terminó. */
+async function tomar(db: SupabaseClient, id: number, antes: string): Promise<string | null> {
+  const { data } = await db.from('instagram').update({ enviado: new Date().toISOString() }).eq('id', id).eq('estado', 'enviando').eq('enviado', antes).select('enviado');
+  return data?.[0]?.enviado ?? null;
+}
+
+/** Segundo paso, después de responder: publica sola aunque se cierre el panel. */
+export async function vigilar(id: number) {
+  const db = clienteServidor(), token = permiso(), fin = Date.now() + VIGILIA;
+  if (!db || !token) return;
+  const { data: fila } = await db.from('instagram').select('contenedor, enviado').eq('id', id).eq('estado', 'enviando').maybeSingle();
+  if (!fila?.contenedor) return;
+  let turno: string | null = fila.enviado, espera = 2000;
+  while (Date.now() < fin) {
+    await new Promise((r) => setTimeout(r, espera));
+    turno = await tomar(db, id, turno!);
+    if (!turno || (await mirar(db, token, id, fila.contenedor))) return;
+    espera = Math.min(20000, espera * 1.5);
+  }
+}
+
+/** Por si el servidor se apagó antes de terminar. Devuelve true cuando ya no hay nada que esperar. */
 export async function seguir(id: number): Promise<boolean> {
   const db = clienteServidor(), token = permiso();
   if (!db || !token) return false;
-  const { data: fila } = await db.from('instagram').select('estado, contenedor, enviado').eq('id', id).maybeSingle();
+  const { data: fila, error } = await db.from('instagram').select('estado, contenedor, enviado').eq('id', id).maybeSingle();
+  if (error) return false;
   if (!fila || fila.estado !== 'enviando') return true;
+  const hace = Date.now() - Date.parse(fila.enviado);
   if (!fila.contenedor) {
-    if (Date.now() - Date.parse(fila.enviado) < CORTADO) return false;
+    if (hace < CORTADO) return false;
     await soltar(db, id, 'El envío se cortó antes de llegar a Instagram. Inténtalo otra vez.');
     return true;
   }
-  const estado = async () => (await pedir<{ status_code: string }>(`${fila.contenedor}?fields=status_code`, token)).status_code;
+  if (hace < TURNO || !(await tomar(db, id, fila.enviado))) return false;
+  return mirar(db, token, id, fila.contenedor);
+}
+
+/** La tarea diaria termina las que hayan quedado a medias. */
+export async function retomar(db: SupabaseClient) {
+  const { data } = await db.from('instagram').select('id').eq('estado', 'enviando');
+  await Promise.all((data ?? []).map((f) => seguir(f.id)));
+}
+
+/** Pregunta cómo va y, si está lista, la publica. Solo lo llama quien tiene el turno. */
+async function mirar(db: SupabaseClient, token: string, id: number, contenedor: string): Promise<boolean> {
+  const estado = async () => (await pedir<{ status_code: string }>(`${contenedor}?fields=status_code`, token)).status_code;
   try {
     let como = await estado(), medio: string | null = null;
     if (como === 'FINISHED') {
       const { id: cuenta } = await quien(token);
       try {
-        medio = (await pedir<{ id: string }>(`${cuenta}/media_publish`, token, { creation_id: fila.contenedor })).id;
+        medio = (await pedir<{ id: string }>(`${cuenta}/media_publish`, token, { creation_id: contenedor })).id;
         como = 'PUBLISHED';
       } catch (e) {
         // pudo publicarse aunque la respuesta no llegara: manda lo que diga el contenedor
