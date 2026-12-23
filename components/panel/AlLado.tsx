@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode, type RefObject } from 'react';
 import type { Tarjeta } from '@/contenido/asistente';
 import { MAX_MENSAJE, recuerdo, trozosDe, type Mensaje } from '@/contenido/charla';
 import { claseDe, enUnRenglon, MAX_ALREDEDOR, porCompletar, type Clase } from '@/contenido/retoques';
@@ -18,6 +18,8 @@ export type Datos = { nombre: string; clase: Clase; max: number; valor: string; 
 type Destino = Datos & { manos: RefObject<Manos> };
 type Lado = {
   abrir: () => void;
+  oir: (f: () => void) => () => void;
+  destino: () => Destino | null;
   apuntar: (manos: RefObject<Manos>, datos: Datos) => void;
   alDia: (manos: RefObject<Manos>, datos: Datos) => void;
   soltar: (manos: RefObject<Manos>) => void;
@@ -34,19 +36,29 @@ const EMPIEZA = {
 };
 const EN_CELULAR = '(max-width:759px)';
 
+/** El texto elegido va aparte del estado de React: cambia con cada letra, y solo tiene que enterarse la conversación cuando está abierta.
+    Con un setState en un efecto, al escribir muy rápido los cambios se amontonaban y React terminaba perdiendo letras. */
+function crearLado(abrir: () => void): Lado {
+  let destino: Destino | null = null;
+  const oyen = new Set<() => void>(), pon = (d: Destino | null) => { destino = d; oyen.forEach((f) => f()); };
+  return {
+    abrir,
+    oir: (f) => { oyen.add(f); return () => { oyen.delete(f); }; },
+    destino: () => destino,
+    apuntar: (manos, datos) => pon({ manos, ...datos }),
+    alDia: (manos, datos) => { if (destino?.manos === manos) pon({ manos, ...datos }); },
+    soltar: (manos) => { if (destino?.manos === manos) pon(null); },
+  };
+}
+const NADIE = () => null;
+
 export function AlLado({ children }: { children: ReactNode }) {
-  const [abierto, setAbierto] = useState(false), [destino, setDestino] = useState<Destino | null>(null);
+  const [abierto, setAbierto] = useState(false), [lado] = useState(() => crearLado(() => setAbierto(true)));
   const [charla, setCharla] = useState<Mensaje[]>([]);
-  const lado = useMemo<Lado>(() => ({
-    abrir: () => setAbierto(true),
-    apuntar: (manos, datos) => setDestino({ manos, ...datos }),
-    alDia: (manos, datos) => setDestino((d) => (d?.manos === manos ? { manos, ...datos } : d)),
-    soltar: (manos) => setDestino((d) => (d?.manos === manos ? null : d)),
-  }), []);
   return (
     <ConLado value={lado}>
       {children}
-      {abierto && <Charla destino={destino} charla={charla} setCharla={setCharla} cerrar={() => setAbierto(false)} />}
+      {abierto && <Charla lado={lado} charla={charla} setCharla={setCharla} cerrar={() => setAbierto(false)} />}
     </ConLado>
   );
 }
@@ -57,9 +69,10 @@ export function AbrirAsistente() {
   return lado && <button type="button" className="texto" onClick={lado.abrir}>Abrir el asistente</button>;
 }
 
-type PropsCharla = { destino: Destino | null; charla: Mensaje[]; setCharla: (f: (v: Mensaje[]) => Mensaje[]) => void; cerrar: () => void };
+type PropsCharla = { lado: Lado; charla: Mensaje[]; setCharla: (f: (v: Mensaje[]) => Mensaje[]) => void; cerrar: () => void };
 
-function Charla({ destino, charla, setCharla, cerrar }: PropsCharla) {
+function Charla({ lado, charla, setCharla, cerrar }: PropsCharla) {
+  const destino = useSyncExternalStore(lado.oir, lado.destino, NADIE);
   const [mensaje, setMensaje] = useState(''), [vivo, setVivo] = useState<string | null>(null), [error, setError] = useState('');
   const [copiado, setCopiado] = useState(''), [parte, setParte] = useState('');
   const caja = useRef<HTMLElement>(null), lista = useRef<HTMLDivElement>(null), entrada = useRef<HTMLTextAreaElement>(null), corte = useRef<AbortController>(null);

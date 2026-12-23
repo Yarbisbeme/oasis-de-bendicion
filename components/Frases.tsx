@@ -9,16 +9,17 @@ export function Frases({ frases }: { frases: FraseWeb[] }) {
   return (
     <>
       {frases.map((f, i) => {
-        const corte = f.destaca ? f.texto.indexOf(f.destaca) : -1, fin = corte + (f.destaca?.length ?? 0);
+        // un versículo va entre comillas, y también puede tener unas palabras en azul
         const texto = f.ref ? `“${f.texto.replace(/^["“]|["”]$/g, '')}”` : f.texto;
+        const corte = f.destaca ? texto.indexOf(f.destaca) : -1, fin = corte + (f.destaca?.length ?? 0);
         return (
           <div key={i} data-frase="" hidden={i > 0} suppressHydrationWarning>
             <p data-light="">
-              {corte < 0 || f.ref ? <Palabras efecto="luz" texto={texto} /> : (
+              {corte < 0 ? <Palabras efecto="luz" texto={texto} /> : (
                 <>
-                  <Palabras efecto="luz" texto={f.texto.slice(0, corte)} />
-                  <em><Palabras efecto="luz" texto={f.texto.slice(corte, fin)} /></em>
-                  <Palabras efecto="luz" texto={f.texto.slice(fin)} />
+                  <Palabras efecto="luz" texto={texto.slice(0, corte)} />
+                  <em><Palabras efecto="luz" texto={texto.slice(corte, fin)} /></em>
+                  <Palabras efecto="luz" texto={texto.slice(fin)} />
                 </>
               )}
             </p>

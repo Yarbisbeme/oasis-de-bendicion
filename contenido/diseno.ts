@@ -83,8 +83,9 @@ export function deLaWeb(c: Contenido, dia = hoy()): Traido[] {
     .filter((v, i, todos) => v.texto && todos.findIndex((o) => o.texto === v.texto) === i)
     .map((v): Traido => ({ grupo: 'Versículos', nombre: v.ref || corta(v.texto, 24), nota: v.ref ? corta(v.texto, 26) : '', pone: { titulo: v.texto.slice(0, MAX_TITULO_DISENO), detalle: v.ref, estilo: 'verso', fecha: undefined } }));
   const frases = frasesDe(c).map((f): Traido => {
-    const largo = f.texto.length > MAX_TITULO_DISENO && !!f.destaca;
-    return { grupo: 'Frases', nombre: corta(f.destaca ?? f.texto, 38), nota: f.ref ?? '', pone: { titulo: corta((largo ? f.destaca! : f.texto).replace(/\.$/, ''), MAX_TITULO_DISENO), detalle: f.ref ?? '', estilo: f.ref ? 'verso' : 'letras', fecha: undefined } };
+    // de un versículo no se saca solo lo que va en azul: quedaría a medias con su cita
+    const propia = f.ref ? undefined : f.destaca, largo = f.texto.length > MAX_TITULO_DISENO && !!propia;
+    return { grupo: 'Frases', nombre: corta(propia ?? f.texto, 38), nota: f.ref ?? '', pone: { titulo: corta((largo ? propia! : f.texto).replace(/\.$/, ''), MAX_TITULO_DISENO), detalle: f.ref ?? '', estilo: f.ref ? 'verso' : 'letras', fecha: undefined } };
   });
   return [...reuniones, ...actividades, ...versos, ...frases];
 }

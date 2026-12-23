@@ -128,6 +128,7 @@ function deLaTarjeta({ formato, fotos }: Tarjeta) {
 
 const QUE_ES: Record<Clase, string> = {
   titulo: 'un título o una frase grande de la web: pocas palabras, directas, sin punto final',
+  frase: 'una frase grande que se lee al entrar a la web: una o dos oraciones que lleguen a quien no conoce la iglesia',
   texto: 'un texto corto de la web',
   instagram: 'el texto de una publicación de Instagram',
   google: 'lo que sale de la iglesia al buscar en Google: claro, con lo que la gente busca, sin exagerar',

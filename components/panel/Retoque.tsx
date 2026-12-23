@@ -22,6 +22,8 @@ type Props = {
   foto: () => Foto;
   tarjeta?: () => Tarjeta;
   trabado?: boolean;
+  /** Si unas palabras del texto pueden ir en otro color: sale primero al seleccionarlas. */
+  color?: { nombre: string; tiene?: string; cambiar: (parte?: string) => void };
 };
 type Punto = { x: number; y: number };
 type Abierto = {
@@ -40,7 +42,7 @@ export function Retoque(p: Props) {
   return pruebas && <Dentro {...p} pruebas={pruebas} />;
 }
 
-function Dentro({ campo, clase, nombre, max, valor, foto, tarjeta, trabado, pruebas }: Props & { pruebas: Pruebas }) {
+function Dentro({ campo, clase, nombre, max, valor, foto, tarjeta, trabado, color, pruebas }: Props & { pruebas: Pruebas }) {
   const [abierto, setAbierto] = useState<Abierto | null>(null);
   const [lista, setLista] = useState<string[]>([]), [vistas, setVistas] = useState<string[]>([]);
   const [probada, setProbada] = useState<number | null>(null);
@@ -200,6 +202,9 @@ function Dentro({ campo, clase, nombre, max, valor, foto, tarjeta, trabado, prue
     setHecho({ texto: nuevo, volver: f.volver });
     cerrar(true);
   };
+  /** Las palabras elegidas, para ponerlas en color. */
+  const elegidas = color && abierto && (abierto.desde > 0 || abierto.hasta < abierto.texto.length || punto || etapa === 'barra') ? abierto.texto.slice(abierto.desde, abierto.hasta).trim() : '';
+  const pintar = () => { const yaEsta = elegidas === color!.tiene; cerrar(true); color!.cambiar(yaEsta ? undefined : elegidas); };
   const cortarOCopiar = (que: 'cut' | 'copy') => {
     const { desde, hasta } = abierto!, t = campo.current!;
     cerrar(true);
@@ -213,14 +218,16 @@ function Dentro({ campo, clase, nombre, max, valor, foto, tarjeta, trabado, prue
   const enParte = !!abierto && abierto.hasta - abierto.desde < abierto.texto.length;
   return (
     <>
-      <button type="button" disabled={trabado} onPointerDown={(e) => e.preventDefault()} onClick={() => abrir('menu')}>{claseDe(clase, valor) === 'verso' ? 'Sugerir versículos' : 'Usar IA'}</button>
+      <button type="button" disabled={trabado} onPointerDown={(e) => e.preventDefault()} onClick={() => abrir('menu')}>Usar IA</button>
       {hecho?.texto === valor && !abierto && <button type="button" disabled={trabado} onPointerDown={(e) => e.preventDefault()} onClick={() => { deshacer(); campo.current?.focus(); }}>Deshacer</button>}
       {abierto && createPortal(
         <div ref={caja} className={`retoque r-${etapa}`} role={etapa === 'barra' ? 'group' : 'dialog'} aria-label={etapa === 'versiones' ? op!.nombre : 'Opciones de la IA'}>
           {(etapa === 'barra' || etapa === 'menu') && (
             <>
+              {elegidas && <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={pintar}>{elegidas === color!.tiene ? 'Quitar el' : 'Poner en'} {color!.nombre}</button>}
+              {etapa === 'menu' && claseDe(clase, abierto.texto) === 'verso' && <p>Es un versículo: la IA no lo cambia.</p>}
               {(etapa === 'barra' ? opciones.slice(0, EN_BARRA) : opciones).map((o) => <button key={o} type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => elegir(o)}>{opcion(o).nombre}{o === 'otra' && '…'}</button>)}
-              {etapa === 'barra' && opciones.length > EN_BARRA && <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => setAbierto({ ...abierto, etapa: 'menu' })}>Más</button>}
+              {etapa === 'barra' && <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => setAbierto({ ...abierto, etapa: 'menu' })}>Más</button>}
               {etapa === 'menu' && lado && <button type="button" onClick={abrirLado}>Abrir en el asistente</button>}
               {etapa === 'menu' && punto && <><hr /><button type="button" onClick={() => cortarOCopiar('cut')}>Cortar</button><button type="button" onClick={() => cortarOCopiar('copy')}>Copiar</button></>}
             </>
