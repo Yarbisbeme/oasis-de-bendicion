@@ -79,7 +79,7 @@ Luego abre http://localhost:3000. Para revisar los tipos, usa `npm run tipos`.
 
 ## Panel de contenido
 
-En `/panel` el equipo de la iglesia cambia fotos, videos, horarios y textos sin tocar código. Cada parte se edita sobre su propio diseño. Con «Vista previa» se abre al lado la web de verdad, en celular o en computadora, con lo que se está escribiendo: son las mismas páginas (`components/Inicio.tsx` y `components/NuestraFe.tsx`) dibujadas con el borrador en `/panel/vista`. Los cambios se guardan en un borrador y salen cuando un administrador los publica. Cada publicación queda en el historial y se puede recuperar.
+En `/panel` el equipo de la iglesia cambia fotos, videos, horarios y textos sin tocar código. Cada parte se edita sobre su propio diseño. Con «Vista previa» se abre al lado la web de verdad, en celular, tableta o computadora, con lo que se está escribiendo: son las mismas páginas (`components/Inicio.tsx` y `components/NuestraFe.tsx`) dibujadas con el borrador en `/panel/vista`. Los cambios se guardan en un borrador y salen cuando un administrador los publica. Cada publicación queda en el historial y se puede recuperar.
 
 - Los permisos se aplican en la base de datos, no solo en la pantalla.
 - Un editor no publica: el panel se lo explica la primera vez que cambia algo y después le deja un botón pequeño para avisar a los administradores, que ven el aviso en cualquier página del panel mientras lo tengan abierto. No se manda por correo. Publicar atiende todos los avisos, porque sale el borrador completo.
