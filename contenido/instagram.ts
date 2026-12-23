@@ -25,6 +25,11 @@ export function problema(texto: string, medios: MedioIG[]) {
   if (esHistoria(medios)) return medios.length > 1 ? 'La historia va sola.' : null;
   if (medios.some(esVideoIG) && medios.length > 1) return 'El video va solo, sin fotos.';
   if (medios.length > MAX_FOTOS) return `Caben ${MAX_FOTOS} fotos como máximo.`;
+  return problemaTexto(texto);
+}
+
+/** Lo que Instagram no acepta en el texto, o null si cabe. */
+export function problemaTexto(texto: string) {
   if (texto.trim().length > MAX_TEXTO) return `El texto pasa de ${MAX_TEXTO} letras.`;
   if (cuenta(texto, '#') > MAX_ETIQUETAS) return `Instagram acepta hasta ${MAX_ETIQUETAS} etiquetas con #.`;
   if (cuenta(texto, '@') > MAX_MENCIONES) return `Instagram acepta hasta ${MAX_MENCIONES} menciones con @.`;

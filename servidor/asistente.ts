@@ -1,7 +1,7 @@
 import 'server-only';
 import { leerPublicado } from '@/contenido';
 import { cuando, detalle, hoy, partes, vigentes } from '@/contenido/actividades';
-import { BIBLIA, perfilDe, type Perfil, type TipoPedido } from '@/contenido/asistente';
+import { BIBLIA, perfilDe, type Perfil, type Tarjeta, type TipoPedido } from '@/contenido/asistente';
 import { escrita, proximas } from '@/contenido/calendario';
 import { conHorario, detalleHorario } from '@/contenido/horario';
 import { NOMBRE } from '@/contenido/iglesia';
@@ -97,6 +97,18 @@ const INSTRUCCION: Record<TipoPedido, (texto: string) => string> = {
   libre: (x) => x,
 };
 
+/** Lo que ya tiene la publicación, para que el texto le quede bien. */
+function deLaTarjeta({ formato, fotos }: Tarjeta) {
+  const dicen = fotos.flatMap(({ escrito, seVe }, i) => {
+    const dice = [escrito && `dice «${escrito}»`, seVe && `se ve: ${seVe}`].filter(Boolean);
+    return dice.length ? [`Foto ${i + 1}: ${dice.join('; ')}`] : [];
+  });
+  return [
+    formato === 'reel' ? 'Acompaña a un reel, un video corto.' : fotos.length > 1 ? `Acompaña a un carrusel de ${fotos.length} fotos.` : fotos.length ? 'Acompaña a una foto.' : '',
+    dicen.length ? `Esto es lo que ya tiene. Puedes usar sus datos, pero no repitas igual lo que la imagen ya dice:\n${lista(dicen)}` : '',
+  ].filter(Boolean).join('\n');
+}
+
 export type Respuesta = { ok: true; texto: string; modelo: string; cortada: boolean } | { ok: false; error: string };
 
 /** Quita el razonamiento de los modelos que piensan en voz alta y las marcas de formato, que en Instagram se verían tal cual. Las etiquetas (#Fe) no llevan espacio y se quedan. */
@@ -106,7 +118,7 @@ const limpio = (t: string) => t.replace(/<think>[\s\S]*?<\/think>/gi, '').replac
 type Salida = { choices?: { finish_reason?: string | null; message?: { content?: string | null } }[] };
 
 /** Lo que devuelve la IA. Quien llama ya comprobó que es del equipo. */
-export async function preguntar(tipo: TipoPedido, texto: string): Promise<Respuesta> {
+export async function preguntar(tipo: TipoPedido, texto: string, tarjeta?: Tarjeta): Promise<Respuesta> {
   const ia = servicio(), limite = Date.now() + PLAZO;
   if (!ia) return { ok: false, error: 'Falta la clave de la IA en Vercel. El README dice cuál.' };
   const base = await clienteSesion();
@@ -122,7 +134,7 @@ export async function preguntar(tipo: TipoPedido, texto: string): Promise<Respue
   const ejemplos = (publicadas.data ?? []).map((x) => (x.texto as string).trim()).filter(Boolean);
   const messages = [
     { role: 'system', content: `${REGLAS(datos.biblia || BIBLIA)}\n\n${contexto(contenido, datos, ejemplos)}` },
-    { role: 'user', content: INSTRUCCION[tipo](texto) },
+    { role: 'user', content: [INSTRUCCION[tipo](texto), tarjeta && deLaTarjeta(tarjeta)].filter(Boolean).join('\n\n') },
   ];
 
   let ocupado = false, cortada: Respuesta | null = null;
