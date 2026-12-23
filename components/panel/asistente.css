@@ -13,3 +13,4 @@
   .as-perfil>.campo:first-child,.as-perfil>.campo:nth-child(2),.as-guardar,.as-perfil>.error{grid-column:1/-1}
   .as-perfil>.campo:first-child,.as-perfil>.campo:nth-child(2){max-width:720px}
 }
+.as-perfil>.error{white-space:pre-line;max-width:720px}

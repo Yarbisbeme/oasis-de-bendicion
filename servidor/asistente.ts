@@ -1,7 +1,7 @@
 import 'server-only';
 import { leerPublicado } from '@/contenido';
-import { cuando, detalle, vigentes } from '@/contenido/actividades';
-import { BIBLIA, esquemaPerfil, type Perfil, type TipoPedido } from '@/contenido/asistente';
+import { cuando, detalle, hoy, partes, vigentes } from '@/contenido/actividades';
+import { BIBLIA, perfilDe, type Perfil, type TipoPedido } from '@/contenido/asistente';
 import { escrita, proximas } from '@/contenido/calendario';
 import { conHorario, detalleHorario } from '@/contenido/horario';
 import { NOMBRE } from '@/contenido/iglesia';
@@ -10,25 +10,42 @@ import type { Contenido } from '@/contenido/tipos';
 import { clienteSesion } from './supabase';
 
 /* La IA no entra a la base de datos. En cada pedido el servidor junta lo publicado en la web, el perfil del asistente y las
-   últimas publicaciones de Instagram, y se lo manda a NVIDIA junto con lo que pidió la persona. Si cambia la misión en el
+   últimas publicaciones de Instagram, y se lo manda al servicio de IA junto con lo que pidió la persona. Si cambia la misión en el
    panel, el siguiente pedido ya la usa: no hay nada que entrenar. */
 
-const API = process.env.NVIDIA_API ?? 'https://integrate.api.nvidia.com/v1';
-/** NVIDIA retira modelos a menudo: se prueba el siguiente si uno ya no existe. NVIDIA_MODEL (separados por coma) cambia la lista sin tocar el código. */
-const MODELOS = (process.env.NVIDIA_MODEL ?? 'mistralai/mistral-large-4-1t-a52b,z-ai/glm-5-3-flash,meta/llama-3.3-70b-instruct')
-  .split(',').map((m) => m.trim()).filter(Boolean);
+/** Lo que ayuda a cada modelo a no gastar la respuesta pensando. El nombre es el de la API, que a veces no es el de la página de NVIDIA. */
+const AJUSTES: Record<string, object> = {
+  'z-ai/glm-5.3-flash': { reasoning_effort: 'low' },
+  'qwen/qwen4-35b-a3b': { chat_template_kwargs: { enable_thinking: false } },
+  'moonshotai/kimi-k3.1-pro': { reasoning_effort: 'low' },
+};
+const NVIDIA = 'https://integrate.api.nvidia.com/v1';
+
+/** Con qué servicio se habla. Sin IA_URL es NVIDIA; con ella, cualquiera que use el formato de OpenAI, con su propia clave y sus modelos.
+    La clave de NVIDIA nunca se manda a otra dirección. null: falta algo. */
+function servicio() {
+  const url = process.env.IA_URL?.trim().replace(/\/+$/, '');
+  const clave = (url ? process.env.IA_CLAVE : process.env.NVIDIA_API_KEY)?.trim();
+  const modelos = (process.env.IA_MODELOS ?? '').split(',').map((m) => m.trim()).filter(Boolean);
+  if (!modelos.length && !url) modelos.push(...Object.keys(AJUSTES));
+  return clave && modelos.length ? { url: url || NVIDIA, clave, modelos } : null;
+}
+
+/** Lo que se espera a cada modelo y a todos juntos. La página permite 120 segundos: siempre alcanza para contestar algo. */
+const ESPERA = 35000, PLAZO = 100000;
+/** Un texto usa unos 500. El resto es para los modelos que piensan antes de escribir. */
+const MAX_TOKENS = 3000;
 const EJEMPLOS = 6;
 
-export const conClave = () => !!process.env.NVIDIA_API_KEY?.trim();
+export const conClave = () => !!servicio();
 
 /** Para la página. null: falta instalar la tabla en la base de datos. */
 export async function leerAsistente() {
   const { data, error } = await (await clienteSesion()).from('asistente').select('perfil, revision, actualizado, perfiles(nombre)').single();
   if (error?.code === 'PGRST205') return null;
   if (error) throw new Error('No se pudo leer el perfil del asistente.');
-  const leido = esquemaPerfil.safeParse(data.perfil);
   return {
-    perfil: leido.success ? leido.data : {},
+    perfil: perfilDe(data.perfil),
     revision: data.revision as number,
     actualizado: data.actualizado as string | null,
     autor: (data.perfiles as unknown as { nombre: string } | null)?.nombre ?? null,
@@ -65,12 +82,13 @@ export function contexto(c: Contenido, perfil: Perfil, publicaciones: string[]) 
   ].filter(Boolean).join('\n\n');
 }
 
-const REGLAS = (biblia: string) => `Eres quien ayuda al equipo de comunicación de la iglesia ${NOMBRE} a preparar sus publicaciones.
+const REGLAS = (biblia: string, dia = hoy()) => `Eres quien ayuda al equipo de comunicación de la iglesia ${NOMBRE} a preparar sus publicaciones.
+Hoy es ${escrita(dia)} de ${partes(dia)[0]}.
 Escribe siempre en español, como la iglesia habla, para gente de República Dominicana.
 Usa la versión ${biblia} para los versículos. Cita solo los que conoces bien, con su referencia exacta; si dudas, no pongas ninguno.
 No inventes fechas, horas, lugares, nombres ni actividades: usa solo los de abajo. Si falta un dato, déjalo entre corchetes, como [hora].
 No hables de política ni compares con otras iglesias. No uses datos personales de nadie.
-Devuelve solo lo que se pide, listo para copiar, sin explicar lo que hiciste.`;
+Devuelve solo lo que se pide, listo para copiar, sin explicar lo que hiciste. Texto plano: Instagram no entiende asteriscos, negritas ni títulos.`;
 
 const INSTRUCCION: Record<TipoPedido, (texto: string) => string> = {
   instagram: (x) => `Escribe el texto de una publicación de Instagram sobre esto: ${x}\nEmpieza con una primera línea que haga detenerse a quien pasa. Menos de 1.200 letras. Termina con una invitación clara y, en una línea aparte, entre 5 y 10 etiquetas con #.`,
@@ -79,50 +97,58 @@ const INSTRUCCION: Record<TipoPedido, (texto: string) => string> = {
   libre: (x) => x,
 };
 
-export type Respuesta = { ok: true; texto: string; modelo: string } | { ok: false; error: string };
+export type Respuesta = { ok: true; texto: string; modelo: string; cortada: boolean } | { ok: false; error: string };
 
-/** Los modelos que piensan en voz alta devuelven su razonamiento entre etiquetas: no le sirve a nadie. */
-const limpio = (t: string) => t.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^\s*<think>[\s\S]*$/i, '').trim();
+/** Quita el razonamiento de los modelos que piensan en voz alta y las marcas de formato, que en Instagram se verían tal cual. Las etiquetas (#Fe) no llevan espacio y se quedan. */
+const limpio = (t: string) => t.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^\s*<think>[\s\S]*$/i, '')
+  .replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#{1,6}[ \t]+/gm, '').trim();
 
-async function llamar(modelo: string, sistema: string, pedido: string) {
-  return fetch(`${API}/chat/completions`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${process.env.NVIDIA_API_KEY!.trim()}`, 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ model: modelo, messages: [{ role: 'system', content: sistema }, { role: 'user', content: pedido }], temperature: 0.7, top_p: 0.9, max_tokens: 1400, stream: false }),
-    signal: AbortSignal.timeout(45000),
-  });
-}
+type Salida = { choices?: { finish_reason?: string | null; message?: { content?: string | null } }[] };
 
 /** Lo que devuelve la IA. Quien llama ya comprobó que es del equipo. */
 export async function preguntar(tipo: TipoPedido, texto: string): Promise<Respuesta> {
-  if (!conClave()) return { ok: false, error: 'Falta NVIDIA_API_KEY en Vercel.' };
+  const ia = servicio(), limite = Date.now() + PLAZO;
+  if (!ia) return { ok: false, error: 'Falta la clave de la IA en Vercel. El README dice cuál.' };
   const base = await clienteSesion();
   const [contenido, perfil, publicadas] = await Promise.all([
     leerPublicado(),
     base.from('asistente').select('perfil').single(),
     base.from('instagram').select('texto').eq('estado', 'publicada').neq('texto', '').order('publicado', { ascending: false }).limit(EJEMPLOS),
   ]);
-  const p = esquemaPerfil.safeParse(perfil.data?.perfil);
-  const datos: Perfil = p.success ? p.data : {};
+  // sin el perfil escribiría con otra voz y sin lo que hay que evitar: mejor avisar
+  if (perfil.error) return { ok: false, error: 'No se pudo leer lo que sabe de la iglesia. Inténtalo otra vez.' };
+  const datos = perfilDe(perfil.data.perfil);
   // sin publicaciones todavía, o sin la tabla de Instagram, sigue igual
   const ejemplos = (publicadas.data ?? []).map((x) => (x.texto as string).trim()).filter(Boolean);
-  const sistema = `${REGLAS(datos.biblia || BIBLIA)}\n\n${contexto(contenido, datos, ejemplos)}`;
-  const pedido = INSTRUCCION[tipo](texto);
+  const messages = [
+    { role: 'system', content: `${REGLAS(datos.biblia || BIBLIA)}\n\n${contexto(contenido, datos, ejemplos)}` },
+    { role: 'user', content: INSTRUCCION[tipo](texto) },
+  ];
 
-  for (const modelo of MODELOS) {
-    let r: Response;
-    try { r = await llamar(modelo, sistema, pedido); } catch (e) {
-      console.warn('NVIDIA no respondió:', modelo, e instanceof Error ? e.name : e);
+  let ocupado = false, cortada: Respuesta | null = null;
+  for (const modelo of ia.modelos) {
+    const queda = limite - Date.now();
+    if (queda < 5000) break;
+    let r: Response, json: Salida | null = null;
+    try {
+      r = await fetch(`${ia.url}/chat/completions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${ia.clave}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ model: modelo, messages, temperature: 0.7, top_p: 0.9, max_tokens: MAX_TOKENS, stream: false, ...AJUSTES[modelo] }),
+        cache: 'no-store', signal: AbortSignal.timeout(Math.min(ESPERA, queda)),
+      });
+      if (r.ok) json = await r.json();
+    } catch (e) {
+      console.warn('La IA no respondió:', modelo, e instanceof Error ? e.name : 'desconocido');
       continue;
     }
-    if (r.status === 401 || r.status === 403) return { ok: false, error: 'NVIDIA no aceptó la clave. Revisa NVIDIA_API_KEY en Vercel.' };
-    if (r.status === 429) return { ok: false, error: 'Se hicieron muchos pedidos seguidos. Espera un minuto y vuelve a intentarlo.' };
-    if (!r.ok) { console.warn('NVIDIA rechazó el modelo:', modelo, r.status); continue; }
-    const json = await r.json().catch(() => null) as { choices?: { message?: { content?: string | null } }[] } | null;
-    const salida = limpio(json?.choices?.[0]?.message?.content ?? '');
-    if (salida) return { ok: true, texto: salida, modelo };
-    console.warn('NVIDIA devolvió una respuesta vacía:', modelo);
+    if (r.status === 401 || r.status === 403) return { ok: false, error: 'El servicio de IA no aceptó la clave. Revísala en Vercel.' };
+    if (!r.ok) { if (r.status === 429) ocupado = true; console.warn('La IA rechazó el pedido:', modelo, r.status); continue; }
+    const parte = json?.choices?.[0], salida = limpio(parte?.message?.content ?? '');
+    if (salida && parte?.finish_reason !== 'length') return { ok: true, texto: salida, modelo, cortada: false };
+    // a medias es mejor que nada, pero antes se prueba con los demás
+    if (salida) cortada ??= { ok: true, texto: salida, modelo, cortada: true };
+    console.warn(salida ? 'La IA cortó la respuesta:' : 'La IA devolvió una respuesta vacía:', modelo);
   }
-  return { ok: false, error: 'Ningún modelo de NVIDIA respondió. Inténtalo en un momento.' };
+  return cortada ?? { ok: false, error: ocupado ? 'Se hicieron muchos pedidos seguidos. Espera un minuto y vuelve a intentarlo.' : 'La IA no respondió. Inténtalo en un momento.' };
 }
-

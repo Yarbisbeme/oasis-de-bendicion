@@ -21,6 +21,12 @@ export const esquemaPerfil = z.strictObject(
   Object.fromEntries(camposPerfil.map((k) => [k, z.string().trim().max(CAMPOS[k].max, `En «${CAMPOS[k].nombre}» caben ${CAMPOS[k].max} letras.`).optional()])) as Record<CampoPerfil, z.ZodOptional<z.ZodString>>,
 );
 
+/** Lo guardado, campo por campo: si uno no sirve se ignora ese y no se pierden los demás. */
+export function perfilDe(x: unknown): Perfil {
+  const p = (x ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(camposPerfil.flatMap((k) => (typeof p[k] === 'string' && p[k] ? [[k, p[k].slice(0, CAMPOS[k].max)]] : [])));
+}
+
 export const BIBLIA = 'Reina-Valera 1960';
 
 /** Lo que se le puede pedir. El texto es la instrucción que recibe la IA. */

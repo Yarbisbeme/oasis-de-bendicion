@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, useTransition, type FormEvent } from 'react';
+import { useEffect, useId, useState, useTransition, type FormEvent } from 'react';
 import { guardarPerfil, pedirAlAsistente } from '@/app/(panel)/panel/(dentro)/asistente/acciones';
 import { CAMPOS, MAX_PEDIDO, PEDIDOS, tiposPedido, type CampoPerfil, type Perfil, type TipoPedido } from '@/contenido/asistente';
 import type { leerAsistente } from '@/servidor/asistente';
@@ -17,9 +17,9 @@ const cuando = (iso: string) => new Intl.DateTimeFormat('es-DO', { day: 'numeric
 export function Asistente({ perfil: inicial, revision: revInicial, actualizado, autor, conClave }: Props) {
   const [tipo, setTipo] = useState<TipoPedido>('instagram');
   const [pedido, setPedido] = useState('');
-  const [respuesta, setRespuesta] = useState<{ texto: string; modelo: string } | null>(null);
+  const [respuesta, setRespuesta] = useState<{ texto: string; modelo: string; cortada: boolean } | null>(null);
   const [errorPedido, setErrorPedido] = useState('');
-  const [copiado, setCopiado] = useState(false);
+  const [copiado, setCopiado] = useState<'si' | 'no' | null>(null);
   const [pensando, empezarPedido] = useTransition();
 
   const [perfil, setPerfil] = useState<Perfil>(inicial);
@@ -34,20 +34,37 @@ export function Asistente({ perfil: inicial, revision: revInicial, actualizado, 
   const cambiado = ORDEN.some((k) => (perfil[k] ?? '') !== (guardado[k] ?? ''));
   const info = PEDIDOS[tipo];
 
+  // lo escrito se pierde al cerrar la pestaña: el navegador pregunta antes
+  useEffect(() => {
+    if (!cambiado) return;
+    const antes = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener('beforeunload', antes);
+    return () => removeEventListener('beforeunload', antes);
+  }, [cambiado]);
+
   const pedir = (e?: FormEvent) => {
     e?.preventDefault();
-    setCopiado(false);
+    setCopiado(null);
     empezarPedido(async () => {
       try {
         const r = await pedirAlAsistente(tipo, pedido);
-        if (r.ok) { setRespuesta({ texto: r.texto, modelo: r.modelo }); setErrorPedido(''); } else setErrorPedido(r.error);
+        if (r.ok) { setRespuesta(r); setErrorPedido(''); } else setErrorPedido(r.error);
       } catch { setErrorPedido('No hay conexión. Inténtalo otra vez.'); }
     });
   };
 
   const copiar = async () => {
     if (!respuesta) return;
-    try { await navigator.clipboard.writeText(respuesta.texto); setCopiado(true); } catch { setCopiado(false); }
+    try { await navigator.clipboard.writeText(respuesta.texto); setCopiado('si'); } catch { setCopiado('no'); }
+  };
+
+  /** Otra persona guardó antes: lo suyo entra en los campos que aquí no se tocaron. Se guarda con otro toque, después de verlo. */
+  const juntar = (otro: { perfil: Perfil; revision: number }) => {
+    const v = (p: Perfil, k: CampoPerfil) => p[k] ?? '', mio = (k: CampoPerfil) => v(perfil, k) !== v(guardado, k);
+    const choques = ORDEN.filter((k) => mio(k) && v(otro.perfil, k) !== v(guardado, k) && v(otro.perfil, k) !== v(perfil, k));
+    setPerfil((p) => Object.fromEntries(ORDEN.map((k) => [k, v(p, k) !== v(guardado, k) ? v(p, k) : v(otro.perfil, k)])));
+    setGuardado(otro.perfil); setRevision(otro.revision); setUltimo(null); setRecien(false);
+    setErrorPerfil(`Otra persona guardó cambios mientras editabas. Ya están aquí junto con los tuyos: revísalos y guarda otra vez.${choques.length ? ` Los dos cambiaron ${choques.map((k) => `«${CAMPOS[k].nombre}»`).join(' y ')}: se quedó lo que escribiste tú, y esto es lo suyo:\n${choques.map((k) => v(otro.perfil, k) || '(lo dejó vacío)').join('\n')}` : ''}`);
   };
 
   const guardar = (e: FormEvent) => {
@@ -55,7 +72,7 @@ export function Asistente({ perfil: inicial, revision: revInicial, actualizado, 
     empezarGuardar(async () => {
       try {
         const r = await guardarPerfil(perfil, revision);
-        if (!r.ok) { setErrorPerfil(r.error); return; }
+        if (!r.ok) { if (r.otro) juntar(r.otro); else setErrorPerfil(r.error); return; }
         setErrorPerfil(''); setRevision(r.revision); setGuardado(perfil); setUltimo(null); setRecien(true);
       } catch { setErrorPerfil('No hay conexión. Inténtalo otra vez.'); }
     });
@@ -66,7 +83,7 @@ export function Asistente({ perfil: inicial, revision: revInicial, actualizado, 
       <Cabeza titulo="Asistente" meta="Escribe con la voz de la iglesia. Ya conoce lo publicado en la web y las últimas publicaciones de Instagram." />
 
       <section className="bloque as-pedir" aria-label="Pedir al asistente">
-        {!conClave && <p className="aviso">Falta la clave de NVIDIA en este entorno. En Vercel, NVIDIA_API_KEY tiene que estar marcada también para Preview si quieres probarlo en una vista previa.</p>}
+        {!conClave && <p className="aviso">Falta la clave de la IA en este entorno. En Vercel tiene que estar marcada también para Preview si quieres probarlo en una vista previa.</p>}
         <div className="pestanas" role="group" aria-label="Qué necesitas">
           {tiposPedido.map((t) => <button key={t} type="button" aria-pressed={t === tipo} onClick={() => setTipo(t)}>{PEDIDOS[t].nombre}</button>)}
         </div>
@@ -77,7 +94,7 @@ export function Asistente({ perfil: inicial, revision: revInicial, actualizado, 
           </div>
           <div className="acciones">
             <button className="boton fuerte" disabled={pensando || !conClave || (tipo !== 'ideas' && !pedido.trim())} aria-busy={pensando}>{pensando ? 'Escribiendo…' : 'Escribir'}</button>
-            <small>No escribas datos personales de nadie: NVIDIA puede guardar lo que recibe.</small>
+            <small>No escribas datos personales de nadie: el servicio de IA puede guardar lo que recibe.</small>
           </div>
         </form>
         <p className="error" role="alert">{errorPedido}</p>
@@ -86,9 +103,9 @@ export function Asistente({ perfil: inicial, revision: revInicial, actualizado, 
             <div className={pensando ? 'as-respuesta viejo' : 'as-respuesta'}>
               <p>{respuesta.texto}</p>
               <div className="acciones">
-                <button type="button" className="boton" onClick={copiar}>{copiado ? 'Copiado' : 'Copiar'}</button>
+                <button type="button" className="boton" onClick={copiar}>{copiado === 'si' ? 'Copiado' : 'Copiar'}</button>
                 <button type="button" className="texto" disabled={pensando} onClick={() => pedir()}>Otra versión</button>
-                <small>Revísalo antes de publicar. Respondió {respuesta.modelo.split('/').pop()}.</small>
+                <small>{copiado === 'no' && 'No se pudo copiar: selecciona el texto y cópialo a mano. '}{respuesta.cortada && 'Salió cortado: pide otra versión. '}Revísalo antes de publicar. Respondió {respuesta.modelo.split('/').pop()}.</small>
               </div>
             </div>
           )}
