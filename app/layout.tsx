@@ -15,11 +15,13 @@ export const metadata: Metadata = {
     images: [{ url: '/img/compartir.jpg', width: 1200, height: 630 }],
   },
   twitter: { card: 'summary_large_image' },
+  // el navegador guarda estos archivos varios días: si cambian con el mismo nombre, sube el número para que se pidan de nuevo
+  // en la pestaña va la O; en la app y en la pantalla de inicio, el logo sin «Ministerio»
   icons: {
-    icon: [{ url: '/favicon.ico', sizes: 'any' }, { url: '/img/icono-o-192.png', type: 'image/png', sizes: '192x192' }],
-    apple: '/apple-touch-icon.png',
+    icon: [{ url: '/favicon.ico?v=2', sizes: 'any' }, { url: '/img/icono-o-192.png', type: 'image/png', sizes: '192x192' }],
+    apple: '/apple-touch-icon.png?v=3',
   },
-  manifest: '/site.webmanifest',
+  manifest: '/site.webmanifest?v=3',
 };
 
 export const viewport: Viewport = { themeColor: '#121316' };

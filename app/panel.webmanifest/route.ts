@@ -9,9 +9,9 @@ const manifiesto: MetadataRoute.Manifest = {
   start_url: APP.inicio, scope: APP.inicio, display: 'standalone',
   background_color: APP.fondo, theme_color: APP.fondo,
   icons: [
-    { src: '/img/icono-o-192.png', sizes: '192x192', type: 'image/png' },
-    { src: '/img/icono-o-512.png', sizes: '512x512', type: 'image/png' },
-    { src: '/img/icono-o-recortable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    { src: '/img/icono-app-192.png', sizes: '192x192', type: 'image/png' },
+    { src: '/img/icono-app-512.png', sizes: '512x512', type: 'image/png' },
+    { src: '/img/icono-app-recortable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
   ],
 };
 
