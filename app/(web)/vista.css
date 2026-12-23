@@ -1,0 +1,15 @@
+/* La vista del panel: la web quieta, y solo la parte que se está cambiando. No toca tamaños ni letras: esos son los de la web. */
+.vista[data-parte] :is(nav,footer),.vista[data-parte=menu] main,.vista[data-parte]:not([data-parte=menu],[data-parte=fe]) main>*{display:none}
+.vista[data-parte=menu] :is(nav,footer),.vista:is([data-parte=muro],[data-parte=fe]) nav{display:flex}
+.vista[data-parte=menu] footer{display:block}
+.vista[data-parte=muro] main>.hero{display:flex}
+.vista[data-parte=muro] main>.marq,.vista[data-parte=frase] main>#nosotros,.vista[data-parte=paneles] main>.hz,.vista[data-parte=reuniones] main>#reuniones,.vista[data-parte=familia] main>.familia,
+.vista[data-parte=actividades] main>#actividades,.vista[data-parte=ministerios] main>#ministerios,.vista[data-parte=pasos] main>#pasos{display:block}
+.vista[data-parte=versiculo] main>#versiculo{display:flex}
+.vista[data-parte=menu]{padding-top:100px}
+.vista-nada{display:grid;place-content:center;min-height:100vh;padding:24px;font:500 28px/1.4 var(--title);color:var(--soft);text-align:center}
+/* todas las frases, una debajo de otra: en la web sale una al azar */
+.vista [data-frase][hidden]{display:block}.vista [data-frase]+[data-frase]{margin-top:90px}
+.vista .wcol{animation-play-state:paused}
+/* en computadora los tres paneles pasan de lado; aquí van uno debajo de otro, cada uno con el tamaño que tiene allí */
+@media(min-width:1000px){.vista .hz .panel{width:100%;height:100vh;min-height:0;justify-content:center}}

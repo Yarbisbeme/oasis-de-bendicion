@@ -20,7 +20,8 @@ html.lenis,html.lenis body{height:auto}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--title);overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--title);margin:0}
 h1{font-size:clamp(60px,11.5vw,196px);font-weight:700;line-height:.86;letter-spacing:-.06em}
-h2{font-size:clamp(44px,7.4vw,124px);font-weight:700;line-height:.9;letter-spacing:-.055em;overflow-wrap:anywhere}
+/* --em: cuántas letras de ancho necesita el texto (contenido/portada.ts). Se mide contra su columna; sin una, contra la pantalla */
+h2{font-size:min(clamp(44px,7.4vw,124px),calc(var(--cabe,90cqi)/var(--em,1)));font-weight:700;line-height:.9;letter-spacing:-.055em;overflow-wrap:anywhere}
 h3{font-size:clamp(26px,2.4vw,36px);font-weight:600;line-height:1.05;letter-spacing:-.035em}
 p{margin:0}
 a{color:inherit}

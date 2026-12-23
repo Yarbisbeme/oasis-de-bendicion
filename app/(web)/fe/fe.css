@@ -26,7 +26,8 @@
 .mvg p{font-size:clamp(18px,1.5vw,21px);line-height:1.45;margin-top:40px}
 .mvg .ref{display:block;margin-top:18px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:48px;align-items:start}
-.split h2{font-size:clamp(40px,5vw,84px)}
+.split>div:first-child{container-type:inline-size;--cabe:98cqi}
+.split h2{font-size:min(clamp(40px,5vw,84px),calc(var(--cabe)/var(--em,1)))}
 .credo{list-style:none;margin:0;padding:0;counter-reset:c;border-top:1px solid var(--line)}
 .credo li{counter-increment:c;padding:20px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:64px minmax(0,1fr);font-size:clamp(19px,1.6vw,24px);letter-spacing:-.02em;font-weight:500}
 .credo li::before{content:counter(c,decimal);font:500 15px/2.4 var(--title);color:var(--goldink)}

@@ -18,13 +18,23 @@ const CABE = ancho('Nadie está');
 /** Cuánto achicar la letra de un título de un solo renglón para que ocupe lo mismo que el de siempre. */
 export const escalaPara = (texto: string, original: string) => +Math.min(1, ancho(original) / ancho(texto.trim())).toFixed(3);
 
+/** Reparte en renglones de "tope" de ancho, sin partir palabras. */
+const repartirEn = (palabras: string[], tope: number) => palabras.reduce<string[]>((l, p) => {
+  const junto = l.length ? `${l.at(-1)} ${p}` : p;
+  return l.length && ancho(junto) <= tope ? [...l.slice(0, -1), junto] : [...l, p];
+}, []);
+/** Cuántas letras de ancho necesita un título para que ninguna palabra se parta y quepa en tres renglones. Con eso el CSS achica la letra solo si hace falta (--em en site.css). */
+export function anchoDeTitulo(texto: string) {
+  const palabras = texto.trim().split(/\s+/).filter(Boolean);
+  let tope = Math.max(1, ...palabras.map(ancho));
+  while (repartirEn(palabras, tope).length > 3) tope += 0.25;
+  return +tope.toFixed(2);
+}
+
 /** Reparte el título en tres renglones como máximo y dice cuánto achicar la letra para que quepa. "oro" es la parte destacada. */
 export function renglones({ titulo, destaca }: TextoPortada) {
   const texto = titulo.trim().replace(/\s+/g, ' '), palabras = texto.split(' ');
-  const repartir = (tope: number) => palabras.reduce<string[]>((l, p) => {
-    const junto = l.length ? `${l.at(-1)} ${p}` : p;
-    return l.length && ancho(junto) <= tope ? [...l.slice(0, -1), junto] : [...l, p];
-  }, []);
+  const repartir = (tope: number) => repartirEn(palabras, tope);
   let tope = CABE, lineas = repartir(tope);
   while (lineas.length > 3) lineas = repartir((tope += 0.25));
   const escala = Math.min(1, CABE / Math.max(...lineas.map(ancho)));

@@ -11,6 +11,7 @@ import { Fe, Google, Invitaciones, MenuPie, Muro, NombreZona, Pasos, Pastores, R
 import { FrasesWeb } from './FrasesWeb';
 import { Ministerios } from './Ministerios';
 import { Publicar, type Fase } from './Publicar';
+import { VistaPrevia } from './VistaPrevia';
 import type { Parte } from './Vivo';
 
 /** Dónde se ve cada parte, para que nadie tenga que adivinar qué está cambiando. */
@@ -40,7 +41,7 @@ const huella = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof 
 
 const parte = (c: Contenido, z: Zona) => {
   const t = textosDe(c);
-  return [z === 'frase' ? [c.frase, c.frases] : z === 'muro' ? [c.muro, portadaDe(c)] : z === 'menu' ? [c.logo, c.redes] : z in c ? c[z as keyof Contenido] : null, claves.filter((k) => TEXTOS[k].zona === z).map((k) => t[k].trim())];
+  return [z === 'frase' ? [c.frase, c.frases] : z === 'muro' ? [c.muro, portadaDe(c)] : z === 'menu' ? [c.logo, c.logos, c.redes] : z in c ? c[z as keyof Contenido] : null, claves.filter((k) => TEXTOS[k].zona === z).map((k) => t[k].trim())];
 };
 
 type Props = { inicial: Contenido; revision: number; publicado: Contenido; admin: boolean };
@@ -139,6 +140,8 @@ export function Editor({ inicial, revision, publicado, admin }: Props) {
             </button>
           ))}
         </div>
+        <div className="zona-y-vista">
+        <VistaPrevia c={c} zona={zona} />
         <section id="zona" className="zona" role="tabpanel" aria-labelledby={`z-${zona}`} key={zona}>
           <header className="zona-cabeza">
             <h2 className="oculto">{nombreZona(c, zona)}</h2>
@@ -147,6 +150,7 @@ export function Editor({ inicial, revision, publicado, admin }: Props) {
           <Escena c={c} cambiar={cambiar} />
           <NombreZona c={c} cambiar={cambiar} zona={zona} />
         </section>
+        </div>
       </div>
 
       <div className="flota">
