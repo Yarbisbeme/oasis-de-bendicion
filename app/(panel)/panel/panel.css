@@ -79,30 +79,66 @@ body{margin:0;background:#f2f1ed}
 /* instalado como app no hay barra del navegador para volver: desde aquí no se sale a la web */
 @media(display-mode:standalone){.umbral .volver[href="/"]{display:none}.umbral-logo{pointer-events:none}}
 
-/* ---------- marco: la barra de la web ---------- */
-/* celular primero: logo, dónde estás y el botón redondo de la web; las secciones se abren en letra grande */
-.barra{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:14px;min-height:60px;padding:0 var(--pad);background:var(--bg);border-bottom:1px solid var(--line)}
-.barra-logo{padding:8px 0}
-.barra-logo img{display:block;height:44px;width:auto}
-.barra-aqui{font-weight:600;font-size:15px;letter-spacing:-.01em;padding-left:14px;border-left:1px solid var(--line);line-height:28px}
-.barra-menu{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:none;color:inherit;cursor:pointer}
-.barra-menu::before{content:"";width:18px;height:8px;border-block:2px solid;transition:height .25s}
-.barra.abierta .barra-menu::before{height:2px;border-bottom-width:0}
-.barra-hoja{display:none;position:fixed;inset:61px 0 0;z-index:31;overflow-y:auto;overscroll-behavior:contain;padding:8px var(--pad) calc(24px + env(safe-area-inset-bottom));background:var(--bg)}
-.barra.abierta .barra-hoja{display:flex;flex-direction:column;justify-content:space-between;gap:32px}
-.barra nav{display:grid}
-.barra nav a{display:flex;align-items:center;justify-content:space-between;min-height:64px;border-bottom:1px solid var(--line);text-decoration:none;font-weight:600;font-size:30px;letter-spacing:-.04em;color:var(--soft)}
-.barra nav a[aria-current]{color:var(--ink)}
-.barra nav a[aria-current]::after{content:"";width:3px;height:22px;background:currentColor}
-.hoja-cuenta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;padding-top:16px;border-top:1px solid var(--ink)}
-.hoja-cuenta p{flex:1 0 100%;padding-bottom:6px;color:var(--soft);font-size:15px}
-.hoja-cuenta p b{color:var(--ink);font-weight:600}
-.hoja-cuenta form{display:contents}
-.hoja-cuenta :is(a,button){display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;color:inherit;text-decoration:none;font-weight:500;font-size:17px}
-.hoja-cuenta form button{margin-left:auto}
-.barra-web,.yo{display:none}
+/* ---------- marco: la barra ---------- */
+/* celular primero: la barra va abajo, al alcance del pulgar. La O abre las secciones; en el medio, lo de cada página
+   (en Contenido sus partes, con flechas, y a la derecha la vista previa y el asistente). Cada hoja que sube tiene un solo nivel. */
+.panel-app{--bajo:calc(64px + env(safe-area-inset-bottom))}
+.barra{position:fixed;inset:auto 0 0;z-index:30;display:flex;align-items:center;height:var(--bajo);padding:0 6px env(safe-area-inset-bottom) 10px;background:var(--bg);border-top:1px solid var(--line);transition:opacity var(--paso) linear,visibility var(--paso)}
+.barra-logo{display:none}
+.barra-menu{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:none;cursor:pointer}
+.barra-menu img{display:block;width:auto;height:26px}
+.barra.abierta .barra-menu{border-color:var(--ink)}
+.barra-pagina{flex:1;display:flex;align-items:center;min-width:0;margin-left:4px}
+.barra-pagina:empty{display:none}
+/* sin nada de la página, su nombre queda en el centro de la pantalla: a la derecha se descuenta lo que ocupa la O */
+.barra-aqui{flex:1;min-width:0;padding-right:44px;text-align:center;font-weight:700;font-size:18px;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barra-pagina:not(:empty)~.barra-aqui{display:none}
+.partes-flecha,.barra .icono{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink)}
+.partes-flecha svg,.barra .icono svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.barra .icono svg{stroke-width:1.7}
+.barra .icono[aria-expanded=true]{color:var(--blue)}
+.partes-nombre{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;height:52px;padding:0;border:0;background:none;font-weight:700;font-size:18px;letter-spacing:-.03em;color:var(--ink)}
+.partes-nombre span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.partes-nombre svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform var(--paso) linear}
+.partes-nombre[aria-expanded=true] svg{transform:rotate(180deg)}
+.partes-acciones{flex:none;display:flex;align-items:center}
+
+/* lo que sube de la barra: la página queda en penumbra detrás y la barra sigue a la mano */
+.fondo-bajo{display:none;position:fixed;inset:0 0 var(--bajo);z-index:-1;background:rgba(20,21,24,.42)}
+.barra.abierta>.fondo-bajo,.fondo-bajo.abierto{display:block}
+.hoja-baja{display:none;position:fixed;inset:auto 0 var(--bajo);max-height:calc(100dvh - var(--bajo) - 24px);overflow-y:auto;overscroll-behavior:contain;padding:6px var(--pad) 10px;background:var(--bg);border-radius:4px 4px 0 0;box-shadow:0 -14px 40px rgba(18,19,22,.18)}
+.barra.abierta>.barra-hoja,.partes-hoja.abierta{display:flex;flex-direction:column}
 html.sin-scroll{overflow:hidden}
-.barra-web{display:none;align-items:center;gap:6px;min-height:44px;font-weight:500;font-size:15px;text-decoration:none;opacity:.75}
+
+/* las secciones: dónde estás en el panel. Grandes, con una línea de para qué sirve cada una */
+.barra nav{display:grid}
+.barra nav a{display:flex;align-items:center;justify-content:space-between;min-height:64px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--soft)}
+.barra nav a[aria-current]{color:var(--ink);box-shadow:inset 3px 0 0 var(--ink);padding-left:14px}
+.seccion{display:grid;font-weight:600;font-size:28px;line-height:1.05;letter-spacing:-.04em}
+.barra .seccion small{margin-top:3px;font-weight:400;font-size:13px;line-height:1.3;letter-spacing:0;color:var(--soft)}
+/* la cuenta, aparte y más pequeña */
+.hoja-cuenta{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;padding-top:10px}
+.hoja-cuenta p{flex:1 0 100%;display:flex;align-items:baseline;gap:8px;padding-top:4px;font-size:14px}
+.hoja-cuenta p b{font-weight:600}
+.hoja-cuenta p span{font-size:12px;font-weight:500;color:var(--soft)}
+.hoja-cuenta form{display:contents}
+.hoja-cuenta :is(a,button){display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;color:var(--soft);text-decoration:none;font-weight:500;font-size:15px}
+.hoja-cuenta form button{margin-left:auto}
+
+/* las partes: qué estás editando. Numeradas, en el orden de la web, con lo que es cada una */
+.partes-hoja ol{list-style:none;margin:0;padding:0}
+.parte{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:0;border:0;background:none;text-align:left;text-decoration:none;color:var(--ink)}
+.parte[aria-current]{width:calc(100% + 2*var(--pad));margin-inline:calc(-1*var(--pad));padding-inline:var(--pad);background:rgba(20,21,24,.06)}
+.parte-num{flex:none;width:22px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--goldink)}
+.parte[aria-current] .parte-num{color:var(--ink)}
+.parte-texto{display:grid;min-width:0}
+.parte-nombre{font-weight:500;font-size:17px;line-height:1.2;letter-spacing:-.01em}
+.parte[aria-current] .parte-nombre{font-weight:600}
+.parte-texto small{font-size:13px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.parte-cambio{display:inline-block;width:3px;height:14px;margin-left:8px;background:var(--gold);vertical-align:-2px}
+
+.barra-web,.yo{display:none}
+.barra-web{align-items:center;gap:6px;min-height:44px;font-weight:500;font-size:15px;text-decoration:none;opacity:.75}
 .barra-web:hover{opacity:1}
 .yo{position:relative}
 .yo summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;list-style:none;font-weight:600;font-size:15px}
@@ -115,15 +151,17 @@ html.sin-scroll{overflow:hidden}
 .yo>div :is(a,button){display:block;width:100%;padding:11px 16px;border:0;background:none;color:inherit;text-align:left;text-decoration:none;font-weight:500;font-size:15px}
 .yo>div :is(a,button):hover{background:var(--night2)}
 @media(min-width:900px){
-  .barra{grid-template-columns:auto 1fr auto auto;column-gap:32px;min-height:72px}
-  .barra-logo img{height:54px}
-  .barra-aqui,.barra-menu,.hoja-cuenta{display:none}
-  .barra-hoja,.barra.abierta .barra-hoja{display:contents}
+  .barra{position:sticky;inset:auto;top:0;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;column-gap:32px;height:auto;min-height:72px;padding:0 var(--pad);border-top:0;border-bottom:1px solid var(--line)}
+  .barra-logo{display:block;padding:8px 0}
+  .barra-logo img{display:block;height:54px;width:auto}
+  .barra-menu,.barra-pagina,.barra-aqui,.fondo-bajo,.hoja-cuenta,.barra .seccion small{display:none!important}
+  .barra-hoja,.barra.abierta>.barra-hoja{display:contents}
   .barra nav{display:flex;justify-content:flex-end;gap:28px}
-  .barra nav a{min-height:70px;border-bottom:2px solid transparent;font-weight:500;font-size:15px;letter-spacing:-.01em;color:inherit;opacity:.62;transition:opacity .2s}
+  .barra nav a{min-height:70px;padding:0;border-bottom:2px solid transparent;box-shadow:none;font-weight:500;font-size:15px;letter-spacing:-.01em;color:inherit;opacity:.62;transition:opacity .2s}
+  .barra nav a[aria-current]{padding:0;box-shadow:none}
+  .seccion{display:inline;font:inherit;letter-spacing:inherit}
   .barra nav a:hover{opacity:1}
   .barra nav a[aria-current]{opacity:1;border-color:var(--ink)}
-  .barra nav a[aria-current]::after{display:none}
   .barra-web{display:inline-flex;padding-left:28px;border-left:1px solid var(--line)}
   .yo{display:block}
   html.sin-scroll{overflow:auto}
@@ -198,7 +236,6 @@ html.sin-scroll{overflow:hidden}
 .editor{display:grid;gap:24px}
 .indice{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;margin:-8px calc(-1*var(--pad)) 0;mask-image:linear-gradient(90deg,#000 85%,transparent);padding-inline:var(--pad);border-bottom:1px solid var(--line)}
 .indice::-webkit-scrollbar{display:none}
-@media(max-width:899px){.indice{position:sticky;top:61px;z-index:20;background:var(--bg)}}
 .indice button{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:46px;padding:0;border:0;margin-bottom:-1px;background:none;text-align:left;color:var(--soft);transition:color .2s}
 .indice button:hover{color:var(--ink)}
 .indice button[aria-selected=true]{color:var(--ink)}
@@ -542,4 +579,17 @@ html.sin-scroll{overflow:hidden}
 .ig-esq{width:100%;aspect-ratio:4/6}
 @media(min-width:900px){
   .ig{grid-template-columns:400px minmax(0,1fr);gap:64px}
+}
+
+/* ---------- el celular, con la barra abajo ---------- */
+/* al final, para que gane a lo de arriba */
+@media(max-width:899px){
+  .hoja{padding-top:16px;padding-bottom:calc(var(--bajo) + 110px)}
+  .dentro .hoja:has(.avisar){padding-bottom:calc(var(--bajo) + 260px)}
+  /* las partes, la explicación de cada una y los botones de al lado ya están en la barra */
+  .indice,.solo-ancho,.zona-cabeza>p,.zona-cabeza>.acciones{display:none}
+  .zona-cabeza{display:contents}
+  .flota{bottom:calc(var(--bajo) + 16px)}
+  /* mientras se escribe, la barra y lo que flota encima le dejan el sitio al teclado */
+  .dentro:has(.hoja :is(textarea,select,input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden])):focus) :is(.barra,.flota){opacity:0;visibility:hidden}
 }

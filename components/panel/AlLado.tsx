@@ -70,9 +70,10 @@ export function AlLado({ children }: { children: ReactNode }) {
   );
 }
 
-/** Para abrirlo sin haber elegido un texto. */
-export function AbrirAsistente() {
+/** Para abrirlo sin haber elegido un texto. En la barra del celular es un icono. */
+export function AbrirAsistente({ icono = false }: { icono?: boolean }) {
   const { cual, poner } = useAlLado(), abierto = cual === 'asistente';
+  if (icono) return <button type="button" className="icono" aria-label="Asistente" aria-expanded={abierto} onClick={() => poner(abierto ? null : 'asistente')}><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 5h16v10H9l-4 3.5V15H3z" /></svg></button>;
   return <button type="button" className="texto" aria-expanded={abierto} onClick={() => poner(abierto ? null : 'asistente')}>Asistente</button>;
 }
 

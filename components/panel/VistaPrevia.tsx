@@ -13,10 +13,11 @@ type Pantalla = (typeof PANTALLAS)[number]['id'];
 const CLAVE = 'vista-al-lado', CLAVE_PANTALLA = 'vista-pantalla';
 const ultimaPantalla = (): Pantalla => { try { return PANTALLAS.find((p) => p.id === localStorage.getItem(CLAVE_PANTALLA))?.id ?? 'celular'; } catch { return 'celular'; } };
 
-/** El botón que la abre y la cierra. Se recuerda en este navegador. */
-export function AbrirVista() {
+/** El botón que la abre y la cierra. Se recuerda en este navegador. En la barra del celular es un icono. */
+export function AbrirVista({ icono = false }: { icono?: boolean }) {
   const { cual, poner } = useAlLado(), abierta = cual === 'vista';
   const alternar = () => { poner(abierta ? null : 'vista'); try { localStorage.setItem(CLAVE, abierta ? 'no' : 'si'); } catch { /* no se recuerda */ } };
+  if (icono) return <button type="button" className="icono" aria-label="Vista previa" aria-expanded={abierta} onClick={alternar}><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="6" y="2" width="10" height="18" rx="2" /><path d="M10 17h2" /></svg></button>;
   return <button type="button" id="previa-abrir" className="texto" aria-expanded={abierta} onClick={alternar}>Vista previa</button>;
 }
 

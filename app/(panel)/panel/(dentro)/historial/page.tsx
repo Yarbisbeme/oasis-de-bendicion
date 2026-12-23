@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Cabeza, Vacio } from '@/components/panel/Cabeza';
 import { Copia } from '@/components/panel/Copia';
 import { BotonEnvio } from '@/components/panel/Espera';
+import { Partes } from '@/components/panel/Partes';
 import { Registro } from '@/components/panel/Registro';
 import { leerVersiones } from '@/servidor/borrador';
 import { exigirEquipo } from '@/servidor/sesion';
@@ -12,11 +13,18 @@ const hora = new Intl.DateTimeFormat('es-DO', { timeStyle: 'short', timeZone: 'A
 
 export default async function Historial({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [yo, { ver, antes }] = await Promise.all([exigirEquipo(), searchParams]), cambios = ver === 'cambios';
+  // en el celular las dos vistas van en la barra de abajo, como las partes de Contenido
   const pestanas = (
-    <nav className="pestanas" aria-label="Historial">
-      <Link href="/panel/historial" aria-current={cambios ? undefined : 'page'}>Publicaciones</Link>
-      <Link href="/panel/historial?ver=cambios" aria-current={cambios ? 'page' : undefined}>Quién cambió qué</Link>
-    </nav>
+    <>
+      <nav className="pestanas solo-ancho" aria-label="Historial">
+        <Link href="/panel/historial" aria-current={cambios ? undefined : 'page'}>Publicaciones</Link>
+        <Link href="/panel/historial?ver=cambios" aria-current={cambios ? 'page' : undefined}>Quién cambió qué</Link>
+      </nav>
+      <Partes etiqueta="Historial" actual={cambios ? 'cambios' : 'publicaciones'} items={[
+        { clave: 'publicaciones', nombre: 'Publicaciones', breve: 'Las últimas 20 que salieron en la web', href: '/panel/historial' },
+        { clave: 'cambios', nombre: 'Quién cambió qué', breve: 'Lo que cambia el equipo, aunque no se publique', href: '/panel/historial?ver=cambios' },
+      ]} />
+    </>
   );
   if (cambios) return <>{pestanas}<Registro desde={Number(antes) || undefined} /></>;
   const versiones = await leerVersiones();
