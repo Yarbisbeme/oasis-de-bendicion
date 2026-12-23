@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { abrirHojaBaja, EnBarra, useHojaBaja } from './HojaBaja';
+import { abrirHojaBaja, EnBarra, useDeslizar, useHojaBaja } from './HojaBaja';
 
 /** Una parte de la página: se elige con un botón o, si tiene dirección, con un enlace. */
 export type Parte = { clave: string; nombre: string; breve?: string; cambio?: boolean; href?: string };
@@ -13,16 +14,23 @@ const IZQ = 'M13 5l-6 6 6 6', DER = 'M9 5l6 6-6 6';
 
 /**
  * En el celular, las partes de una página en la barra de abajo: las flechas pasan a la anterior o a la siguiente
- * (de la última se vuelve a la primera) y el nombre abre la lista entera, numerada, con lo que es cada una.
+ * (de la última se vuelve a la primera), igual que deslizar a los lados sobre la barra, y el nombre abre la lista entera,
+ * numerada, con lo que es cada una.
  * En computadora no se ve: ahí siguen el índice o las pestañas de siempre.
  */
 export function Partes({ items, actual, elegir, etiqueta, acciones }: Props) {
-  const [abierta, setAbierta] = useHojaBaja('partes');
+  const router = useRouter();
+  const [abierta, setAbierta, gestos] = useHojaBaja('partes');
   const i = Math.max(0, items.findIndex((p) => p.clave === actual)), aqui = items[i];
   const antes = items[(i - 1 + items.length) % items.length], despues = items[(i + 1) % items.length];
 
+  const pasar = (p: Parte) => { if (p.href) router.push(p.href); else { elegir?.(p.clave); scrollTo({ top: 0 }); } };
+  // deslizar a los lados sobre la barra hace lo mismo que las flechas
+  useDeslizar((paso) => { if (items.length > 1) pasar(paso === 1 ? despues : antes); });
+
   const ir = (p: Parte, clase: string, contenido: ReactNode, etiquetaIr?: string, cerrar = false) => {
-    const alTocar = () => { if (cerrar) setAbierta(false); if (!p.href) { elegir?.(p.clave); scrollTo({ top: 0 }); } };
+    // con un enlace se va a otra página, que ya ocupa el sitio en el historial
+    const alTocar = () => { if (cerrar) setAbierta(false, !!p.href && p.clave !== actual); if (!p.href) { elegir?.(p.clave); scrollTo({ top: 0 }); } };
     return p.href
       ? <Link href={p.href} className={clase} aria-label={etiquetaIr} aria-current={cerrar && p.clave === actual ? 'page' : undefined} onClick={alTocar}>{contenido}</Link>
       : <button type="button" className={clase} aria-label={etiquetaIr} aria-current={cerrar && p.clave === actual ? 'true' : undefined} onClick={alTocar}>{contenido}</button>;
@@ -32,13 +40,14 @@ export function Partes({ items, actual, elegir, etiqueta, acciones }: Props) {
     <EnBarra>
       {items.length > 1 && ir(antes, 'partes-flecha', <Flecha d={IZQ} />, `Anterior: ${antes.nombre}`)}
       <button type="button" className="partes-nombre" aria-expanded={abierta} aria-controls="partes-hoja" onClick={() => (abierta ? setAbierta(false) : abrirHojaBaja('partes'))}>
-        <span>{aqui.nombre}</span>
+        <span key={aqui.clave}>{aqui.nombre}</span>
         <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 9l4-4 4 4" /></svg>
       </button>
       {items.length > 1 && ir(despues, 'partes-flecha', <Flecha d={DER} />, `Siguiente: ${despues.nombre}`)}
       {acciones && <span className="partes-acciones">{acciones}</span>}
       <div className={abierta ? 'fondo-bajo abierto' : 'fondo-bajo'} aria-hidden="true" onClick={() => setAbierta(false)} />
-      <div className={abierta ? 'hoja-baja partes-hoja abierta' : 'hoja-baja partes-hoja'} id="partes-hoja">
+      <div className={abierta ? 'hoja-baja partes-hoja abierta' : 'hoja-baja partes-hoja'} id="partes-hoja" {...gestos}>
+        <span className="hoja-asa" aria-hidden="true" />
         <nav aria-label={etiqueta}>
           <ol>
             {items.map((p, n) => (

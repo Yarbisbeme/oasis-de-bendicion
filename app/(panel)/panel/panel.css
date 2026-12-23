@@ -12,6 +12,10 @@ body{margin:0;background:#f2f1ed}
   --pad:max(4vw,16px);--r:6px;--ease:cubic-bezier(.2,.7,.1,1);
   min-height:100dvh;color:var(--ink);font:400 16px/1.5 var(--title);-webkit-font-smoothing:antialiased}
 .panel-app *{box-sizing:border-box;min-width:0}
+/* al tocar no sale el recuadro azul del navegador: cada botón dice por sí mismo que lo tocaste */
+.panel-app,.panel-app *{-webkit-tap-highlight-color:transparent}
+/* lo que recibe el foco solo para que se lea (una ventana al abrirse) no lleva el marco del teclado */
+.panel-app [tabindex="-1"]:focus{outline:none}
 .panel-app :is(h1,h2,h3,p,ul,ol,dl,dd){margin:0}
 .panel-app h1{font-size:clamp(34px,4.6vw,60px);font-weight:700;line-height:.92;letter-spacing:-.055em}
 .panel-app h2{font-size:clamp(24px,2.4vw,32px);font-weight:700;line-height:1;letter-spacing:-.045em}
@@ -108,6 +112,9 @@ body{margin:0;background:#f2f1ed}
 .barra.abierta>.fondo-bajo,.fondo-bajo.abierto{display:block}
 .hoja-baja{display:none;position:fixed;inset:auto 0 var(--bajo);max-height:calc(100dvh - var(--bajo) - 24px);overflow-y:auto;overscroll-behavior:contain;padding:6px var(--pad) 10px;background:var(--bg);border-radius:4px 4px 0 0;box-shadow:0 -14px 40px rgba(18,19,22,.18)}
 .barra.abierta>.barra-hoja,.partes-hoja.abierta{display:flex;flex-direction:column}
+/* el asa dice que la hoja se puede bajar con el dedo */
+.hoja-asa{flex:none;align-self:center;width:36px;height:4px;margin:2px 0 8px;border-radius:2px;background:rgba(20,21,24,.2)}
+.partes-nombre span{animation:llega var(--paso) linear}
 html.sin-scroll{overflow:hidden}
 
 /* las secciones: dónde estás en el panel. Grandes, con una línea de para qué sirve cada una */
@@ -154,7 +161,7 @@ html.sin-scroll{overflow:hidden}
   .barra{position:sticky;inset:auto;top:0;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;column-gap:32px;height:auto;min-height:72px;padding:0 var(--pad);border-top:0;border-bottom:1px solid var(--line)}
   .barra-logo{display:block;padding:8px 0}
   .barra-logo img{display:block;height:54px;width:auto}
-  .barra-menu,.barra-pagina,.barra-aqui,.fondo-bajo,.hoja-cuenta,.barra .seccion small{display:none!important}
+  .barra-menu,.barra-pagina,.barra-aqui,.fondo-bajo,.hoja-cuenta,.hoja-asa,.barra .seccion small{display:none!important}
   .barra-hoja,.barra.abierta>.barra-hoja{display:contents}
   .barra nav{display:flex;justify-content:flex-end;gap:28px}
   .barra nav a{min-height:70px;padding:0;border-bottom:2px solid transparent;box-shadow:none;font-weight:500;font-size:15px;letter-spacing:-.01em;color:inherit;opacity:.62;transition:opacity .2s}
@@ -590,6 +597,11 @@ html.sin-scroll{overflow:hidden}
   .indice,.solo-ancho,.zona-cabeza>p,.zona-cabeza>.acciones{display:none}
   .zona-cabeza{display:contents}
   .flota{bottom:calc(var(--bajo) + 16px)}
+  /* deslizar sobre la barra lo maneja la barra: la página no se mueve con ese dedo. Dentro de las hojas se sube y baja como siempre */
+  .barra{touch-action:none}
+  .hoja-baja{touch-action:pan-y}
+  .barra :is(.barra-menu,.partes-flecha,.partes-nombre,.icono):active{opacity:.5}
+  .hoja-baja :is(a,button):active{background:rgba(20,21,24,.06)}
   /* mientras se escribe, la barra y lo que flota encima le dejan el sitio al teclado */
   .dentro:has(.hoja :is(textarea,select,input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden])):focus) :is(.barra,.flota){opacity:0;visibility:hidden}
 }
