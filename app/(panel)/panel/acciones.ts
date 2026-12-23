@@ -9,10 +9,11 @@ import { z } from 'zod';
 import { ETIQUETA } from '@/contenido';
 import { esquemaContenido, esquemaFoto, esquemaFrase, primerError } from '@/contenido/esquema';
 import { conHorario } from '@/contenido/horario';
-import type { MedioIG } from '@/contenido/instagram';
+import { CUBO_IG, MAX_FOTOS, type MedioIG } from '@/contenido/instagram';
 import type { Contenido, Foto, Frase } from '@/contenido/tipos';
 import { aInstante, problemaHora } from '@/contenido/programar';
 import { enviar, esquemaPublicacion, ponerHora, seguir, vigilar } from '@/servidor/instagram';
+import { borrarDe } from '@/servidor/medios';
 import { conPermiso, quienEs } from '@/servidor/sesion';
 import { clienteServidor, clienteSesion, configurado } from '@/servidor/supabase';
 
@@ -120,12 +121,18 @@ export async function recuperar(datos: FormData) {
 
 type Extension = 'webp' | 'jpg' | 'mp4' | 'webm';
 
+/** A dónde va un archivo: a la web, donde se queda, o a Instagram, donde es temporal. */
+export type Destino = 'web' | 'instagram';
+/** Cada foto con la que sirvió para el diseño, y la miniatura. */
+const TOPE = { web: 4, instagram: MAX_FOTOS * 2 + 1 };
+
 /** Da permiso para subir cada archivo directo al almacén, sin pasar por el servidor de la web. */
-export async function prepararSubida(extensiones: Extension[]): Promise<Hecho<{ archivos: { destino: string; publica: string }[] }>> {
+export async function prepararSubida(extensiones: Extension[], para: Destino): Promise<Hecho<{ archivos: { destino: string; publica: string }[] }>> {
   if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
-  const leido = z.array(z.enum(['webp', 'jpg', 'mp4', 'webm'])).min(1).max(4).safeParse(extensiones);
+  const cual = z.enum(['web', 'instagram']).parse(para);
+  const leido = z.array(z.enum(['webp', 'jpg', 'mp4', 'webm'])).min(1).max(TOPE[cual]).safeParse(extensiones);
   if (!leido.success) return fallo('Ese tipo de archivo no se puede subir.');
-  const almacen = (await clienteSesion()).storage.from('medios');
+  const almacen = (await clienteSesion()).storage.from(cual === 'web' ? 'medios' : CUBO_IG);
   const archivos = await Promise.all(leido.data.map(async (ext) => {
     const nombre = `${randomUUID()}.${ext}`;
     const { data, error } = await almacen.createSignedUploadUrl(nombre);
@@ -182,16 +189,22 @@ export async function guardarInstagram(id: number | null, publicacion: { texto: 
   const leido = esquemaPublicacion.safeParse(publicacion);
   if (!leido.success) return fallo(leido.error.issues[0].message);
   const tabla = (await clienteSesion()).from('instagram');
+  const antes = id === null ? null : (await tabla.select('medios').eq('id', z.number().int().parse(id)).maybeSingle()).data;
   const { data, error } = await (id === null ? tabla.insert(leido.data) : tabla.update(leido.data).eq('id', z.number().int().parse(id)).eq('estado', 'pendiente')).select('id, revision');
   if (error || !data.length) return fallo(id === null ? 'No se pudo guardar. Revisa tu conexión.' : 'Ya no se puede cambiar: alguien la quitó o la está publicando.');
+  // lo que tenía antes y ya no usa
+  const db = antes && clienteServidor();
+  if (db) after(() => borrarDe(db, antes.medios));
   refresh();
   return { ok: true, ...data[0] };
 }
 
 export async function quitarInstagram(id: number): Promise<Hecho> {
   if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
-  const { data, error } = await (await clienteSesion()).from('instagram').delete().eq('id', z.number().int().parse(id)).select('id');
+  const { data, error } = await (await clienteSesion()).from('instagram').delete().eq('id', z.number().int().parse(id)).select('medios');
   if (error || !data.length) return fallo('No se pudo quitar. Un editor solo quita las que preparó.');
+  const db = clienteServidor();
+  if (db) after(() => borrarDe(db, data[0].medios));
   refresh();
   return { ok: true };
 }

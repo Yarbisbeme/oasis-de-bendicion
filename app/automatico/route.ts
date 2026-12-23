@@ -3,6 +3,7 @@ import { after } from 'next/server';
 import { ETIQUETA, leerPublicado } from '@/contenido';
 import { terminoAyer } from '@/contenido/actividades';
 import { publicarProgramadas } from '@/servidor/instagram';
+import { barrer } from '@/servidor/medios';
 import { actualizarSola } from '@/servidor/reserva';
 import { clienteServidor } from '@/servidor/supabase';
 
@@ -17,7 +18,7 @@ export async function GET() {
   const db = clienteServidor();
   if (!db) return responde(false);
   // por si el reloj de la base falló. No depende de lo demás
-  after(() => publicarProgramadas().catch(() => {}));
+  after(() => Promise.all([publicarProgramadas().catch(() => {}), barrer(db)]));
   try {
     const cambio = await actualizarSola(db);
     // una actividad que terminó ayer sale de la página guardada aunque nadie publique

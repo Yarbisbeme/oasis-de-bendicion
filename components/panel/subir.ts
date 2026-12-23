@@ -1,4 +1,5 @@
-import { prepararSubida } from '@/app/(panel)/panel/acciones';
+import { prepararSubida, type Destino } from '@/app/(panel)/panel/acciones';
+import { esVideoIG, portadaDe, type FotoIG, type MedioIG } from '@/contenido/instagram';
 import type { Foto, Video } from '@/contenido/tipos';
 import type { Fragmento } from './unir';
 import type { Tramo } from './video';
@@ -112,9 +113,9 @@ function enviar(destino: string, blob: Blob, avance: Avance) {
   });
 }
 
-async function subirTodos(blobs: Blob[], avance: Avance) {
+async function subirTodos(blobs: Blob[], avance: Avance, para: Destino = 'web') {
   const ext = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'video/mp4': 'mp4', 'video/webm': 'webm' } as const;
-  const r = await prepararSubida(blobs.map((b) => ext[b.type as keyof typeof ext]));
+  const r = await prepararSubida(blobs.map((b) => ext[b.type as keyof typeof ext]), para);
   if (!r.ok) throw new Error(r.error);
   const total = blobs.reduce((s, b) => s + b.size, 0), partes = blobs.map(() => 0);
   await Promise.all(blobs.map((b, i) => enviar(r.archivos[i].destino, b, (p) => {
@@ -155,10 +156,50 @@ export async function prepararOriginal(foto: ImageBitmap) {
   const ancho = Math.round(foto.width * Math.min(1, 2200 / Math.max(foto.width, foto.height)));
   return (await lienzo(foto, { x: 0, y: 0, ancho: foto.width, alto: foto.height }, ancho, { peso: 3 * 1024 * 1024 })).blob;
 }
-/** La imagen terminada y, si es nueva, la foto con que se hizo: así el diseño se puede volver a abrir. */
-export async function subirDiseno(imagen: Blob, original: Blob | null, avance: Avance) {
-  const [final, foto] = await subirTodos(original ? [imagen, original] : [imagen], avance);
-  return { final, foto: foto ?? null };
+/** La foto de una plantilla: se queda, como las de la web. */
+export const subirDePlantilla = async (foto: Blob) => (await subirTodos([foto], () => {}))[0];
+
+/* ---------- Instagram ----------
+   Mientras se arma, todo vive en el navegador con una dirección "blob:". Se sube al guardar, a un cubo temporal. */
+
+const locales = new Set<string>();
+export const esLocal = (ruta?: string | null): ruta is string => !!ruta?.startsWith('blob:');
+export function urlLocal(b: Blob) { const u = URL.createObjectURL(b); locales.add(u); return u; }
+/** Libera la memoria al salir de la página. */
+export const soltarLocales = () => { locales.forEach((u) => URL.revokeObjectURL(u)); locales.clear(); };
+const traer = async (ruta: string) => {
+  const r = await fetch(ruta, { cache: 'no-store' });
+  if (!r.ok) throw new Error('No se pudo abrir la foto.');
+  return r.blob();
+};
+
+async function miniatura(ruta: string) {
+  const foto = await createImageBitmap(await traer(ruta));
+  try { return (await lienzo(foto, { x: 0, y: 0, ancho: foto.width, alto: foto.height }, Math.min(320, foto.width))).blob; } finally { foto.close(); }
+}
+
+/** Sube lo que todavía está solo en este navegador y devuelve los medios con sus direcciones. La primera lleva la miniatura de las listas. */
+export async function subirTemporales(medios: MedioIG[], avance: Avance): Promise<MedioIG[]> {
+  const mini = medios[0].mini ?? urlLocal(await miniatura(portadaDe(medios[0])));
+  const lista = medios.map(({ mini: _, ...m }, i): MedioIG => (i ? m : { ...m, mini }));
+  const nuevas = [...new Set(lista.flatMap((m) => [m.mini, ...(esVideoIG(m) ? [m.video, m.poster, m.base?.foto, m.base?.diseno?.foto] : [m.foto, m.diseno?.foto])]).filter(esLocal))];
+  if (!nuevas.length) return lista;
+  const rutas = await subirTodos(await Promise.all(nuevas.map(traer)), avance, 'instagram'), ya = new Map(nuevas.map((u, i) => [u, rutas[i]]));
+  const de = (u: string) => ya.get(u) ?? u;
+  const foto = (f: Omit<FotoIG, 'historia' | 'mini'>) => ({ foto: de(f.foto), ...(f.diseno && { diseno: { ...f.diseno, foto: f.diseno.foto && de(f.diseno.foto) } }) });
+  return lista.map((m) => ({
+    ...m, ...(m.mini && { mini: de(m.mini) }),
+    ...(esVideoIG(m) ? { video: de(m.video), poster: de(m.poster), ...(m.base && { base: { ...m.base, ...foto(m.base) } }) } : foto(m)),
+  }));
+}
+
+/** La misma foto, sin el diseño encima, con la forma y los tamaños de la portada de la web. "x" e "y": qué punto manda, de 0 a 1. */
+export async function subirParaWeb(ruta: string, x: number, y: number, alt: string): Promise<Foto> {
+  const foto = await createImageBitmap(await traer(ruta));
+  try {
+    const a = sinBordes(foto) ?? { x: 0, y: 0, ancho: foto.width, alto: foto.height }, ancho = Math.min(a.ancho, a.alto * 0.75), alto = ancho / 0.75;
+    return await subirFoto(foto, { x: a.x + (a.ancho - ancho) * x, y: a.y + (a.alto - alto) * y, ancho, alto }, alt, () => {});
+  } finally { foto.close(); }
 }
 
 const LOGO_ALTO = 240, LOGO_ANCHO = 900;
@@ -269,16 +310,23 @@ export async function abrirVideo(archivo: File, conSonido?: boolean): Promise<Vi
 }
 const NO_COMPRIME = `Este navegador no puede comprimir videos. Usa Chrome, Edge o Safari al día, o sube un MP4 de menos de 6 MB y ${SEGUNDOS} segundos.`;
 
-/** Recorta, comprime y sube. El avance reparte la primera mitad para preparar y la segunda para subir. */
-export async function subirTramo(archivo: File, tramo: Tramo, avance: Avance, reel?: boolean): Promise<Video> {
-  let mp4: Blob;
+async function convertir(archivo: File, tramo: Tramo, avance: Avance, reel?: boolean) {
   try {
-    mp4 = await (await import('./video')).convertir(archivo, tramo, (p) => avance(p / 2), reel);
+    return await (await import('./video')).convertir(archivo, tramo, avance, reel);
   } catch (e) {
     console.warn(e);
     throw new Error('No se pudo preparar el video. Prueba con otro tramo o desde otro equipo.');
   }
-  return enviarVideo(mp4, (p) => avance(0.5 + p / 2));
+}
+/** Recorta, comprime y sube. El avance reparte la primera mitad para preparar y la segunda para subir. */
+export const subirTramo = async (archivo: File, tramo: Tramo, avance: Avance) => enviarVideo(await convertir(archivo, tramo, (p) => avance(p / 2)), (p) => avance(0.5 + p / 2));
+/** El video para Instagram, con sonido. Todavía no se sube. */
+export async function prepararReel(archivo: File, tramo: Tramo, avance: Avance) {
+  return conPoster(await convertir(archivo, tramo, avance, true));
+}
+async function conPoster(mp4: Blob) {
+  const poster = await posterDe(mp4);
+  return { video: urlLocal(mp4), poster: urlLocal(poster) };
 }
 
 export type AudioAbierto = { archivo: File; url: string; nombre: string; duracion: number };
@@ -294,16 +342,16 @@ export async function abrirAudio(archivo: File): Promise<AudioAbierto> {
   return { archivo, url: URL.createObjectURL(archivo), nombre: archivo.name.replace(/\.[^.]+$/, ''), duracion };
 }
 
-/** Une la foto y el fragmento en un video y lo sube. */
-export async function subirConMusica(foto: HTMLImageElement, archivo: File, fragmento: Fragmento, avance: Avance): Promise<Video> {
+/** Une la foto y el fragmento en un video. Todavía no se sube. */
+export async function prepararConMusica(foto: HTMLImageElement, archivo: File, fragmento: Fragmento, avance: Avance) {
   let mp4: Blob;
   try {
-    mp4 = await (await import('./unir')).unir(foto, archivo, fragmento, (p) => avance(p / 2));
+    mp4 = await (await import('./unir')).unir(foto, archivo, fragmento, avance);
   } catch (e) {
     console.warn(e);
     throw new Error('No se pudo poner la música. Prueba con otro audio o desde otro equipo.');
   }
-  return enviarVideo(mp4, (p) => avance(0.5 + p / 2));
+  return conPoster(mp4);
 }
 
 /** Para navegadores que no comprimen: sube como está un video que ya es liviano, sin su ubicación. */
@@ -313,17 +361,20 @@ export async function subirVideo(archivo: File, avance: Avance): Promise<Video> 
   return enviarVideo(new Blob([bytes], { type: archivo.type }), avance);
 }
 
-async function enviarVideo(blob: Blob, avance: Avance): Promise<Video> {
+async function posterDe(blob: Blob) {
   const v = document.createElement('video'), url = URL.createObjectURL(blob);
   try {
     await cargado(v, url, 'seeked', () => { v.currentTime = Math.min(0.5, v.duration / 2 || 0); });
     const corte = { x: 0, y: 0, ancho: v.videoWidth, alto: v.videoHeight };
-    const poster = await lienzo(v, corte, Math.min(800, v.videoWidth));
-    const [ruta, imagen] = await subirTodos([blob, poster.blob], avance);
-    return { video: ruta, poster: imagen, alt: '' };
+    return (await lienzo(v, corte, Math.min(800, v.videoWidth))).blob;
   } finally {
     v.onerror = null;
     v.removeAttribute('src');
     URL.revokeObjectURL(url);
   }
+}
+
+async function enviarVideo(blob: Blob, avance: Avance): Promise<Video> {
+  const [video, poster] = await subirTodos([blob, await posterDe(blob)], avance);
+  return { video, poster, alt: '' };
 }

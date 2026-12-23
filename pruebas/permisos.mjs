@@ -28,12 +28,12 @@ try {
   const [admin, editor, extrano, inactivo] = await Promise.all([persona({ rol: 'admin' }), persona({ rol: 'editor' }), persona(null), persona({ rol: 'admin', activo: false })]);
   const rev = async () => (await raiz.from('borrador').select('revision').single()).data.revision;
   const guardar = (p, r, x = {}) => p.c.rpc('guardar_borrador', { p_contenido: x, p_revision: r });
-  const subir = (c) => c.storage.from('medios').createSignedUploadUrl(`${randomUUID()}.webp`);
+  const subir = (c, cubo = 'medios') => c.storage.from(cubo).createSignedUploadUrl(`${randomUUID()}.webp`);
 
   for (const [quien, c] of [['el público', anon], ['una cuenta sin perfil', extrano.c], ['alguien sin acceso', inactivo.c]]) {
-    const [p, b, v, g, pub, s] = await Promise.all([c.from('perfiles').select('id'), c.from('borrador').select('id'), c.from('versiones').select('id'), guardar({ c }, await rev()), c.rpc('publicar', { p_revision: await rev() }), subir(c)]);
+    const [p, b, v, g, pub, s, si] = await Promise.all([c.from('perfiles').select('id'), c.from('borrador').select('id'), c.from('versiones').select('id'), guardar({ c }, await rev()), c.rpc('publicar', { p_revision: await rev() }), subir(c), subir(c, 'instagram')]);
     ok(`${quien} no lee el equipo, el borrador ni el historial`, [p, b, v].every((r) => r.error || r.data.length === 0));
-    ok(`${quien} no guarda, no publica y no sube`, g.error && pub.error && s.error);
+    ok(`${quien} no guarda, no publica y no sube`, g.error && pub.error && s.error && si.error);
   }
   const [cuenta, lee, tabla] = [{ p_eventos: [['pagina', '/']] }, { p_desde: '2020-01-01' }, 'visitas'];
   for (const [quien, c] of [['el público', anon], ['una cuenta sin perfil', extrano.c], ['alguien sin acceso', inactivo.c], ['un editor', editor.c]]) {
@@ -108,12 +108,14 @@ try {
   await admin.c.from('perfiles').update({ activo: false }).eq('id', admin.id);
   ok('un admin no se quita el acceso a sí mismo', (await raiz.from('perfiles').select('activo').eq('id', admin.id).single()).data.activo);
 
-  const s = await subir(editor.c);
-  ok('un editor sube archivos', !s.error && !(await editor.c.storage.from('medios').uploadToSignedUrl(s.data.path, s.data.token, new Blob(['x'], { type: 'image/webp' }))).error);
-  ok('no se sube otro tipo de archivo', (await editor.c.storage.from('medios').upload(`${randomUUID()}.html`, new Blob(['<b>'], { type: 'text/html' }))).error);
-  await admin.c.storage.from('medios').remove([s.data.path]);
-  ok('nadie borra archivos', (await fetch(raiz.storage.from('medios').getPublicUrl(s.data.path).data.publicUrl)).ok);
-  await raiz.storage.from('medios').remove([s.data.path]);
+  for (const cubo of ['medios', 'instagram']) {
+    const s = await subir(editor.c, cubo), en = (c) => c.storage.from(cubo);
+    ok(`un editor sube archivos a ${cubo}`, !s.error && !(await en(editor.c).uploadToSignedUrl(s.data.path, s.data.token, new Blob(['x'], { type: 'image/webp' }))).error);
+    ok(`no se sube otro tipo de archivo a ${cubo}`, (await en(editor.c).upload(`${randomUUID()}.html`, new Blob(['<b>'], { type: 'text/html' }))).error);
+    await en(admin.c).remove([s.data.path]);
+    ok(`nadie borra archivos de ${cubo}`, (await fetch(en(raiz).getPublicUrl(s.data.path).data.publicUrl)).ok);
+    ok(`el servidor sí borra de ${cubo}`, (await en(raiz).remove([s.data.path])).data?.length === 1);
+  }
 
   await admin.c.from('perfiles').update({ activo: false }).eq('id', editor.id);
   ok('quitar el acceso surte efecto al momento', (await guardar(editor, await rev())).error?.message === 'sin_permiso');

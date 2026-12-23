@@ -4,7 +4,7 @@ import { useDeferredValue, useEffect, useRef, useState, type Dispatch, type SetS
 import { COLORES, ESTILOS, MAX_DETALLE, MAX_TITULO_DISENO, MAX_ZOOM, tonos, type Diseno, type FotoWeb, type Traido } from '@/contenido/diseno';
 import { Pieza } from './Pieza';
 import { ANCHO, altoDe, cargarFoto, completa, dibujar, veloDe } from './lienzo';
-import { abrirFoto, prepararOriginal } from './subir';
+import { abrirFoto, prepararOriginal, urlLocal } from './subir';
 import './estudio.css';
 
 /** Una foto del equipo que todavía no se ha subido. */
@@ -59,7 +59,7 @@ export default function Estudio({ mesa, setMesa, traidos, fotos, logo, hoy, hist
     setResto(mas);
     setError(''); setOcupado(true);
     try {
-      const abierta = await abrirFoto(archivo), blob = await prepararOriginal(abierta).finally(() => abierta.close()), url = URL.createObjectURL(blob);
+      const abierta = await abrirFoto(archivo), blob = await prepararOriginal(abierta).finally(() => abierta.close()), url = urlLocal(blob);
       if (propia) URL.revokeObjectURL(propia.url);
       setMesa((m) => ({ ...m, propia: { url, archivo: blob } }));
       ponFoto(url);

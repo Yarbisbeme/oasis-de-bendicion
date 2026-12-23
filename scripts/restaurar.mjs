@@ -19,17 +19,19 @@ if (anterior.formato !== 1) throw new Error('Esta copia es de otra versión del 
 if (bien(await db.from('versiones').select('id').limit(1)).length) throw new Error('Esta base ya tiene publicaciones. Solo se restaura en una base nueva.');
 
 // las fotos pasan a la dirección de la base nueva
-const medios = db.storage.from('medios');
-texto = texto.replaceAll(anterior.medios, medios.getPublicUrl('').data.publicUrl.replace(/\/*$/, '/'));
+for (const [antes, cubo] of [[anterior.medios, 'medios'], [anterior.medios_instagram, 'instagram']]) {
+  // las copias viejas no tienen lo de Instagram aparte
+  if (antes) texto = texto.replaceAll(antes, db.storage.from(cubo).getPublicUrl('').data.publicUrl.replace(/\/*$/, '/'));
+}
 const copia = JSON.parse(texto);
 
 let n = 0;
-for (const { nombre, peso } of copia.archivos) {
+for (const { nombre, peso, cubo = 'medios' } of copia.archivos) {
   const ext = /^[\w-]+\.(webp|jpg|mp4|mov|webm)$/.exec(nombre)?.[1];
-  if (!ext) throw new Error(`Archivo inesperado en la copia: ${nombre}`);
-  const bytes = await readFile(join(carpeta, 'medios', nombre));
+  if (!ext || !['medios', 'instagram'].includes(cubo)) throw new Error(`Archivo inesperado en la copia: ${nombre}`);
+  const bytes = await readFile(join(carpeta, cubo, nombre));
   if (bytes.length !== peso) throw new Error(`El archivo ${nombre} está incompleto.`);
-  bien(await medios.upload(nombre, bytes, { contentType: TIPOS[ext], cacheControl: '31536000', upsert: true }));
+  bien(await db.storage.from(cubo).upload(nombre, bytes, { contentType: TIPOS[ext], cacheControl: '31536000', upsert: true }));
   console.log(`Archivo ${++n} de ${copia.archivos.length}`);
 }
 for (let i = 0; i < copia.visitas.length; i += 500) bien(await db.from('visitas').upsert(copia.visitas.slice(i, i + 500)));
