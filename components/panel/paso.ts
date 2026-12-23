@@ -20,13 +20,14 @@ export function marcarPaso(paso: Paso) {
 /**
  * La parte que se ve de una página, en la dirección: así «atrás» vuelve a la parte de antes en vez de salir de la página,
  * y un enlace abre la página en esa parte. reemplazar: no deja otra entrada, como al elegir desde una hoja que ya puso la suya.
+ * paso: por qué lado entra; la parte anterior, por la izquierda.
  */
 export function useParte<T extends string>(nombre: string, claves: readonly T[], porDefecto: T) {
   const pedida = useSearchParams().get(nombre) as T | null;
   const actual = pedida && claves.includes(pedida) ? pedida : porDefecto;
-  const poner = useCallback((v: T, reemplazar = false) => {
+  const poner = useCallback((v: T, reemplazar = false, paso: Paso = 'adelante') => {
     if (v === actual) return;
-    marcarPaso('adelante');
+    marcarPaso(paso);
     const u = new URL(location.href);
     if (v === porDefecto) u.searchParams.delete(nombre); else u.searchParams.set(nombre, v);
     history[reemplazar ? 'replaceState' : 'pushState'](null, '', u.pathname + u.search + u.hash);

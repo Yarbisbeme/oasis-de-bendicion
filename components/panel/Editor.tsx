@@ -205,7 +205,7 @@ export function Editor({ inicial, revision, publicado, admin, conIA, aviso: avis
         </section>
       </div>
       <VistaPrevia c={c} zona={zona} />
-      <Partes etiqueta="Partes de la web" items={zonas.map((z) => ({ clave: z, nombre: nombreZona(c, z), breve: BREVE[z], cambio: cambiadas.includes(z) }))} actual={zona} elegir={(z, reemplazar) => setZona(z as Zona, reemplazar)}
+      <Partes etiqueta="Partes de la web" items={zonas.map((z) => ({ clave: z, nombre: nombreZona(c, z), breve: BREVE[z], cambio: cambiadas.includes(z) }))} actual={zona} elegir={(z, reemplazar, paso) => setZona(z as Zona, reemplazar, paso)}
         acciones={<><AbrirVista icono />{conIA && <AbrirAsistente icono />}</>} />
 
       <div className="flota">
