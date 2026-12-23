@@ -1,6 +1,6 @@
 'use server';
 
-import { esquemaPedido, esquemaPerfil, perfilDe, type Perfil, type TipoPedido } from '@/contenido/asistente';
+import { esquemaPedido, esquemaPerfil, perfilDe, type Perfil, type Tarjeta, type TipoPedido } from '@/contenido/asistente';
 import { preguntar, type Respuesta } from '@/servidor/asistente';
 import { conPermiso } from '@/servidor/sesion';
 import { clienteSesion } from '@/servidor/supabase';
@@ -9,11 +9,11 @@ import { clienteSesion } from '@/servidor/supabase';
 
 const SIN_SESION = 'Tu sesión terminó o no tienes permiso. Entra otra vez.';
 
-export async function pedirAlAsistente(tipo: TipoPedido, texto: string): Promise<Respuesta> {
+export async function pedirAlAsistente(tipo: TipoPedido, texto: string, tarjeta?: Tarjeta): Promise<Respuesta> {
   if (!(await conPermiso('editor'))) return { ok: false, error: SIN_SESION };
-  const leido = esquemaPedido.safeParse({ tipo, texto });
+  const leido = esquemaPedido.safeParse({ tipo, texto, tarjeta });
   if (!leido.success) return { ok: false, error: leido.error.issues[0].message };
-  return preguntar(leido.data.tipo, leido.data.texto);
+  return preguntar(leido.data.tipo, leido.data.texto, leido.data.tarjeta);
 }
 
 /** Si otra persona guardó antes, devuelve lo suyo para juntarlo: nadie pierde lo que escribió. */

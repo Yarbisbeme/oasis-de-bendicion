@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_ALT, MAX_FOTOS } from './instagram';
 
 /* Lo que la IA debe saber de la iglesia y que la web no dice. Lo demás (misión, visión, ministerios, horarios, actividades)
    lo toma sola de lo publicado, así que nunca hay que escribirlo dos veces. */
@@ -44,4 +45,10 @@ export const MAX_PEDIDO = 600;
 export const esquemaPedido = z.object({
   tipo: z.enum(tiposPedido as [TipoPedido, ...TipoPedido[]]),
   texto: z.string().trim().max(MAX_PEDIDO, `El pedido pasa de ${MAX_PEDIDO} letras.`),
+  /** Desde la tarjeta de Instagram: el formato y lo que ya dice cada foto. */
+  tarjeta: z.strictObject({
+    formato: z.enum(['publicacion', 'reel']),
+    fotos: z.array(z.strictObject({ escrito: z.string().trim().max(400), seVe: z.string().trim().max(MAX_ALT) })).max(MAX_FOTOS),
+  }).optional(),
 }).refine((p) => p.tipo === 'ideas' || p.texto.length > 0, 'Escribe qué necesitas.');
+export type Tarjeta = NonNullable<z.infer<typeof esquemaPedido>['tarjeta']>;

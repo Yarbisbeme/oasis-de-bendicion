@@ -8,6 +8,7 @@ import { esHistoria, esVideoIG, formatoDe, MAX_ALT, MAX_FOTOS, MAX_TEXTO, proble
 import { hoy, sumarDias } from '@/contenido/actividades';
 import { aInstante, deInstante, diceHora, MAX_DIAS_PROGRAMADA, problemaHora } from '@/contenido/programar';
 import type { leerInstagram, Publicacion } from '@/servidor/instagram';
+import { Ayuda } from './Ayuda';
 import { Cabeza } from './Cabeza';
 import type { Mesa } from './Estudio';
 import { Ideas, type Idea } from './Ideas';
@@ -24,7 +25,7 @@ const NADA: Record<Formato, MedioIG[]> = { publicacion: [], historia: [], reel: 
 const AGREGAR: Record<Formato, [string, string]> = {
   publicacion: ['Agregar fotos', 'Hasta 10, con diseño o tal como están'], historia: ['Agregar foto o video', 'Con diseño o tal como está'], reel: ['Agregar video', `Hasta ${SEGUNDOS_VIDEO} segundos, con su sonido`],
 };
-type Props = NonNullable<Awaited<ReturnType<typeof leerInstagram>>> & { admin: boolean; web: Web };
+type Props = NonNullable<Awaited<ReturnType<typeof leerInstagram>>> & { admin: boolean; /** Hay un servicio de IA configurado. */ conIA: boolean; web: Web };
 
 const dia = (iso: string) => new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'short', timeZone: 'America/Santo_Domingo' }).format(new Date(iso));
 const portada = (m: MedioIG) => (esVideoIG(m) ? m.poster : m.foto);
@@ -35,7 +36,7 @@ const resumen = (p: Publicacion) => {
 /** Instagram quita las historias a las 24 horas: después el enlace no lleva a nada. */
 const sigueAhi = (p: Publicacion) => !esHistoria(p.medios) || Date.now() - Date.parse(p.publicado!) < 86400000;
 
-export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }: Props) {
+export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, conIA, web }: Props) {
   // cada formato guarda lo suyo: cambiar de uno a otro no borra nada
   const [formato, setFormato] = useState<Formato>('publicacion'), [todos, setTodos] = useState(NADA), [texto, setTexto] = useState('');
   const medios = todos[formato], historia = formato === 'historia';
@@ -44,6 +45,8 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }
   const [editando, setEditando] = useState<number | null>(null);
   // el diseño listo que se tocó: la tarjeta lo abre en el editor
   const [pedido, setPedido] = useState<Diseno | null>(null);
+  // cambia al vaciar la tarjeta: así «Deshacer» no trae el texto de una publicación que ya salió
+  const [ronda, setRonda] = useState(0);
   const publicacion = () => ({ texto: historia ? '' : texto, medios });
   const [error, setError] = useState(''), [aviso, setAviso] = useState('');
   // "nueva" es la de la tarjeta; si no, una de la lista a la que se le cambia la hora
@@ -54,7 +57,7 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }
 
   const vacia = !medios.length && (historia || !texto.trim()), falta = problema(texto, medios);
   const abierta = abiertas.find((p) => p.id === editando);
-  const limpiar = () => { if (!historia) setTexto(''); setTodos((v) => ({ ...v, [formato]: [], ...(abierta && { [formatoDe(abierta.medios)]: [] }) })); setEditando(null); };
+  const limpiar = () => { if (!historia) { setTexto(''); setRonda((r) => r + 1); } setTodos((v) => ({ ...v, [formato]: [], ...(abierta && { [formatoDe(abierta.medios)]: [] }) })); setEditando(null); };
   const hacer = (id: string, tarea: () => Promise<string | Fallo>) => {
     setCual(id); setError(''); setAviso('');
     empezar(async () => {
@@ -119,7 +122,7 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, web }
           <div className="segmento" role="group" aria-label="Qué vas a subir">
             {FORMATOS.map(([f, nombre]) => <button key={f} type="button" aria-pressed={formato === f} disabled={ocupado || subiendo} onClick={() => { setFormato(f); setError(''); setAviso(''); }}>{nombre}</button>)}
           </div>
-          <Tarjeta key={editando ?? 'nueva'} formato={formato} otros={Object.values(todos).flat()} cuenta={cuenta} texto={texto} setTexto={setTexto} medios={medios} setMedios={setMedios} trabado={ocupado} setSubiendo={setSubiendo} web={web} pedido={pedido} atendido={() => setPedido(null)} />
+          <Tarjeta key={editando ?? 'nueva'} formato={formato} otros={Object.values(todos).flat()} cuenta={cuenta} texto={texto} setTexto={setTexto} medios={medios} setMedios={setMedios} trabado={ocupado} setSubiendo={setSubiendo} conIA={conIA} ronda={ronda} web={web} pedido={pedido} atendido={() => setPedido(null)} />
           <p className="error" role="alert">{error}</p>
           <p className="nota" role="status">{aviso}</p>
           {abierta?.programada && <p className="nota">{admin ? 'Si la guardas con cambios, pierde la hora hasta que la programes otra vez.' : 'Si la cambias pierde la hora. Un administrador tiene que programarla otra vez.'}</p>}
@@ -239,21 +242,23 @@ function Confirmar({ usuario, formato, si, no }: { usuario: string | null; forma
 type PropsTarjeta = {
   formato: Formato; /** Lo que hay en todos los formatos. */ otros: MedioIG[];
   cuenta: Props['cuenta']; texto: string; setTexto: (t: string) => void;
-  medios: MedioIG[]; setMedios: (f: (m: MedioIG[]) => MedioIG[]) => void; trabado: boolean; setSubiendo: (s: boolean) => void; web: Web;
+  medios: MedioIG[]; setMedios: (f: (m: MedioIG[]) => MedioIG[]) => void; trabado: boolean; setSubiendo: (s: boolean) => void; conIA: boolean; ronda: number; web: Web;
   pedido: Diseno | null; atendido: () => void;
 };
 
 /** La publicación tal como sale: se toca la foto para ponerla y se escribe el texto en su sitio. */
-function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, trabado, setSubiendo, web, pedido, atendido }: PropsTarjeta) {
-  const entrada = useRef<HTMLInputElement>(null), idTexto = useId(), idAlt = useId();
+function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, trabado, setSubiendo, conIA, ronda, web, pedido, atendido }: PropsTarjeta) {
+  const entrada = useRef<HTMLInputElement>(null), campo = useRef<HTMLTextAreaElement>(null), idTexto = useId(), idAlt = useId();
   const [ver, setVer] = useState(0), [avance, setAvance] = useState<number | null>(null), [error, setError] = useState('');
   const [clip, setClip] = useState<VideoAbierto | null>(null), [abriendo, setAbriendo] = useState(false);
+  // Next manda las acciones de una en una: mientras la IA escribe, subir o guardar se quedarían esperando
+  const [escribiendo, empezarTexto] = useTransition();
   // al cerrar el editor lo empezado se queda como estaba. "cual" es la foto que se está cambiando
   const [mesa, setMesa] = useState<Mesa | null>(null), [estudio, setEstudio] = useState<{ cual: number | null; archivos: File[] } | null>(null);
-  const n = Math.min(ver, Math.max(0, medios.length - 1)), actual = medios[n], ocupada = avance !== null || abriendo;
+  const n = Math.min(ver, Math.max(0, medios.length - 1)), actual = medios[n], ocupada = avance !== null || abriendo, quieta = ocupada || trabado || escribiendo;
   const historia = formato === 'historia', caben = formato === 'publicacion' ? MAX_FOTOS - medios.length : 1 - medios.length;
 
-  useEffect(() => { setSubiendo(ocupada || !!clip || !!estudio); }, [ocupada, clip, estudio, setSubiendo]);
+  useEffect(() => { setSubiendo(ocupada || escribiendo || !!clip || !!estudio); }, [ocupada, escribiendo, clip, estudio, setSubiendo]);
 
   useEffect(() => {
     if (!pedido) return;
@@ -313,28 +318,29 @@ function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, t
           {esVideoIG(actual) ? <video key={actual.video} src={actual.video} poster={actual.poster} controls playsInline preload="none" /> : <img src={actual.foto} alt={actual.alt || `Foto ${n + 1}`} />}
         </div>
       ) : (
-        <button type="button" className="ig-medio ig-nuevo" disabled={ocupada || trabado} onClick={() => (formato === 'reel' ? entrada.current?.click() : editar(null))}>{mesa && formato !== 'reel' ? 'Seguir editando' : AGREGAR[formato][0]}<small>{AGREGAR[formato][1]}</small></button>
+        <button type="button" className="ig-medio ig-nuevo" disabled={quieta} onClick={() => (formato === 'reel' ? entrada.current?.click() : editar(null))}>{mesa && formato !== 'reel' ? 'Seguir editando' : AGREGAR[formato][0]}<small>{AGREGAR[formato][1]}</small></button>
       )}
       {ocupada && <p className="ig-avance" role="status">{avance === null ? 'Abriendo…' : `${avance < 1 ? 'Subiendo' : 'Terminando'} ${Math.round(avance * 100)} %`}<i style={{ width: `${(avance ?? 0) * 100}%` }} /></p>}
       <input ref={entrada} type="file" hidden aria-label="Video para el reel" accept="video/*" onChange={(e) => { elegirVideo(e.target.files?.[0]); e.target.value = ''; }} />
       {actual && (
         <div className="ig-tira">
           {!esVideoIG(actual) && !historia && medios.map((m, i) => <button key={portada(m)} type="button" className="ig-mini" aria-pressed={i === n} aria-label={`Ver la foto ${i + 1}`} onClick={() => setVer(i)}><img src={portada(m)} alt="" /></button>)}
-          {caben > 0 && <button type="button" className="ig-mini mas" disabled={ocupada || trabado} aria-label="Agregar más fotos" onClick={() => editar(null)}>+</button>}
+          {caben > 0 && <button type="button" className="ig-mini mas" disabled={quieta} aria-label="Agregar más fotos" onClick={() => editar(null)}>+</button>}
           <div className="acciones chicas">
-            {!esVideoIG(actual) && <button type="button" disabled={ocupada || trabado} onClick={() => editar(n)}>Editar</button>}
-            {medios.length > 1 && <button type="button" disabled={!n || trabado} onClick={() => mover(-1)}>Antes</button>}
-            {medios.length > 1 && <button type="button" disabled={n === medios.length - 1 || trabado} onClick={() => mover(1)}>Después</button>}
-            <button type="button" disabled={ocupada || trabado} onClick={quitar}>Quitar {esVideoIG(actual) ? 'el video' : 'la foto'}</button>
+            {!esVideoIG(actual) && <button type="button" disabled={quieta} onClick={() => editar(n)}>Editar</button>}
+            {medios.length > 1 && <button type="button" disabled={!n || quieta} onClick={() => mover(-1)}>Antes</button>}
+            {medios.length > 1 && <button type="button" disabled={n === medios.length - 1 || quieta} onClick={() => mover(1)}>Después</button>}
+            <button type="button" disabled={quieta} onClick={quitar}>Quitar {esVideoIG(actual) ? 'el video' : 'la foto'}</button>
           </div>
         </div>
       )}
       <p className="error" role="alert">{error}</p>
       {historia ? <p className="ig-aviso">En las historias Instagram no pone texto aparte. Se quita sola a las 24 horas.</p> : <div className="ig-texto">
         <label htmlFor={idTexto} className="oculto">Texto de la publicación</label>
-        <textarea id={idTexto} rows={3} value={texto} disabled={trabado} placeholder="Escribe el texto. Puedes usar # y @" onChange={(e) => setTexto(e.target.value)} />
+        <textarea ref={campo} id={idTexto} rows={3} value={texto} disabled={trabado} placeholder="Escribe el texto. Puedes usar # y @" onChange={(e) => setTexto(e.target.value)} />
         {texto.length > MAX_TEXTO - 200 && <small>{texto.length} de {MAX_TEXTO} letras</small>}
       </div>}
+      {conIA && <Ayuda key={ronda} formato={formato} medios={medios} texto={texto} setTexto={setTexto} campo={campo} trabado={trabado || ocupada} escribiendo={escribiendo} empezar={empezarTexto} />}
       {actual && !esVideoIG(actual) && !historia && (
         <div className="campo"><label htmlFor={idAlt}>Qué se ve{medios.length > 1 && ` en la foto ${n + 1}`}</label>
           <input id={idAlt} value={actual.alt} maxLength={MAX_ALT} disabled={trabado} placeholder="Una joven canta en el culto" onChange={(e) => setMedios((v) => v.map((m, i) => (i === n ? { ...m, alt: e.target.value } : m)))} />
