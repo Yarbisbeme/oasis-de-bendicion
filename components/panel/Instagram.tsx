@@ -391,7 +391,7 @@ function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, t
         <textarea ref={campo} id={idTexto} rows={3} value={texto} disabled={trabado} placeholder="Escribe el texto. Puedes usar # y @" onChange={(e) => setTexto(e.target.value)} />
         {texto.length > MAX_TEXTO - 200 && <small>{texto.length} de {MAX_TEXTO} letras</small>}
       </div>}
-      {conIA && <Ayuda key={ronda} formato={formato} medios={medios} texto={texto} setTexto={setTexto} campo={campo} trabado={trabado || ocupada} escribiendo={escribiendo} empezar={empezarTexto} />}
+      {conIA && <Ayuda key={`ayuda${ronda}`} formato={formato} medios={medios} texto={texto} setTexto={setTexto} campo={campo} trabado={trabado || ocupada} escribiendo={escribiendo} empezar={empezarTexto} />}
       {actual && !esVideoIG(actual) && !historia && (
         <div className="campo"><label htmlFor={idAlt}>Qué se ve{medios.length > 1 && ` en la foto ${n + 1}`}</label>
           <input id={idAlt} value={actual.alt} maxLength={MAX_ALT} disabled={trabado} placeholder="Una joven canta en el culto" onChange={(e) => setMedios((v) => v.map((m, i) => (i === n ? { ...m, alt: e.target.value } : m)))} />
@@ -404,7 +404,7 @@ function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, t
           <small>{admin ? 'Va a Reserva ya aprobada, sin el diseño: la web puede usarla en la portada.' : 'Va a Reserva, sin el diseño. Un administrador la aprueba.'} Si no, se borra cuando salga en Instagram.</small>
         </div>
       )}
-      {estudio && mesa && <Editor key={estudio.archivos.length} inicial={mesa} propio={historia ? 'historia' : 'post'} otro={otra === 'historia' ? 'historia' : otra === 'publicacion' ? 'post' : null} web={web} admin={admin} archivos={estudio.archivos} caben={estudio.cual === null ? caben : 1} cambiando={estudio.cual !== null} usar={usarDiseno} conVideo={elegirVideo} cerrar={(h) => { setMesa(estudio.cual === null ? h : null); setEstudio(null); }} />}
+      {estudio && mesa && <Editor key={`editor${estudio.archivos.length}`} inicial={mesa} propio={historia ? 'historia' : 'post'} otro={otra === 'historia' ? 'historia' : otra === 'publicacion' ? 'post' : null} web={web} admin={admin} archivos={estudio.archivos} caben={estudio.cual === null ? caben : 1} cambiando={estudio.cual !== null} usar={usarDiseno} conVideo={elegirVideo} cerrar={(h) => { setMesa(estudio.cual === null ? h : null); setEstudio(null); }} />}
       {audio && base && <ElegirMusica key={audio.url} audio={audio} foto={base.foto} tope={SEGUNDOS_VIDEO} usar={ponerMusica} cancelar={cerrarAudio} otro={() => entradaAudio.current?.click()} />}
       {clip && <RecortadorVideo video={clip} razon={RAZON_VIDEO} tope={SEGUNDOS_VIDEO} nota={historia ? 'Va con su sonido.' : 'Sale como reel, con su sonido.'} usar={usarClip} cancelar={() => { URL.revokeObjectURL(clip.url); setClip(null); }} />}
     </div>
