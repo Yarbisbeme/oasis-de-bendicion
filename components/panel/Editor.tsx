@@ -6,6 +6,7 @@ import { portadaDe } from '@/contenido/portada';
 import { porCompletar } from '@/contenido/retoques';
 import { claves, nombreZona, TEXTOS, textosDe, zonas, type Zona } from '@/contenido/textos';
 import type { Contenido } from '@/contenido/tipos';
+import { AbrirAsistente } from './AlLado';
 import { Actividades } from './Actividades';
 import { Cabeza } from './Cabeza';
 import { Fe, Google, Invitaciones, MenuPie, Muro, NombreZona, Pasos, Pastores, Reuniones, Versiculo } from './Escenas';
@@ -165,6 +166,7 @@ export function Editor({ inicial, revision, publicado, admin, conIA }: Props) {
           <header className="zona-cabeza">
             <h2 className="oculto">{nombreZona(c, zona)}</h2>
             <p>{donde(c, zona)} Toca un texto para cambiarlo.</p>
+            {conIA && <AbrirAsistente />}
           </header>
           <ConIA value={conIA ? pruebas : null}><Escena c={c} cambiar={cambiar} /></ConIA>
           <NombreZona c={c} cambiar={cambiar} zona={zona} />

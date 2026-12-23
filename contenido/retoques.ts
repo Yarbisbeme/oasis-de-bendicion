@@ -42,6 +42,7 @@ const OFRECE: Record<Clase, Retoque[]> = {
   // la Biblia no se reescribe
   verso: ['citas'],
 };
+export const CLASES = Object.keys(OFRECE) as Clase[];
 /** Un texto que empieza entre comillas es un versículo, esté donde esté. */
 export const claseDe = (clase: Clase, texto: string): Clase => (/^\s*["“«]/.test(texto) ? 'verso' : clase);
 export const ofrece = (clase: Clase, texto: string) => OFRECE[claseDe(clase, texto)].filter((r) => texto.trim() || opcion(r).vacio);
@@ -56,12 +57,16 @@ export function conVersion(r: Retoque, texto: string, desde: number, hasta: numb
 /** Cuántas letras puede tener la versión para que el campo no se pase. */
 export const caben = (r: Retoque, texto: string, desde: number, hasta: number, max: number) => max - conVersion(r, texto, desde, hasta, '').length;
 
+export const sinComillas = (t: string) => t.replace(/^(["“«])([^"”»]*)["”»]$/, '$2').trim();
+/** Los textos de la web no tienen renglones: los de Instagram sí. */
+export const enUnRenglon = (t: string) => t.replace(/\s*\n\s*/g, ' ');
+
 const SEPARA = '===';
 export const PIDE_SEPARAR = `Separa cada versión de la siguiente con una línea que tenga solo ${SEPARA}. No las numeres ni les pongas título.`;
 /** Las versiones que van llegando. Sirve con la respuesta a medias. */
 export const versionesDe = (respuesta: string, renglones: boolean) => respuesta.split(/^[ \t]*={2,}[ \t]*$/m)
-  .map((v) => v.trim().replace(/^(?:versi[oó]n\s*\d+\s*[:.)-]|\d+[.)])\s*/i, '').replace(/^(["“«])([^"”»]*)["”»]$/, '$2').trim())
-  .map((v) => (renglones ? v : v.replace(/\s*\n\s*/g, ' '))).filter((v) => v && !/^=+$/.test(v));
+  .map((v) => sinComillas(v.trim().replace(/^(?:versi[oó]n\s*\d+\s*[:.)-]|\d+[.)])\s*/i, '')))
+  .map((v) => (renglones ? v : enUnRenglon(v))).filter((v) => v && !/^=+$/.test(v));
 
 /** Lo que la IA dejó por completar, como [hora]. */
 export const porCompletar = (t: string) => t.match(/\[[^[\]\n]{1,40}\]/)?.[0];
@@ -69,7 +74,7 @@ export const porCompletar = (t: string) => t.match(/\[[^[\]\n]{1,40}\]/)?.[0];
 export const MAX_ALREDEDOR = 1500, MAX_VISTAS = 9;
 export const esquemaRetoque = z.strictObject({
   retoque: z.enum(Object.keys(RETOQUES) as [Retoque, ...Retoque[]]),
-  clase: z.enum(Object.keys(OFRECE) as [Clase, ...Clase[]]),
+  clase: z.enum(CLASES as [Clase, ...Clase[]]),
   /** El nombre del campo, para que sepa qué escribe. */
   campo: z.string().trim().max(120),
   texto: z.string().max(MAX_TEXTO),

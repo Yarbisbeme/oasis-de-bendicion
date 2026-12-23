@@ -11,7 +11,7 @@ const CLAVE = 'vista-previa';
 
 /** La web de verdad, con lo que se está escribiendo. No es una copia: son sus mismas páginas y estilos, dibujadas con el borrador. */
 export function VistaPrevia({ c, zona }: { c: Contenido; zona: Zona }) {
-  const [abierta, setAbierta] = useState(false), [medida, setMedida] = useState({ ancho: 0, alto: 0 });
+  const [abierta, setAbierta] = useState(false), [medida, setMedida] = useState({ ancho: 0, alto: 0, celular: false });
   const caja = useRef<HTMLDivElement>(null), marcos = useRef<(HTMLIFrameElement | null)[]>([]), ultimo = useRef({ c, zona });
   ultimo.current = { c, zona };
   const pagina = zona === 'fe' ? '/panel/vista/fe' : '/panel/vista';
@@ -28,7 +28,7 @@ export function VistaPrevia({ c, zona }: { c: Contenido; zona: Zona }) {
   useEffect(() => {
     const e = caja.current;
     if (!e || !abierta) return;
-    const medir = () => setMedida({ ancho: e.clientWidth, alto: innerHeight });
+    const medir = () => setMedida({ ancho: e.clientWidth, alto: innerHeight, celular: innerWidth < 900 });
     medir();
     const o = new ResizeObserver(medir);
     o.observe(e); addEventListener('resize', medir);
@@ -56,8 +56,9 @@ export function VistaPrevia({ c, zona }: { c: Contenido; zona: Zona }) {
 
   // esa parte se ve en Google y en WhatsApp, no en la web
   if (zona === 'google') return null;
-  const angosta = medida.ancho < 620, van = PANTALLAS.filter((p) => !angosta || p.id === 'celular'), AIRE = 16;
-  const alto = Math.max(200, Math.min(angosta ? 560 : medida.alto * 0.38, (medida.ancho - AIRE * (van.length - 1)) / van.reduce((s, p) => s + p.ancho / p.alto, 0)));
+  // con el asistente al lado queda menos ancho, pero la vista no puede empujar fuera lo que se edita
+  const angosta = medida.ancho < 480, van = PANTALLAS.filter((p) => !angosta || p.id === 'celular'), AIRE = 16;
+  const alto = Math.max(200, Math.min(angosta && medida.celular ? 560 : medida.alto * 0.38, (medida.ancho - AIRE * (van.length - 1)) / van.reduce((s, p) => s + p.ancho / p.alto, 0)));
   return (
     <div className={abierta ? 'previa abierta' : 'previa'}>
       <div className="previa-cabeza">

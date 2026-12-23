@@ -1,4 +1,5 @@
 import { esquemaPedido, type Trozo } from '@/contenido/asistente';
+import { esquemaCharla } from '@/contenido/charla';
 import { esquemaRetoque } from '@/contenido/retoques';
 import { escribir, preparar } from '@/servidor/asistente';
 import { conPermiso } from '@/servidor/sesion';
@@ -14,8 +15,9 @@ export async function POST(pedido: Request) {
   const no = (error: string, status: number) => Response.json({ fin: { ok: false, error } } satisfies Trozo, { status });
   if (!(await conPermiso('editor'))) return no('Tu sesión terminó o no tienes permiso. Entra otra vez.', 403);
   const cuerpo: unknown = await pedido.json().catch(() => null);
-  // del Asistente o «Ayúdame a escribir», o de un texto del panel (contenido/retoques.ts)
-  const leido = cuerpo && typeof cuerpo === 'object' && 'retoque' in cuerpo ? esquemaRetoque.safeParse(cuerpo) : esquemaPedido.safeParse(cuerpo);
+  // del Asistente o «Ayúdame a escribir», de un texto del panel (contenido/retoques.ts) o de la conversación al lado (contenido/charla.ts)
+  const tiene = (k: string) => !!cuerpo && typeof cuerpo === 'object' && k in cuerpo;
+  const leido = (tiene('charla') ? esquemaCharla : tiene('retoque') ? esquemaRetoque : esquemaPedido).safeParse(cuerpo);
   if (!leido.success) return no(leido.error.issues[0].message, 400);
 
   const listo = await preparar(leido.data).catch(() => ({ error: 'No se pudo leer lo publicado en la web. Inténtalo otra vez.' }));
