@@ -4,7 +4,9 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEv
 import { anchoDeTitulo } from '@/contenido/portada';
 import { TEXTOS, textosDe, type ClaveTexto } from '@/contenido/textos';
 import type { Contenido } from '@/contenido/tipos';
+import type { Clase } from '@/contenido/retoques';
 import type { Cambia } from './Editor';
+import { Retoque } from './Retoque';
 
 /* Un texto de la web que se cambia escribiendo encima. Se ve con su letra y su color, que no se pueden tocar.
    Lo que se lee es una copia ("espejo") con los colores; el cuadro para escribir va encima, transparente. */
@@ -13,7 +15,13 @@ export type Estilo = 'portada' | 'titulo' | 'subtitulo' | 'luz' | 'lead' | 'vers
   /** Toma la letra de donde está puesto: para las partes que usan los mismos estilos de la web. */
   | 'igual';
 type Resalta = { texto?: string; color: 'oro' | 'azul'; cambiar: (parte: string | undefined, todo: string) => void };
+/** Qué ayuda da la IA según la letra. Lo que no está aquí (citas, etiquetas, nombres, dirección, enlaces) son datos: la IA no los toca. */
+const CLASE: Partial<Record<Estilo, Clase>> = {
+  portada: 'titulo', titulo: 'titulo', subtitulo: 'titulo', luz: 'titulo', gigante: 'titulo', lead: 'texto', texto: 'texto', verso: 'verso', 'g-titulo': 'google', 'g-texto': 'google',
+};
 type Props = {
+  /** Solo si no es la de su letra. null: sin IA. */
+  ia?: Clase | null;
   como: Estilo; nombre: string; valor: string; max: number; ayuda?: string; ejemplo?: string;
   /** Ocupa solo lo que mide el texto: botones, menú, etiquetas. */
   corto?: boolean;
@@ -40,7 +48,7 @@ export function seguir(antes: string, despues: string, parte?: string): string |
   return undefined;
 }
 
-export function Vivo({ como, nombre, valor, max, ayuda, ejemplo, corto, comillas, resalta, cambiar, tecla, alSalir }: Props) {
+export function Vivo({ como, nombre, valor, max, ayuda, ejemplo, corto, comillas, resalta, cambiar, tecla, alSalir, ia = CLASE[como] ?? null }: Props) {
   const id = useId(), pista = useRef<HTMLSpanElement>(null), campo = useRef<HTMLTextAreaElement>(null), [elegido, setElegido] = useState('');
   const corte = resalta?.texto ? valor.indexOf(resalta.texto) : -1, fin = corte + (resalta?.texto?.length ?? 0), quedan = max - valor.length;
   const color = resalta?.color === 'azul' ? 'azul' : 'dorado';
@@ -56,6 +64,11 @@ export function Vivo({ como, nombre, valor, max, ayuda, ejemplo, corto, comillas
     const limpio = v.replace(/\s*\n\s*/g, ' ');
     if (resalta) resalta.cambiar(seguir(valor, limpio, resalta.texto), limpio); else cambiar(limpio);
   };
+  /** Este momento del texto, con las palabras que van en otro color. */
+  const foto = () => ({
+    poner: (v: string) => { const l = v.replace(/\s*\n\s*/g, ' '); if (resalta) resalta.cambiar(seguir(valor, l, resalta.texto), l); else cambiar(l); },
+    volver: () => { if (resalta) resalta.cambiar(resalta.texto, valor); else cambiar(valor); },
+  });
   // la ayuda no se sale de la pantalla
   const acomodar = () => requestAnimationFrame(() => {
     const e = pista.current;
@@ -81,6 +94,7 @@ export function Vivo({ como, nombre, valor, max, ayuda, ejemplo, corto, comillas
             {elegido && elegido !== resalta.texto ? `Poner en ${color}` : `Quitar el ${color}`}
           </button>
         )}
+        {ia && <Retoque campo={campo} clase={comillas ? 'verso' : ia} nombre={nombre} max={max} valor={valor} foto={foto} />}
       </span>
     </span>
   );
@@ -110,7 +124,7 @@ export function Items({ nombre, valor, max, tope, como, cambiar }: { nombre: str
     <ul ref={caja} className={`items i-${como}`} aria-label={nombre}>
       {lista.map((x, i) => (
         <li key={i}>
-          <Vivo como={como} corto nombre={`${nombre}, ${i + 1}`} ayuda="Enter agrega otro. Si lo borras, se quita." ejemplo="Escribe aquí" valor={x} max={max} cambiar={(v) => pon(lista.map((y, j) => (j === i ? v : y)))}
+          <Vivo como={como} corto ia={null} nombre={`${nombre}, ${i + 1}`} ayuda="Enter agrega otro. Si lo borras, se quita." ejemplo="Escribe aquí" valor={x} max={max} cambiar={(v) => pon(lista.map((y, j) => (j === i ? v : y)))}
             alSalir={() => { if (!x.trim() && lista.length > 1) pon(lista.filter((_, j) => j !== i)); }}
             tecla={(e) => {
               if (e.key === 'Enter' && x.trim()) agregar(i + 1);

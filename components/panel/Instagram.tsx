@@ -10,7 +10,9 @@ import { conFuentes, fotosDe, leidoDe, SOLA, textosDe, tituloDe, type Guardada, 
 import { hoy, sumarDias } from '@/contenido/actividades';
 import { aInstante, deInstante, diceHora, MAX_DIAS_PROGRAMADA, problemaHora } from '@/contenido/programar';
 import type { leerInstagram, Publicacion } from '@/servidor/instagram';
-import { Ayuda } from './Ayuda';
+import { porCompletar } from '@/contenido/retoques';
+import { Ayuda, tarjetaDe } from './Ayuda';
+import { ConIA, Retoque, SIN_GUARDAR } from './Retoque';
 import { Cabeza } from './Cabeza';
 import type { Resultado } from './EditorDiseno';
 import { Ideas, type Idea } from './Ideas';
@@ -391,6 +393,9 @@ function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, t
         <label htmlFor={idTexto} className="oculto">Texto de la publicación</label>
         <textarea ref={campo} id={idTexto} rows={3} value={texto} disabled={trabado} placeholder="Escribe el texto. Puedes usar # y @" onChange={(e) => setTexto(e.target.value)} />
         {texto.length > MAX_TEXTO - 200 && <small>{texto.length} de {MAX_TEXTO} letras</small>}
+        {porCompletar(texto) && <small>Falta completar {porCompletar(texto)} antes de publicar.</small>}
+        {conIA && <div className="ig-ia"><ConIA value={SIN_GUARDAR}><Retoque key={`retoque${ronda}`} campo={campo} clase="instagram" nombre="Texto de la publicación" max={MAX_TEXTO} valor={texto} trabado={trabado || ocupada || escribiendo}
+          foto={() => ({ poner: setTexto, volver: () => setTexto(texto) })} tarjeta={() => tarjetaDe(formato, medios)} /></ConIA></div>}
       </div>}
       {conIA && <Ayuda key={`ayuda${ronda}`} formato={formato} medios={medios} texto={texto} setTexto={setTexto} campo={campo} trabado={trabado || ocupada} escribiendo={escribiendo} empezar={empezarTexto} />}
       {actual && !esVideoIG(actual) && !historia && (

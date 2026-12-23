@@ -1,0 +1,29 @@
+/* El menú de la IA sobre un texto: barra al seleccionar, lista completa y versiones. */
+.retoque{position:fixed;z-index:40;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow-y:auto;overscroll-behavior:contain;border-radius:8px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 14px 40px rgba(0,0,0,.24);font:400 15px/1.45 var(--title);letter-spacing:0}
+.retoque small{display:block;color:var(--soft);font-size:13px;font-weight:400;line-height:1.4}
+.retoque hr{width:auto;margin:4px 12px;border:0;border-top:1px solid var(--line)}
+.r-barra{display:flex;padding:4px}
+.r-menu{display:grid;min-width:230px;padding:4px}
+:is(.r-barra,.r-menu)>button{min-height:40px;padding:0 14px;border:0;border-radius:5px;background:none;color:inherit;font-size:15px;font-weight:500;text-align:left;white-space:nowrap}
+:is(.r-barra,.r-menu)>button:hover{background:var(--plaster)}
+.r-pedir,.r-versiones{width:380px;padding:16px}
+.r-pedir form,.r-versiones{display:grid;gap:12px}
+.r-pedir label,.r-versiones>b{font-weight:600}
+.r-lista{display:grid;gap:8px}
+.r-lista>button{display:block;width:100%;min-height:44px;padding:11px 13px;border:1px solid var(--line);border-radius:6px;background:none;color:inherit;font-size:15px;line-height:1.45;text-align:left;white-space:pre-line;overflow-wrap:anywhere}
+.r-lista>button:hover:not(:disabled){border-color:var(--ink)}
+.r-lista>button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.r-lista>button:disabled{color:var(--soft)}
+.r-lista>button small{margin-top:6px}
+.r-lista>p{white-space:pre-line}
+.r-espera{color:var(--soft)}
+.r-versiones>.error:empty{display:none}
+.r-versiones>.acciones{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:10px 16px;background:var(--paper);border-top:1px solid var(--line)}
+/* en el celular, una hoja abajo que sube con el teclado */
+@media(max-width:759px){
+  .retoque:not(.r-barra){inset:auto 8px calc(8px + env(safe-area-inset-bottom) + var(--teclado,0px))!important;width:auto;max-width:none;max-height:min(62dvh,560px)}
+  .r-menu>button{min-height:46px;font-size:16px}
+}
+/* los botones junto a un campo que no es de la web (Instagram) */
+.ig-ia{display:flex;flex-wrap:wrap;gap:4px 18px}
+.ig-ia button{min-height:44px;padding:0;border:0;background:none;color:inherit;font-size:15px;font-weight:500;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}

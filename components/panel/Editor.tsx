@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { guardar, publicar } from '@/app/(panel)/panel/acciones';
 import { portadaDe } from '@/contenido/portada';
+import { porCompletar } from '@/contenido/retoques';
 import { claves, nombreZona, TEXTOS, textosDe, zonas, type Zona } from '@/contenido/textos';
 import type { Contenido } from '@/contenido/tipos';
 import { Actividades } from './Actividades';
@@ -11,6 +12,7 @@ import { Fe, Google, Invitaciones, MenuPie, Muro, NombreZona, Pasos, Pastores, R
 import { FrasesWeb } from './FrasesWeb';
 import { Ministerios } from './Ministerios';
 import { Publicar, type Fase } from './Publicar';
+import { ConIA, type Pruebas } from './Retoque';
 import { VistaPrevia } from './VistaPrevia';
 import type { Parte } from './Vivo';
 
@@ -44,11 +46,17 @@ const parte = (c: Contenido, z: Zona) => {
   return [z === 'frase' ? [c.frase, c.frases] : z === 'muro' ? [c.muro, portadaDe(c)] : z === 'menu' ? [c.logo, c.logos, c.redes] : z in c ? c[z as keyof Contenido] : null, claves.filter((k) => TEXTOS[k].zona === z).map((k) => t[k].trim())];
 };
 
-type Props = { inicial: Contenido; revision: number; publicado: Contenido; admin: boolean };
+/** Lo que la IA dejó por completar, como [hora]. */
+const falta = (v: unknown): string | undefined => {
+  if (typeof v === 'string') return porCompletar(v);
+  if (v && typeof v === 'object') for (const x of Object.values(v)) { const f = falta(x); if (f) return f; }
+};
+
+type Props = { inicial: Contenido; revision: number; publicado: Contenido; admin: boolean; conIA: boolean };
 type Estado = 'guardado' | 'pendiente' | 'guardando' | 'error';
 export type Cambia = (f: (c: Contenido) => void) => void;
 
-export function Editor({ inicial, revision, publicado, admin }: Props) {
+export function Editor({ inicial, revision, publicado, admin, conIA }: Props) {
   const [c, setC] = useState(inicial);
   const [zona, setZona] = useState<Zona>('muro');
   const [estado, setEstado] = useState<Estado>('guardado');
@@ -57,6 +65,9 @@ export function Editor({ inicial, revision, publicado, admin }: Props) {
   const [paso, setPaso] = useState<'va' | 'hecho' | 'sale' | null>(null);
   const actual = useRef(inicial), enBorrador = useRef(inicial), rev = useRef(revision), sucio = useRef(false), cerrado = useRef(false);
   const cola = useRef<Promise<boolean>>(Promise.resolve(true)), reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  /** Quita la versión de la IA que se está probando. Mientras hay una puesta no se guarda. */
+  const quitarPrueba = useRef<(() => void) | null>(null), avisado = useRef('');
 
   /** Guarda lo pendiente, de uno en uno. Devuelve si todo quedó guardado. */
   const guardarYa = useCallback(() => {
@@ -86,11 +97,15 @@ export function Editor({ inicial, revision, publicado, admin }: Props) {
     sucio.current = true;
     setC(copia); setEstado('pendiente');
     clearTimeout(reloj.current);
-    reloj.current = setTimeout(guardarYa, 900);
+    if (!quitarPrueba.current) reloj.current = setTimeout(guardarYa, 900);
   }, [guardarYa]);
+  const pruebas = useMemo<Pruebas>(() => ({
+    empezar: (quitar) => { clearTimeout(reloj.current); quitarPrueba.current = quitar; },
+    terminar: () => { quitarPrueba.current = null; if (sucio.current) { clearTimeout(reloj.current); reloj.current = setTimeout(guardarYa, 900); } },
+  }), [guardarYa]);
 
   useEffect(() => {
-    const alSalir = (e: BeforeUnloadEvent) => { if (sucio.current) { guardarYa(); e.preventDefault(); } };
+    const alSalir = (e: BeforeUnloadEvent) => { quitarPrueba.current?.(); if (sucio.current) { guardarYa(); e.preventDefault(); } };
     addEventListener('beforeunload', alSalir);
     // al pasar a otra página del panel no hay aviso: se guarda
     return () => { removeEventListener('beforeunload', alSalir); if (sucio.current) guardarYa(); };
@@ -107,6 +122,10 @@ export function Editor({ inicial, revision, publicado, admin }: Props) {
   const fase: Fase = paso === 'sale' && cambiadas.length ? 'mas' : paso ?? (cambiadas.length && estado !== 'error' ? 'mas' : 'no');
 
   async function alPublicar() {
+    quitarPrueba.current?.();
+    // se avisa una vez: si está bien así, el segundo toque publica
+    const incompleta = cambiadas.map((z) => ({ z, f: falta(parte(actual.current, z)) })).find((x) => x.f), aviso = incompleta ? `${incompleta.z} ${incompleta.f}` : '';
+    if (incompleta && avisado.current !== aviso) { avisado.current = aviso; return setError(`Falta completar ${incompleta.f} en ${nombreZona(c, incompleta.z)}. Si está bien así, pulsa Publicar otra vez.`); }
     setPaso('va'); setError('');
     // con menos tiempo el aro no se alcanza a ver
     const minimo = new Promise((r) => setTimeout(r, 700));
@@ -147,7 +166,7 @@ export function Editor({ inicial, revision, publicado, admin }: Props) {
             <h2 className="oculto">{nombreZona(c, zona)}</h2>
             <p>{donde(c, zona)} Toca un texto para cambiarlo.</p>
           </header>
-          <Escena c={c} cambiar={cambiar} />
+          <ConIA value={conIA ? pruebas : null}><Escena c={c} cambiar={cambiar} /></ConIA>
           <NombreZona c={c} cambiar={cambiar} zona={zona} />
         </section>
         </div>

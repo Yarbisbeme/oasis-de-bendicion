@@ -50,7 +50,7 @@ export function Ministerios({ c, cambiar }: Parte) {
                 {abierta ? (
                   <div className="ab">
                     <strong><Vivo como="igual" nombre="Nombre" max={20} valor={x.nombre} cambiar={(v) => editar((y) => { y.nombre = v; })} /></strong>
-                    <div className="t"><Vivo como="igual" nombre="Versión corta" ayuda="Si la dejas vacía sale la descripción." ejemplo={x.descripcion} max={110} valor={x.resumen ?? ''} cambiar={(v) => editar((y) => { if (v.trim()) y.resumen = v; else delete y.resumen; })} /></div>
+                    <div className="t"><Vivo como="igual" ia="texto" nombre="Versión corta" ayuda="Si la dejas vacía sale la descripción." ejemplo={x.descripcion} max={110} valor={x.resumen ?? ''} cambiar={(v) => editar((y) => { if (v.trim()) y.resumen = v; else delete y.resumen; })} /></div>
                     <div className="v"><T c={c} cambiar={cambiar} k="verFotos" como="igual" corto /> <span aria-hidden="true">→</span></div>
                   </div>
                 ) : <button type="button" className="abre" aria-label={`Abrir ${x.nombre || 'el que no tiene nombre'}`} onClick={() => elegir(i)} />}
@@ -149,7 +149,7 @@ function Nuevo({ c, agregar, cancelar }: { c: Contenido; agregar: (m: Ministerio
     <div className="dos">
       <div>
         <div className="escena tinta" style={estiloColor(color) as CSSProperties}>
-          <Vivo como="titulo" nombre="Nombre" max={20} ejemplo="Nombre" valor={nombre} cambiar={setNombre} />
+          <Vivo como="titulo" ia={null} nombre="Nombre" max={20} ejemplo="Nombre" valor={nombre} cambiar={setNombre} />
           <Vivo como="lead" nombre="Descripción" ayuda="Qué hacen y a quién sirven, en una frase." ejemplo="Qué hacen y a quién sirven" max={110} valor={descripcion} cambiar={setDescripcion} />
           <Vivo como="verso" nombre="Versículo" comillas max={120} valor={verso} cambiar={setVerso} />
           <Vivo como="ref" nombre="Cita bíblica" max={40} valor={ref} cambiar={setRef} />

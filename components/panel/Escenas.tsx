@@ -79,7 +79,7 @@ export function Reuniones(p: Parte) {
               {DIAS.map((d, n) => <option key={d} value={n} disabled={n !== r.diaSemana && usados.includes(n)}>{d}</option>)}
             </select>
             <div className="que">
-              <Vivo como="lead" nombre="Qué es" max={40} valor={r.nombre} cambiar={(v) => cambiar((x) => { x.reuniones[i].nombre = v; })} />
+              <Vivo como="lead" ia={null} nombre="Qué es" max={40} valor={r.nombre} cambiar={(v) => cambiar((x) => { x.reuniones[i].nombre = v; })} />
               <input type="time" aria-label="Hora" required value={`${String(Math.floor(r.minutos / 60)).padStart(2, '0')}:${String(r.minutos % 60).padStart(2, '0')}`}
                 onChange={(e) => { const [h, m] = e.target.value.split(':').map(Number); if (Number.isInteger(h) && Number.isInteger(m)) cambiar((x) => { x.reuniones[i] = conHorario({ ...x.reuniones[i], minutos: h * 60 + m }); }); }} />
             </div>
