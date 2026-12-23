@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BotonEnvio, Llegando } from './Espera';
+import { Instalar } from './Instalar';
 
 /**
  * La misma barra de la web. En computadora: logo, secciones en texto, "Ver la web" y el menú de la persona.
@@ -45,6 +46,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
           <p><b>{nombre}</b> · {admin ? 'Administrador' : 'Editor'}</p>
           <a href="/" target="_blank" rel="noopener">Ver la web <span aria-hidden="true">↗</span></a>
           <Link href="/panel/clave" onClick={alTocar('/panel/clave')}>Mi clave<Llegando /></Link>
+          <Instalar />
           <form action={salir}><BotonEnvio espera="Saliendo…">Salir</BotonEnvio></form>
         </div>
       </div>
@@ -54,6 +56,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
         <div>
           <p><b>{nombre}</b><span>{admin ? 'Administrador' : 'Editor'}</span></p>
           <Link href="/panel/clave">Mi clave<Llegando /></Link>
+          <Instalar />
           <form action={salir}><BotonEnvio espera="Saliendo…">Salir</BotonEnvio></form>
         </div>
       </details>
