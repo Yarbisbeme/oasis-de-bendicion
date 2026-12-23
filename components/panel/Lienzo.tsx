@@ -368,7 +368,7 @@ function Logo({ src, tinta, color, opacidad, comun, w, h }: { src: string; tinta
 
 /** Espera las letras y las fotos: así la imagen nunca sale a medias. */
 export async function listaPara(p: Hoja, logos: Logos) {
-  await Promise.all([...letrasDe(p).map((l) => document.fonts.load(l).catch(() => {})), ...fuentesDe(p).map(pedir), ...[logos.principal, ...logos.versiones.map((v) => v.src)].map((l) => pedir(l).catch(() => {}))]);
+  await Promise.all([...letrasDe(p).map((l) => document.fonts.load(l).catch(() => {})), ...fuentesDe(p).map(pedir), ...p.capas.flatMap((c) => (c.tipo === 'logo' ? [logoPara(c, colorDeLetras(p), logos).src] : [])).map((l) => pedir(l).catch(() => {}))]);
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 }
 

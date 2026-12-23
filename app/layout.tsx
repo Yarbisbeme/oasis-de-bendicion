@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   },
   twitter: { card: 'summary_large_image' },
   icons: {
-    icon: [{ url: '/favicon.ico', sizes: 'any' }, { url: '/img/icono-192.png', type: 'image/png', sizes: '192x192' }],
+    icon: [{ url: '/favicon.ico', sizes: 'any' }, { url: '/img/icono-o-192.png', type: 'image/png', sizes: '192x192' }],
     apple: '/apple-touch-icon.png',
   },
   manifest: '/site.webmanifest',

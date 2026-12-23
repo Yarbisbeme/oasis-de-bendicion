@@ -1,9 +1,10 @@
+import { blancoDe } from '@/contenido/logo';
 import type { Textos } from '@/contenido/textos';
 import type { Foto } from '@/contenido/tipos';
 
 /** «Actividades» sale solo cuando hay alguna por delante. */
 export function Menu({ t, logo, enInicio = false, actividades = false }: { t: Textos; logo: Foto; enInicio?: boolean; actividades?: boolean }) {
-  const raiz = enInicio ? '' : '/';
+  const raiz = enInicio ? '' : '/', blanco = blancoDe(logo);
   const enlaces = [
     { texto: t.menuReuniones, href: `${raiz}#reuniones` },
     { texto: t.menuNosotros, href: `${raiz}#nosotros` },
@@ -13,8 +14,9 @@ export function Menu({ t, logo, enInicio = false, actividades = false }: { t: Te
   ];
   return (
     <nav className="over" aria-label="Principal">
-      <a className="logo" href={enInicio ? '#inicio' : '/'}>
-        <img src={logo.src} width={logo.ancho} height={logo.alto} alt="Ministerio Oasis de Bendición, inicio" />
+      <a className={blanco ? 'logo dos' : 'logo'} href={enInicio ? '#inicio' : '/'} aria-label="Oasis de Bendición, inicio">
+        <img src={logo.src} width={logo.ancho} height={logo.alto} alt="" />
+        {blanco && <img src={blanco.src} width={blanco.ancho} height={blanco.alto} alt="" />}
       </a>
       <ul>
         {enlaces.map((e) => (

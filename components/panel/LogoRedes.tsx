@@ -32,7 +32,7 @@ export function Logo({ c, cambiar }: Parte) {
       </div>
       <div>
         <h4>Otras versiones</h4>
-        <p className="nota">En blanco, horizontal o solo el símbolo. No cambian la web: se eligen al hacer un diseño, después de publicar.</p>
+        <p className="nota">El de la iglesia, con y sin «Ministerio», la O y MIOB ya vienen incluidos en los diseños, a color, en blanco y en negro. Aquí puedes agregar otros: no cambian la web.</p>
       </div>
       {versiones.length > 0 && (
         <ul className="logos-lista">

@@ -3,6 +3,7 @@ import { entreComillas, mapaDe, TEXTOS, type Textos } from '@/contenido/textos';
 import { nombreRed } from '@/contenido/redes';
 import type { Foto, Reunion } from '@/contenido/tipos';
 import { Fragment, type CSSProperties } from 'react';
+import { LogosPie } from './LogosPie';
 
 /** Pie de página. En el inicio la dirección ya aparece en Reuniones, así que solo la muestran las demás páginas. */
 export function Pie({ t, logo, redes = [], reuniones, conDireccion = false }: { t: Textos; logo: Foto; redes?: string[]; reuniones: Reunion[]; conDireccion?: boolean }) {
@@ -35,11 +36,7 @@ export function Pie({ t, logo, redes = [], reuniones, conDireccion = false }: { 
           </div>
         </div>
         <div className="copy">
-          <p className="logos">
-            <img loading="lazy" src={logo.src} width={logo.ancho} height={logo.alto} alt="Ministerio Oasis de Bendición" />
-            <b aria-hidden="true">+</b>
-            <img loading="lazy" src="/img/iglesia-de-dios.png" width={200} height={200} alt="Iglesia de Dios" />
-          </p>
+          <LogosPie logo={logo} />
           <span>{t.pieDerechos}</span>
         </div>
       </div>

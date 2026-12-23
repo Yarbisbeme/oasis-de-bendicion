@@ -1,14 +1,26 @@
 import type { Contenido, Foto, LogoExtra } from './tipos';
 
 /** El logo de siempre: se usa mientras nadie suba uno. El equipo lo cambia en Menú y pie. */
-export const LOGO: Foto = { src: '/img/w/logo-m.webp', alt: '', ancho: 190, alto: 180 };
+export const LOGO: Foto = { src: '/img/logo/sin-ministerio-color-m.webp', alt: '', ancho: 320, alto: 270 };
+const LOGO_BLANCO: Foto = { ...LOGO, src: '/img/logo/sin-ministerio-blanco-m.webp' };
+/** El mismo logo para fondos oscuros, con el árbol recortado. Uno subido por el equipo no lo tiene: la web lo pinta de blanco. */
+export const blancoDe = ({ src }: Foto): Foto | null => (src === LOGO.src ? LOGO_BLANCO : null);
+/** La sigla del ministerio, para el pie. */
+export const MIOB: Foto = { src: '/img/logo/miob-color-m.webp', alt: '', ancho: 341, alto: 220 };
 export const logoDe = (c: Pick<Contenido, 'logo'>): Foto => c.logo ?? LOGO;
 
 export const MAX_LOGOS = 6, MAX_NOMBRE_LOGO = 24;
 const mayor = ({ src, srcSet }: Foto) => srcSet?.split(', ').map((x) => x.split(' ')).sort((a, b) => parseInt(b[1]) - parseInt(a[1]))[0][0] ?? src;
 
+/** calado: el mismo logo en un solo color y con el árbol recortado. De ahí salen el blanco y el negro; del de color, el árbol se perdería dentro de la O. */
+export type LogoListo = Pick<LogoExtra, 'id' | 'nombre' | 'oscuro'> & { src: string; calado?: string };
+const incluido = (id: string, nombre: string): LogoListo => ({ id, nombre, src: `/img/logo/${id}-color.webp`, calado: `/img/logo/${id}-blanco.webp` });
+/** Los que trae el editor sin subir nada. El primero es el de la web, en grande. Los originales están en marca/logo. */
+export const INCLUIDOS = [incluido('sin-ministerio', 'Oasis de Bendición'), incluido('completo', 'Con «Ministerio»'), incluido('o', 'Solo la O'), incluido('miob', 'MIOB')];
+
 /** Los logos para diseñar, en su tamaño más grande. "subido" es false si la web sigue con el de siempre. */
-export type Logos = { principal: string; versiones: (Pick<LogoExtra, 'id' | 'nombre' | 'oscuro'> & { src: string })[]; subido: boolean };
+export type Logos = { principal: string; calado?: string; versiones: LogoListo[]; subido: boolean };
 export const logosDe = (c: Pick<Contenido, 'logo' | 'logos'>): Logos => ({
-  principal: mayor(logoDe(c)), subido: !!c.logo, versiones: (c.logos ?? []).map(({ id, nombre, foto, oscuro }) => ({ id, nombre, src: mayor(foto), ...(oscuro && { oscuro }) })),
+  ...(c.logo ? { principal: mayor(c.logo) } : { principal: INCLUIDOS[0].src, calado: INCLUIDOS[0].calado }), subido: !!c.logo,
+  versiones: [...INCLUIDOS, ...(c.logos ?? []).map(({ id, nombre, foto, oscuro }) => ({ id, nombre, src: mayor(foto), ...(oscuro && { oscuro }) }))],
 });
