@@ -54,7 +54,7 @@ async function intento(archivo: Blob, { desde, dura, corte }: Tramo, bits: numbe
       tags: {},
       audio: reel ? { codec: 'aac', numberOfChannels: 2, sampleRate: 48000, quality: new Quality({ bitrate: REEL.sonido }) } : { discard: true },
       video: {
-        codec: 'avc', quality: new Quality({ bitrate: bits }), fit: 'cover', width: par(corte.ancho), height: par(corte.alto), allowTransformationMetadata: false,
+        codec: 'avc', quality: new Quality({ bitrate: Math.round(bits) }), fit: 'cover', width: par(corte.ancho), height: par(corte.alto), allowTransformationMetadata: false,
         crop: { left: Math.round(corte.x), top: Math.round(corte.y), width: Math.floor(corte.ancho), height: Math.floor(corte.alto) },
         // Instagram pide entre 23 y 60 cuadros por segundo
         ...((ritmo > CUADROS + 1 || (reel && ritmo < 24)) && { frameRate: CUADROS }),

@@ -1,5 +1,6 @@
 import { prepararSubida } from '@/app/(panel)/panel/acciones';
 import type { Foto, Video } from '@/contenido/tipos';
+import type { Fragmento } from './unir';
 import type { Tramo } from './video';
 
 /* Las fotos se preparan en el navegador: salen en varios tamaños, livianas y sin los datos ocultos
@@ -276,6 +277,31 @@ export async function subirTramo(archivo: File, tramo: Tramo, avance: Avance, re
   } catch (e) {
     console.warn(e);
     throw new Error('No se pudo preparar el video. Prueba con otro tramo o desde otro equipo.');
+  }
+  return enviarVideo(mp4, (p) => avance(0.5 + p / 2));
+}
+
+export type AudioAbierto = { archivo: File; url: string; nombre: string; duracion: number };
+
+/** Abre un audio, o un video del que se usa el sonido, para ponérselo a una foto. */
+export async function abrirAudio(archivo: File): Promise<AudioAbierto> {
+  if (archivo.size > MAX_ORIGINAL) throw new Error('El audio pasa de 1 GB.');
+  const { duracionDe, sePuedeUnir } = await import('./unir');
+  if (!(await sePuedeUnir())) throw new Error('Este navegador no puede ponerle música a una foto. Usa Chrome o Edge en una computadora, o Safari al día.');
+  const duracion = await duracionDe(archivo);
+  if (duracion === null) throw new Error('Ese archivo no tiene sonido o no se puede abrir aquí. Prueba con un MP3 o un M4A.');
+  if (duracion < 3) throw new Error('El audio tiene que durar al menos 3 segundos.');
+  return { archivo, url: URL.createObjectURL(archivo), nombre: archivo.name.replace(/\.[^.]+$/, ''), duracion };
+}
+
+/** Une la foto y el fragmento en un video y lo sube. */
+export async function subirConMusica(foto: HTMLImageElement, archivo: File, fragmento: Fragmento, avance: Avance): Promise<Video> {
+  let mp4: Blob;
+  try {
+    mp4 = await (await import('./unir')).unir(foto, archivo, fragmento, (p) => avance(p / 2));
+  } catch (e) {
+    console.warn(e);
+    throw new Error('No se pudo poner la música. Prueba con otro audio o desde otro equipo.');
   }
   return enviarVideo(mp4, (p) => avance(0.5 + p / 2));
 }

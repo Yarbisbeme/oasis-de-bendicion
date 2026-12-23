@@ -4,7 +4,8 @@ import type { Diseno } from './diseno';
 
 /** "historia" sale en Historias y va sola. "diseno" es con qué se hizo, para poder cambiarla. */
 export type FotoIG = { foto: string; alt: string; historia?: true; diseno?: Diseno };
-export type VideoIG = { video: string; poster: string; historia?: true };
+/** "base" es la foto a la que se le puso música: con ella se puede cambiar o quitar. */
+export type VideoIG = { video: string; poster: string; historia?: true; base?: Omit<FotoIG, 'historia'> };
 export type MedioIG = FotoIG | VideoIG;
 export const esVideoIG = (m: MedioIG): m is VideoIG => 'video' in m;
 export const esHistoria = (medios: MedioIG[]) => medios.some((m) => m.historia);
