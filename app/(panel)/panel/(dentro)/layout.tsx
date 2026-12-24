@@ -4,6 +4,7 @@ import { AvisoInstalar } from '@/components/panel/AvisoInstalar';
 import { Avisos } from '@/components/panel/Avisos';
 import { Bandeja } from '@/components/panel/Bandeja';
 import { Barra } from '@/components/panel/Barra';
+import { SinParpadeo } from '@/components/panel/paso';
 import { leerAvisos } from '@/servidor/avisos';
 import { leerBandeja } from '@/servidor/notificaciones';
 import { exigirEquipo } from '@/servidor/sesion';
@@ -19,6 +20,7 @@ export default async function DentroLayout({ children }: { children: ReactNode }
         <Barra admin={admin} nombre={yo.nombre} salir={salir} />
         <AlLado><main className="hoja">{admin && <Avisos />}{children}</main></AlLado>
         <AvisoInstalar />
+        <SinParpadeo />
       </div>
     </Bandeja>
   );

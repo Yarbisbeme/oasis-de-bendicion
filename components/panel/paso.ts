@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 
 /* Como en las apps del celular: lo nuevo entra desde la derecha y, al volver atrás, lo de antes entra desde la izquierda.
    La dirección se marca en <html> justo antes de cambiar; la página nueva la lee al aparecer (fluido.css). */
@@ -33,4 +33,29 @@ export function useParte<T extends string>(nombre: string, claves: readonly T[],
     history[reemplazar ? 'replaceState' : 'pushState'](null, '', u.pathname + u.search + u.hash);
   }, [actual, nombre, porDefecto]);
   return [actual, poner] as const;
+}
+
+const ENTRADAS = new Set(['entra', 'llega']);
+const esEspera = (n: Node) => n instanceof Element && (n.matches('.cargando') || !!n.querySelector('.cargando'));
+
+/**
+ * Mientras llega una página se ve su esqueleto, con la misma retícula. Cuando la página lo reemplaza aparece ya entera:
+ * si volviera a entrar desde transparente, lo que ya se veía desaparecería un instante y la pantalla parpadearía.
+ */
+export function SinParpadeo() {
+  useEffect(() => {
+    const hoja = document.querySelector('.dentro .hoja');
+    if (!hoja) return;
+    // corre antes de pintar: lo nuevo no llega a verse transparente
+    const mira = new MutationObserver((cambios) => {
+      if (!cambios.some((c) => [...c.removedNodes].some(esEspera))) return;
+      for (const c of cambios) for (const n of c.addedNodes) {
+        if (!(n instanceof Element) || esEspera(n)) continue;
+        for (const a of n.getAnimations({ subtree: true })) if (a instanceof CSSAnimation && ENTRADAS.has(a.animationName)) a.finish();
+      }
+    });
+    mira.observe(hoja, { childList: true, subtree: true });
+    return () => mira.disconnect();
+  }, []);
+  return null;
 }
