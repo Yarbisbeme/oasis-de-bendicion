@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
 import { agregarPieza, dejarFacebook, enviarInstagram, guardarInstagram, programarInstagram, quitarInstagram, repetirFacebook, seguirFacebook, seguirInstagram, type Fallo } from '@/app/(panel)/panel/acciones';
 import type { Diseno, FotoWeb, Traido } from '@/contenido/diseno';
-import { esHistoria, esTemporal, esVideoIG, formatoDe, MAX_ALT, MAX_FOTOS, MAX_TEXTO, portadaDe, problema, RAZON_VIDEO, SEGUNDOS_VIDEO, type Formato, type MedioIG } from '@/contenido/instagram';
+import { BUENAS_ETIQUETAS, esHistoria, esTemporal, etiquetasEn, esVideoIG, formatoDe, MAX_ALT, MAX_FOTOS, MAX_TEXTO, portadaDe, problema, RAZON_VIDEO, SEGUNDOS_VIDEO, type Formato, type MedioIG } from '@/contenido/instagram';
 import type { Logos } from '@/contenido/logo';
 import { conFuentes, fotosDe, leidoDe, SOLA, textosDe, tituloDe, type Guardada, type Hoja } from '@/contenido/plantillas';
 import { hoy, sumarDias } from '@/contenido/actividades';
@@ -424,6 +424,7 @@ function Tarjeta({ formato, otros, cuenta, texto, setTexto, medios, setMedios, t
         <textarea ref={campo} id={idTexto} rows={3} value={texto} disabled={trabado} placeholder="Escribe el texto. Puedes usar # y @" onChange={(e) => setTexto(e.target.value)} />
         {texto.length > MAX_TEXTO - 200 && <small>{texto.length} de {MAX_TEXTO} letras</small>}
         {porCompletar(texto) && <small>Falta completar {porCompletar(texto)} antes de publicar.</small>}
+        {etiquetasEn(texto) > BUENAS_ETIQUETAS && <small>Lleva {etiquetasEn(texto)} etiquetas. Con 3 a 5 bien elegidas llega a más gente.</small>}
         {conIA && <div className="ig-ia"><ConIA value={SIN_GUARDAR}><Retoque key={`retoque${ronda}`} campo={campo} clase="instagram" nombre="Texto de la publicación" max={MAX_TEXTO} valor={texto} trabado={trabado || ocupada || escribiendo}
           foto={() => ({ poner: setTexto, volver: () => setTexto(texto) })} tarjeta={() => tarjetaDe(formato, medios)} /></ConIA></div>}
       </div>}
