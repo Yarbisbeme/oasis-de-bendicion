@@ -162,8 +162,8 @@
 .escena.compartir{max-width:520px;padding:0;gap:0;overflow:clip}.escena.compartir:focus-within{overflow:visible}
 .compartir img{display:block;width:100%;height:auto;border-radius:var(--r) var(--r) 0 0}
 .compartir>div{display:grid;gap:8px;padding:16px 20px 22px}
-.abierta{gap:12px!important}
-.abierta b{font:700 34px/1 var(--title);letter-spacing:-.055em}
+.escena.abierta{gap:12px!important}
+.escena.abierta b{font:700 34px/1 var(--title);letter-spacing:-.055em}
 .tarjetas{display:grid;gap:20px}.tarjetas>div{display:grid;gap:12px;grid-template-rows:auto 1fr}
 .nombre-zona{max-width:440px}
 .portada-esq{height:clamp(420px,46vw,560px);border-radius:var(--r)}.cinta-esq{height:clamp(152px,14.4vw,189px);border-radius:var(--r)}.cargando .sub{min-height:74px;align-content:start}
