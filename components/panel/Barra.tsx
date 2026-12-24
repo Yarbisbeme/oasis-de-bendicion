@@ -3,10 +3,10 @@
 import { LOGO } from '@/contenido/logo';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, type MouseEvent, type TouchEvent } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { BotonEnvio, Llegando } from './Espera';
 import { AvisosBarra, Insignia, sinLeer, useBandeja } from './Bandeja';
-import { abrirHojaBaja, avisarDeslizar, hayHojaAbierta, hojaEnHistoria, useHojaBaja } from './HojaBaja';
+import { abrirHojaBaja, avisarDeslizar, hojaEnHistoria, soltarHojas, useHojaBaja } from './HojaBaja';
 import { Instalar } from './Instalar';
 import { marcarPaso } from './paso';
 
@@ -37,28 +37,56 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
 
   const cerrar = () => setAbierto(false);
 
-  const toque = useRef<{ x: number; y: number } | null>(null), deslizo = useRef(false);
-  const alEmpezar = (e: TouchEvent) => {
-    const fuera = (e.target as Element).closest('.hoja-baja, .fondo-bajo');
-    toque.current = fuera || hayHojaAbierta() || !matchMedia('(max-width:899px)').matches ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  };
-  const alSoltar = (e: TouchEvent) => {
-    const t = toque.current;
-    toque.current = null;
-    if (!t) return;
-    const dx = e.changedTouches[0].clientX - t.x, dy = e.changedTouches[0].clientY - t.y;
-    if (Math.abs(dx) > 48 && Math.abs(dx) > 1.5 * Math.abs(dy)) avisarDeslizar(dx < 0 ? 1 : -1);
-    else if (Math.abs(dy) > 32 && Math.abs(dy) > 1.5 * Math.abs(dx)) {
-      // hacia arriba la siguiente sección, hacia abajo la anterior; de la última se vuelve a la primera
-      const i = Math.max(0, secciones.findIndex(([href]) => href === ruta)), n = secciones.length;
-      marcarPaso('adelante');
-      router.push(secciones[(i + (dy < 0 ? 1 : -1) + n) % n][0]);
-    } else return;
-    deslizo.current = true;
-    setTimeout(() => { deslizo.current = false; }, 350);
-  };
-  // lo que se toca al terminar de deslizar no cuenta como toque
-  const sinToque = (e: MouseEvent) => { if (deslizo.current) { e.preventDefault(); e.stopPropagation(); } };
+  // los gestos se escuchan en la barra misma y no con React: lo que cada página pone en el medio (las partes, las flechas)
+  // llega por un portal, y para React esos toques son de la página, no de la barra
+  const barra = useRef<HTMLElement>(null), ir = useRef<(paso: 1 | -1) => void>(() => {});
+  useEffect(() => {
+    ir.current = (paso) => {
+      // hacia arriba la siguiente sección, hacia abajo la anterior; de la última se vuelve a la primera.
+      // Desde una página que no es una sección (avisos, qué me llega), arriba va a la primera y abajo a la última
+      // con una hoja abierta, la hoja se cierra y la sección nueva ocupa su entrada: «atrás» vuelve directo a donde estabas
+      const i = secciones.findIndex(([href]) => href === ruta), n = secciones.length, destino = secciones[i < 0 ? (paso === 1 ? 0 : n - 1) : (i + paso + n) % n][0];
+      marcarPaso(paso === 1 ? 'adelante' : 'atras');
+      if (soltarHojas()) router.replace(destino); else router.push(destino);
+    };
+  });
+  useEffect(() => {
+    const el = barra.current;
+    if (!el) return;
+    let toque: { x: number; y: number } | null = null, deslizo = false, reloj: ReturnType<typeof setTimeout> | undefined;
+    const empieza = (e: globalThis.TouchEvent) => {
+      // lo que se toca dentro de una hoja es de la hoja: ahí se baja con el dedo y se recorre la lista
+      const fuera = (e.target as Element).closest('.hoja-baja, .fondo-bajo');
+      toque = fuera || e.touches.length > 1 || !matchMedia('(max-width:899px)').matches ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    };
+    const suelta = (e: globalThis.TouchEvent) => {
+      const t = toque;
+      toque = null;
+      if (!t) return;
+      const dx = e.changedTouches[0].clientX - t.x, dy = e.changedTouches[0].clientY - t.y;
+      // con una hoja abierta también: la hoja se cierra y cambia la parte o la sección
+      if (Math.abs(dx) > 48 && Math.abs(dx) > 1.5 * Math.abs(dy)) avisarDeslizar(dx < 0 ? 1 : -1);
+      else if (Math.abs(dy) > 32 && Math.abs(dy) > 1.5 * Math.abs(dx)) ir.current(dy < 0 ? 1 : -1);
+      else return;
+      deslizo = true;
+      clearTimeout(reloj);
+      reloj = setTimeout(() => { deslizo = false; }, 350);
+    };
+    // lo que se toca al terminar de deslizar no cuenta como toque
+    const sinToque = (e: Event) => { if (deslizo) { e.preventDefault(); e.stopPropagation(); } };
+    el.addEventListener('touchstart', empieza, { passive: true });
+    el.addEventListener('touchend', suelta, { passive: true });
+    const corta = () => { toque = null; };
+    el.addEventListener('touchcancel', corta, { passive: true });
+    el.addEventListener('click', sinToque, true);
+    return () => {
+      el.removeEventListener('touchstart', empieza);
+      el.removeEventListener('touchend', suelta);
+      el.removeEventListener('touchcancel', corta);
+      el.removeEventListener('click', sinToque, true);
+      clearTimeout(reloj);
+    };
+  }, []);
   // al tocar otra sección el menú sigue abierto, con su aviso de carga, y se cierra cuando la página responde
   // la sección elegida en la hoja ocupa la entrada que dejó la hoja: «atrás» vuelve directo a donde estabas
   const alTocar = (href: string) => (e: MouseEvent) => {
@@ -73,7 +101,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
     return () => removeEventListener('popstate', volver);
   }, []);
   return (
-    <header className={abierto ? 'barra abierta' : 'barra'} onTouchStart={alEmpezar} onTouchEnd={alSoltar} onClickCapture={sinToque}>
+    <header ref={barra} className={abierto ? 'barra abierta' : 'barra'}>
       <Link href="/panel" className="barra-logo"><img src={LOGO.src} width={LOGO.ancho} height={LOGO.alto} alt="Oasis de Bendición, panel" /></Link>
       <button type="button" className="barra-menu" aria-label={nuevas ? `Secciones del panel y avisos, ${nuevas} sin leer` : 'Secciones del panel y avisos'} aria-expanded={abierto} aria-controls="barra-hoja" onClick={() => (abierto ? cerrar() : abrirHojaBaja('secciones'))}>
         <img src={O.src} width={O.ancho} height={O.alto} alt="" />
