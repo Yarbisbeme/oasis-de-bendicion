@@ -6,7 +6,7 @@ export function Puerta({ titulo, intro, salida, children }: { titulo: ReactNode;
   return (
     <div className="umbral">
       <header className="umbral-barra">
-        <a href="/" className="umbral-logo"><img src={LOGO.src} width={LOGO.ancho} height={LOGO.alto} alt="Oasis de Bendición, volver a la web" /></a>
+        <a href="/" className="umbral-logo"><img src={LOGO.src} width={LOGO.ancho} height={LOGO.alto} alt="Oasis de Bendición II, volver a la web" /></a>
         {salida ?? <a className="volver" href="/">Volver a la web</a>}
       </header>
       <main className="umbral-cuerpo">
