@@ -59,7 +59,7 @@
    Sin leer se nota en la letra y en el botón de lo que toca hacer, sin marcas de color delante. */
 .barra-menu{position:relative}
 .insignia{min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--gold);color:var(--ink);font-size:12px;font-weight:700;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
-.barra-menu .insignia{position:absolute;top:-4px;right:-6px;box-shadow:0 0 0 2px var(--bg)}
+.barra-menu .insignia{position:absolute;top:-9px;right:-10px;box-shadow:0 0 0 2px var(--bg)}
 .lista-avisos{display:grid}
 .avisos-cabeza{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:4px;border-bottom:1px solid var(--ink)}
 .avisos-cabeza h2{font-size:28px;font-weight:600;letter-spacing:-.04em;line-height:1.1}

@@ -12,6 +12,7 @@ import '@/components/panel/fluido.css';
 
 export const metadata: Metadata = {
   title: 'Panel · Oasis de Bendición II', robots: { index: false, follow: false },
+  icons: { icon: { url: '/img/icono-panel-pestana.png', type: 'image/png', sizes: '96x96' }, apple: '/img/icono-panel-apple.png' },
   manifest: '/panel.webmanifest', appleWebApp: { capable: true, title: APP.corto, statusBarStyle: 'default' },
 };
 export const viewport: Viewport = { themeColor: APP.fondo };

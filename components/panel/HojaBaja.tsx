@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 
-/* En el celular la barra va abajo y de ella suben dos hojas: las secciones (la O) y las partes de la página (su nombre).
+/* En el celular la barra va abajo y de ella suben dos hojas: las secciones (MIOB) y las partes de la página (su nombre).
    Se abre una a la vez: abrir una cierra la otra. Se cierran con Escape, con «atrás», tocando fuera o deslizándolas hacia abajo. */
 
 const EVENTO = 'hoja-baja', DESLIZA = 'barra-desliza';

@@ -16,12 +16,12 @@ export const metadata: Metadata = {
   },
   twitter: { card: 'summary_large_image' },
   // el navegador guarda estos archivos varios días: si cambian con el mismo nombre, sube el número para que se pidan de nuevo
-  // en la pestaña va la O; en la app y en la pantalla de inicio, el logo sin «Ministerio»
+  // en la pestaña va la O; en la app y en la pantalla de inicio, el logo con el «II». El panel pone los suyos, de MIOB, en su layout
   icons: {
     icon: [{ url: '/favicon.ico?v=2', sizes: 'any' }, { url: '/img/icono-o-192.png', type: 'image/png', sizes: '192x192' }],
-    apple: '/apple-touch-icon.png?v=3',
+    apple: '/apple-touch-icon.png?v=4',
   },
-  manifest: '/site.webmanifest?v=3',
+  manifest: '/site.webmanifest?v=4',
 };
 
 export const viewport: Viewport = { themeColor: '#121316' };

@@ -89,13 +89,13 @@ body{margin:0;background:#f2f1ed}
 .panel-app{--bajo:calc(64px + env(safe-area-inset-bottom))}
 .barra{position:fixed;inset:auto 0 0;z-index:30;display:flex;align-items:center;height:var(--bajo);padding:0 6px env(safe-area-inset-bottom) 10px;background:var(--bg);border-top:1px solid var(--line);transition:opacity var(--paso) linear,visibility var(--paso)}
 .barra-logo{display:none}
-.barra-menu{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:none;cursor:pointer}
-.barra-menu img{display:block;width:auto;height:26px}
+.barra-menu{flex:none;display:grid;place-items:center;width:60px;height:44px;padding:0;border:1px solid var(--line);border-radius:var(--r);background:none;cursor:pointer}
+.barra-menu img{display:block;width:44px;height:auto}
 .barra.abierta .barra-menu{border-color:var(--ink)}
 .barra-pagina{flex:1;display:flex;align-items:center;min-width:0;margin-left:4px}
 .barra-pagina:empty{display:none}
-/* sin nada de la página, su nombre queda en el centro de la pantalla: a la derecha se descuenta lo que ocupa la O */
-.barra-aqui{flex:1;min-width:0;padding-right:44px;text-align:center;font-weight:700;font-size:18px;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* sin nada de la página, su nombre queda en el centro de la pantalla: a la derecha se descuenta lo que ocupa MIOB */
+.barra-aqui{flex:1;min-width:0;padding-right:60px;text-align:center;font-weight:700;font-size:18px;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .barra-pagina:not(:empty)~.barra-aqui{display:none}
 .partes-flecha,.barra .icono{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink)}
 .partes-flecha svg,.barra .icono svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

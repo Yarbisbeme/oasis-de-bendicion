@@ -18,7 +18,7 @@ self.addEventListener('push', (e) => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch { /* un aviso que no se entiende sale igual, sin texto */ }
   const hecho = self.registration.showNotification(m.titulo || 'Panel Oasis', {
-    body: m.texto || '', tag: m.etiqueta, renotify: !!m.etiqueta, icon: '/img/icono-app-192.png', badge: '/img/insignia-avisos.png',
+    body: m.texto || '', tag: m.etiqueta, renotify: !!m.etiqueta, icon: '/img/icono-panel-192.png', badge: '/img/insignia-panel.png',
     lang: 'es', data: { enlace: m.enlace || '/panel' },
   });
   // el número sobre el icono de la app, donde se puede

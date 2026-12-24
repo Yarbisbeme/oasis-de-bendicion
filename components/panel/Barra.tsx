@@ -10,12 +10,10 @@ import { abrirHojaBaja, avisarDeslizar, hojaEnHistoria, soltarHojas, useHojaBaja
 import { Instalar } from './Instalar';
 import { marcarPaso } from './paso';
 
-/** La O del logo: en el celular es el botón que abre las secciones. */
-const O = { src: '/img/logo/o-color.webp', ancho: 407, alto: 1204 };
 
 /**
  * La misma barra de la web. En computadora: logo, secciones en texto, "Ver la web" y el menú de la persona.
- * En el celular va abajo, al alcance del pulgar: la O, con el número de avisos sin leer, abre los avisos (en su pantalla), las secciones y la cuenta, y en el medio cada página pone lo suyo
+ * En el celular va abajo, al alcance del pulgar: MIOB, con el número de avisos sin leer, abre los avisos (en su pantalla), las secciones y la cuenta, y en el medio cada página pone lo suyo
  * (en Contenido, sus partes con las flechas, la vista previa y el asistente). Si la página no pone nada, se ve su nombre.
  * Deslizar sobre la barra: a los lados pasa de parte, hacia arriba o hacia abajo pasa de sección. Solo cuenta si el dedo
  * empieza en la barra, que no mueve la página, así que no choca con subir y bajar por el contenido.
@@ -114,7 +112,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
     <header ref={barra} className={abierto ? 'barra abierta' : 'barra'}>
       <Link href="/panel" className="barra-logo"><img src={MIOB.src} width={MIOB.ancho} height={MIOB.alto} alt="MIOB, panel" /></Link>
       <button type="button" className="barra-menu" aria-label={nuevas ? `Secciones del panel y avisos, ${nuevas} sin leer` : 'Secciones del panel y avisos'} aria-expanded={abierto} aria-controls="barra-hoja" onClick={() => (abierto ? cerrar() : abrirHojaBaja('secciones'))}>
-        <img src={O.src} width={O.ancho} height={O.alto} alt="" />
+        <img src={MIOB.src} width={MIOB.ancho} height={MIOB.alto} alt="" />
         <Insignia />
       </button>
       {/* aquí pone cada página lo suyo; vacío, se ve el nombre de la sección */}

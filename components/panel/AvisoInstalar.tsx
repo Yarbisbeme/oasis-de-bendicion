@@ -58,7 +58,7 @@ export function AvisoInstalar() {
       <div className={abierta ? 'fondo-bajo instalar-fondo abierto' : 'fondo-bajo instalar-fondo'} aria-hidden="true" onClick={cerrar} />
       <section className={abierta ? 'hoja-baja instalar-hoja abierta' : 'hoja-baja instalar-hoja'} role="dialog" aria-labelledby="aviso-instalar-t" inert={!abierta}>
         <div className="instalar-cabeza">
-          <img src="/img/icono-app-192.png" width={192} height={192} alt="" />
+          <img src="/img/icono-panel-192.png" width={192} height={192} alt="" />
           <h2 id="aviso-instalar-t" ref={titulo} tabIndex={-1}>Instala el panel en tu celular</h2>
           <p>Queda en tu pantalla de inicio como <b>{APP.corto}</b> y se abre a pantalla completa.</p>
         </div>
@@ -68,7 +68,7 @@ export function AvisoInstalar() {
             ? <button type="button" className="boton fuerte" onClick={cerrar}>Entendido</button>
             : <><button type="button" className="boton fuerte" onClick={instalar}>Instalar</button><button type="button" className="texto" onClick={cerrar}>Ahora no</button></>}
         </div>
-        <small className="instalar-luego">Si lo dejas para luego, está en el menú de la O.</small>
+        <small className="instalar-luego">Si lo dejas para luego, está en el menú de MIOB, abajo.</small>
       </section>
     </>
   );
