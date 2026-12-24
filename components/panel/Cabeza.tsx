@@ -11,6 +11,16 @@ export function Cabeza({ titulo, meta, children }: { titulo: ReactNode; meta?: R
   );
 }
 
+/** Las reglas de una sección: a un toque, para que arriba se vea primero lo que importa. */
+export function Explica({ titulo = 'Cómo funciona', children }: { titulo?: string; children: ReactNode }) {
+  return (
+    <details className="explica">
+      <summary>{titulo}</summary>
+      <p>{children}</p>
+    </details>
+  );
+}
+
 /** Cuando todavía no hay nada que mostrar. */
 export function Vacio({ titulo, texto }: { titulo: string; texto: string }) {
   return (

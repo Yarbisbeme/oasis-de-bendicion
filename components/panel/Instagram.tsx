@@ -148,7 +148,7 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, conIA
 
   return (
     <>
-      <Cabeza titulo="Instagram" meta={admin ? undefined : 'Arma la publicación como se verá en Instagram. Un administrador la revisa y la publica.'} />
+      <Cabeza titulo="Instagram" meta={admin ? undefined : 'Un administrador la revisa y la publica.'} />
       {cuenta.aviso && <p className="aviso">{cuenta.aviso}</p>}
       <div className="ig">
         <div className="ig-armar" ref={tarjeta}>

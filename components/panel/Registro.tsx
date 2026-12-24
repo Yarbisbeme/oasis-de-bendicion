@@ -22,7 +22,7 @@ export async function Registro({ desde }: { desde?: number }) {
   const dias = [...new Set(cosas.map((c) => c.dia))];
   return (
     <>
-      <Cabeza titulo="Quién cambió qué" meta="Lo que cambia el equipo, aunque no se haya publicado. Se guarda un año y nadie puede editarlo." />
+      <Cabeza titulo="Quién cambió qué" meta="Se guarda un año y nadie puede editarlo." />
       {!cosas.length && <Vacio titulo={desde ? 'No hay nada más antiguo' : 'Todavía no hay cambios anotados'} texto="Se anota desde que se instaló: lo de antes no aparece aquí." />}
       {dias.map((d) => (
         <section key={d} className="registro">

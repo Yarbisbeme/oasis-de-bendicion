@@ -102,11 +102,12 @@ export function Ministerios({ c, cambiar }: Parte) {
       </div>
       <div className="sub">
         <h3>Fotos y videos</h3>
-        <p className="nota">Hasta cinco. La primera es la portada y tiene que ser una foto. Toca una para acomodarla o cambiarla.</p>
+        <span className="cuenta">{m.medios.length} de 5</span>
       </div>
       <div className="rejilla llena">
         {m.medios.map((medio, j) => (
-          <div key={esVideo(medio) ? medio.video : medio.src}>
+          <div key={esVideo(medio) ? medio.video : medio.src} className="pieza">
+            {j === 0 && <span className="pieza-portada" aria-hidden="true">Portada</span>}
             <Hueco etiqueta={`${m.nombre}, ${j + 1}`} medio={medio} video={j > 0} cambiar={j ? (n) => editar((x) => { x.medios[j] = n; }) : portada} />
             <div className="acciones chicas">
               <button type="button" disabled={!puede(j, j - 1) || (j === 1 && esVideo(medio))} aria-label={`Mover antes la ${j + 1}`} onClick={() => mover(j, j - 1)}>Antes</button>

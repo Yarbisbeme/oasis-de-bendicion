@@ -41,7 +41,7 @@ export default async function Historial({ searchParams }: { searchParams: Promis
             return (
               <li key={v.id} className={i === 0 ? 'actual' : undefined}>
                 <time dateTime={v.publicado}>{dia.format(f)}</time>
-                <span className="quien">{hora.format(f)} · {v.automatica ? 'Automático, con la reserva' : v.autor}</span>
+                <span className="quien"><span>{hora.format(f)}</span><span>{v.automatica ? 'Automático, con la reserva' : v.autor}</span></span>
                 {i === 0 ? <span className="en-web">En la web</span> : (
                   <details className="confirma">
                     <summary>Traer al borrador</summary>
