@@ -126,7 +126,7 @@ export function ListaAvisos({ pantalla, alIr }: { pantalla?: boolean; alIr?: () 
 
 export const sinLeer = (n: number) => (n ? `${n} sin leer` : 'Todo leído');
 
-/** La pantalla de los avisos: a la que lleva la O en el celular. */
+/** La pantalla de los avisos: a la que lleva MIOB en el celular. */
 export function PaginaAvisos() {
   const { bandeja } = useBandeja();
   return (
@@ -156,7 +156,7 @@ export function AvisosBarra() {
   );
 }
 
-/** El número sobre la O. */
+/** El número sobre MIOB. */
 export function Insignia() {
   const { bandeja } = useBandeja(), n = bandeja?.nuevas ?? 0;
   return n > 0 ? <span className="insignia" aria-hidden="true">{n > 99 ? '99+' : n}</span> : null;
