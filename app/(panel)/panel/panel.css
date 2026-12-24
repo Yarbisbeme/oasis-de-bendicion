@@ -614,9 +614,10 @@ html.sin-scroll{overflow:hidden}
   .hoja-baja{touch-action:pan-y}
   .barra :is(.barra-menu,.partes-flecha,.partes-nombre,.icono):active{opacity:.5}
   .hoja-baja :is(a,button):active{background:rgba(20,21,24,.06)}
-  /* mientras se escribe, la barra y lo que flota encima le dejan el sitio al teclado */
-  .dentro:has(.hoja :is(textarea,select,input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden])):focus) :is(.barra,.flota){opacity:0;visibility:hidden}
+  /* mientras se escribe con el teclado abierto, la barra y lo que flota encima le dejan el sitio. Con el teclado cerrado
+     vuelven aunque el texto siga elegido (en Android se cierra con «atrás» y el cuadro sigue con el foco): ver Barra.tsx */
+  html.con-teclado .dentro:has(.hoja :is(textarea,select,input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden])):focus) :is(.barra,.flota){opacity:0;visibility:hidden}
   /* en Instagram, publicar y guardar quedan siempre a mano sobre la barra; mientras se escribe vuelven a su sitio */
   .ig-armar>.acciones{position:sticky;bottom:var(--bajo);z-index:5;margin-inline:calc(-1*var(--pad));padding:10px var(--pad);background:var(--bg);border-top:1px solid var(--line)}
-  .dentro:has(.hoja :is(textarea,select,input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden])):focus) .ig-armar>.acciones{position:static;margin-inline:0;padding-inline:0;border-top:0}
+  html.con-teclado .dentro:has(.hoja :is(textarea,select,input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden])):focus) .ig-armar>.acciones{position:static;margin-inline:0;padding-inline:0;border-top:0}
 }
