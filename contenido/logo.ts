@@ -5,7 +5,7 @@ export const LOGO: Foto = { src: '/img/logo/oasis-ii-color-m.webp', alt: '', anc
 const LOGO_BLANCO: Foto = { ...LOGO, src: '/img/logo/oasis-ii-blanco-m.webp' };
 /** El mismo logo para fondos oscuros, con el árbol recortado. Uno subido por el equipo no lo tiene: la web lo pinta de blanco. */
 export const blancoDe = ({ src }: Foto): Foto | null => (src === LOGO.src ? LOGO_BLANCO : null);
-/** La sigla del ministerio, para el pie. */
+/** La sigla del ministerio: va en el pie y es el logo del panel, porque el ministerio es quien lo maneja. */
 export const MIOB: Foto = { src: '/img/logo/miob-color-m.webp', alt: '', ancho: 341, alto: 220 };
 export const logoDe = (c: Pick<Contenido, 'logo'>): Foto => c.logo ?? LOGO;
 
