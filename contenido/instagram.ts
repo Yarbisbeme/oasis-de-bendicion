@@ -19,10 +19,12 @@ export type Formato = 'publicacion' | 'historia' | 'reel';
 /** Instagram publica como reel todos los videos que no son historias. */
 export const formatoDe = (medios: MedioIG[]): Formato => (esHistoria(medios) ? 'historia' : medios.some(esVideoIG) ? 'reel' : 'publicacion');
 
-export const MAX_TEXTO = 2200, MAX_ETIQUETAS = 30, MAX_MENCIONES = 20, MAX_FOTOS = 10, MAX_ALT = 160;
+export const MAX_TEXTO = 2200, MAX_ETIQUETAS = 30, BUENAS_ETIQUETAS = 5, MAX_MENCIONES = 20, MAX_FOTOS = 10, MAX_ALT = 160;
 export const RAZON_VIDEO = 9 / 16;
 
 const cuenta = (t: string, signo: string) => t.match(new RegExp(`(^|[^\\p{L}\\p{N}_])${signo}[\\p{L}\\p{N}_]`, 'gu'))?.length ?? 0;
+/** Instagram acepta hasta 30, pero hoy llega más lejos lo que lleva pocas y bien elegidas. */
+export const etiquetasEn = (texto: string) => cuenta(texto, '#');
 
 /** Qué le falta a la publicación, o null si está lista. */
 export function problema(texto: string, medios: MedioIG[]) {

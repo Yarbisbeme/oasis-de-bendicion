@@ -89,11 +89,17 @@ export function contexto(c: Contenido, perfil: Perfil, publicaciones: string[]) 
     seccion('A quién le hablamos', perfil.publico),
     seccion('Palabras que usamos', perfil.si),
     seccion('Lo que evitamos', perfil.no),
-    seccion('Publicaciones nuestras que ya salieron (copia su estilo, no su contenido)', publicaciones.map((p, i) => `### ${i + 1}\n${p}`).join('\n\n')),
+    seccion('Publicaciones nuestras que ya salieron (copia su estilo, no su contenido ni cuántas etiquetas llevan)', publicaciones.map((p, i) => `### ${i + 1}\n${p}`).join('\n\n')),
   ].filter(Boolean).join('\n\n');
 }
 
 type Sitio = 'Instagram' | 'la web';
+/** Cómo se escribe hoy para que Instagram lo muestre: palabras claras dentro de las frases, pocas etiquetas y el lugar, porque casi todo es
+    para venir en persona y a quien vive lejos no le interesa. Las etiquetas muy amplias o que nadie busca ya no ayudan a llegar más lejos. */
+const PARA_INSTAGRAM = `En Instagram la gente encuentra las publicaciones por las palabras del texto, no por montones de etiquetas. Escribe frases naturales que digan con palabras claras qué es, cuándo y para quién (culto, vigilia, jóvenes, bautismos), como lo diría alguien de la iglesia.
+Cuando sea una invitación a venir, di dónde con naturalidad dentro del texto: el sector y la ciudad de la dirección de abajo. Nunca escribas la dirección como lista de datos.
+Cuando lleve etiquetas con #, van al final, en una línea aparte: entre 3 y 5, nunca más. La de la iglesia, una del lugar (el sector o la ciudad) y una o dos del tema de la publicación. Evita las muy amplias, como #RepublicaDominicana, #Dios o #FeYEsperanza, y las tan raras que casi nadie las busca.
+Si te piden corregir o cambiar solo una parte, deja como están las etiquetas que ya tiene el texto.`;
 /** Cómo contesta: el texto y ya, o conversando. */
 const ENTREGA = {
   texto: 'Devuelve solo lo que se pide, listo para copiar, sin explicar lo que hiciste.',
@@ -109,12 +115,12 @@ Usa la versión ${biblia} para los versículos. Cita solo los que conoces bien, 
 No inventes fechas, horas, lugares, nombres ni actividades: usa solo los de abajo. Si falta un dato, déjalo entre corchetes, como [hora].
 No hables de política ni compares con otras iglesias. No uses datos personales de nadie.
 ${ENTREGA[entrega]}
-Texto plano: ${sitio} no entiende asteriscos, negritas ni títulos.`;
+Texto plano: ${sitio} no entiende asteriscos, negritas ni títulos.${sitio === 'Instagram' ? `\n${PARA_INSTAGRAM}` : ''}`;
 
 const INSTRUCCION: Record<TipoPedido, (texto: string) => string> = {
-  instagram: (x) => `Escribe el texto de una publicación de Instagram sobre esto: ${x}\nEmpieza con una primera línea que haga detenerse a quien pasa. Menos de 1.200 letras. Termina con una invitación clara y, en una línea aparte, entre 5 y 10 etiquetas con #.`,
+  instagram: (x) => `Escribe el texto de una publicación de Instagram sobre esto: ${x}\nEmpieza con una primera línea que haga detenerse a quien pasa. Menos de 1.200 letras. Termina con una invitación clara y, en una línea aparte, entre 3 y 5 etiquetas con #.`,
   ideas: (x) => `Propón 6 ideas de publicaciones para Instagram${x ? ` sobre esto: ${x}` : ' para las próximas dos semanas, teniendo en cuenta las fechas y actividades que vienen'}.\nUna por línea, numeradas: el formato (foto, carrusel, reel o historia), el tema y una primera línea posible.`,
-  etiquetas: (x) => `Sugiere entre 10 y 15 etiquetas con # para esta publicación: ${x}\nMezcla las de la iglesia, las del lugar (San Cristóbal, República Dominicana) y las cristianas que más se usan en español. Todas en una línea, separadas por espacios.`,
+  etiquetas: (x) => `Sugiere entre 3 y 5 etiquetas con # para esta publicación: ${x}\nLa de la iglesia, una del lugar (el sector o la ciudad) y una o dos del tema que la gente de por aquí sí busca. Todas en una línea, separadas por espacios.`,
   libre: (x) => x,
 };
 
@@ -148,7 +154,7 @@ const RETOCA: Record<Retoque, string> = {
   ideas: 'Propón ideas distintas entre sí para este lugar. Si ya hay texto, parte de lo que dice.',
   gancho: 'Escribe solo una primera línea nueva que haga detenerse a quien pasa. No devuelvas el resto del texto.',
   cierre: 'Escribe solo una invitación final, de una o dos frases, que pida hacer algo concreto. No devuelvas el resto del texto.',
-  etiquetas: 'Escribe solo entre 5 y 10 etiquetas con #, en una línea y separadas por espacios: de la iglesia, del lugar y cristianas en español. No devuelvas el resto del texto.',
+  etiquetas: 'Escribe solo entre 3 y 5 etiquetas con #, en una línea y separadas por espacios: la de la iglesia, una del lugar y una o dos del tema. No devuelvas el resto del texto.',
   citas: 'Sugiere versículos que encajen en este lugar, distintos del que ya está. De cada uno da solo la referencia y, después de dos puntos, en pocas palabras por qué encaja. No copies el versículo.',
   otra: '',
 };
