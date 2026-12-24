@@ -17,15 +17,19 @@
 .suave.se-va{animation:cierra var(--paso) linear forwards}
 .suave.encima{display:contents}
 /* páginas, partes y piezas nuevas */
-.hoja>*,#zona,.persona,.indice .cambio,.act-una,:is(.lado,.charla) :is(.l-yo,.l-ia),.ig-avance,.as-respuesta,.panel-app :is(.error,.aviso,.vacio):not(.suave *){animation:llega var(--paso) linear}
+.persona,.indice .cambio,.act-una,:is(.lado,.charla) :is(.l-yo,.l-ia),.ig-avance,.as-respuesta,.panel-app :is(.error,.aviso,.vacio):not(.suave *){animation:llega var(--paso) linear}
 /* volver como en las apps del celular: lo nuevo entra por la derecha y, al ir atrás, lo de antes entra por la izquierda.
-   La dirección la pone paso.ts en <html> justo antes de cambiar. Lo que tiene partes se mueve por dentro, no entero. */
-@keyframes entra-adelante{from{opacity:0;translate:36px 0}}
-@keyframes entra-atras{from{opacity:0;translate:-36px 0}}
+   La dirección la pone paso.ts en <html> justo antes de cambiar. Lo que tiene partes se mueve por dentro, no entero.
+   Siempre es la misma animación (entra) y la dirección solo cambia su recorrido y su ritmo: si cambiara de nombre al poner
+   o quitar la dirección, lo que ya se ve volvería a entrar desde cero y la página parpadearía. */
+@keyframes entra{from{opacity:0;translate:var(--entra-x,0px) 0}}
+.hoja>*,#zona{animation:entra var(--paso) linear}
 @media(max-width:899px){
   .dentro{overflow-x:clip}
-  html[data-paso=adelante] :is(.hoja>:not(.editor,.asistente),#zona,.asistente>*){animation:entra-adelante .3s var(--ease)}
-  html[data-paso=atras] :is(.hoja>:not(.editor,.asistente),#zona,.asistente>*){animation:entra-atras .3s var(--ease)}
+  .asistente>*{animation:entra 0s}
+  html[data-paso] :is(.hoja>:not(.editor,.asistente),#zona,.asistente>*){animation-duration:.3s;animation-timing-function:var(--ease)}
+  html[data-paso=adelante] :is(.hoja>:not(.editor,.asistente),#zona,.asistente>*){--entra-x:36px}
+  html[data-paso=atras] :is(.hoja>:not(.editor,.asistente),#zona,.asistente>*){--entra-x:-36px}
 }
 /* la espera entra sin empujar */
 @keyframes giro-llega{from{width:0;margin-right:0;opacity:0}}
