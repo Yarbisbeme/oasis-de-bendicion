@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { marcarLeidos } from '@/app/(panel)/panel/acciones';
 import { accion, esFuera, pideAlgo, urgente, type Notificacion } from '@/contenido/avisos';
 import type { AvisoPendiente } from '@/servidor/avisos';
 import type { Bandeja as DatosBandeja } from '@/servidor/notificaciones';
+import { Cabeza, Vacio } from './Cabeza';
 import { cuando } from './cuando';
+import { marcarPaso } from './paso';
 import { useTelefono } from './telefono';
 import './avisos.css';
 
@@ -35,7 +37,7 @@ export function Bandeja({ inicial, pendientes: iniciales, clave, children }: { i
   const mirar = useCallback(async () => {
     if (document.hidden) return;
     try {
-      const r = await fetch('/panel/avisos', { cache: 'no-store' });
+      const r = await fetch('/panel/avisos/datos', { cache: 'no-store' });
       const d: { pendientes: AvisoPendiente[]; bandeja: DatosBandeja | null } | null = r.ok ? await r.json() : null;
       if (!d) return;
       setPendientes(d.pendientes);
@@ -78,42 +80,60 @@ export function Bandeja({ inicial, pendientes: iniciales, clave, children }: { i
   return <Contexto value={valor}>{children}</Contexto>;
 }
 
-function Aviso({ n, abrir }: { n: Notificacion; abrir: (e: MouseEvent) => void }) {
+function Aviso({ n, abrir }: { n: Notificacion; abrir: () => void }) {
   const fuera = esFuera(n.enlace), contenido = (
     <>
       <b>{n.titulo}</b>
-      {n.texto && <span className="aviso-texto">{n.texto}</span>}
+      {n.texto && <span className="notif-texto">{n.texto}</span>}
       <time dateTime={n.creado} suppressHydrationWarning>{cuando(n.creado)}</time>
-      {!n.leido && <span className={pideAlgo(n.tipo) ? 'aviso-accion fuerte' : 'aviso-accion'}>{accion(n)}{fuera && <span aria-hidden="true"> ↗</span>}</span>}
+      {!n.leido && <span className={pideAlgo(n.tipo) ? 'notif-accion fuerte' : 'notif-accion'}>{accion(n)}{fuera && <span aria-hidden="true"> ↗</span>}</span>}
     </>
   );
   return (
-    <li className={`aviso${n.leido ? ' leido' : ''}${urgente(n.tipo) ? ' urgente' : ''}`}>
+    <li className={`notif${n.leido ? ' leido' : ''}${urgente(n.tipo) ? ' urgente' : ''}`}>
       {fuera ? <a href={n.enlace} target="_blank" rel="noopener" onClick={abrir}>{contenido}</a> : <Link href={n.enlace} onClick={abrir}>{contenido}</Link>}
     </li>
   );
 }
 
-/** La lista: en el celular arriba de las secciones, en la computadora al tocar «Avisos». alIr: se tocó algo que lleva a esa dirección. */
-export function ListaAvisos({ alIr }: { alIr?: (enlace: string, fuera: boolean, e: MouseEvent) => void }) {
+/** La lista: en su pantalla con todos, y corta en la computadora al tocar «Avisos». alIr: se tocó algo que lleva a otra parte. */
+export function ListaAvisos({ pantalla, alIr }: { pantalla?: boolean; alIr?: () => void }) {
   const { bandeja, marcar, clave } = useBandeja(), { estado } = useTelefono(clave);
-  const [todos, setTodos] = useState(false);
+  const [todos, setTodos] = useState(!!pantalla);
   if (!bandeja) return null;
   const { lista, nuevas } = bandeja;
   const visibles = todos ? lista : lista.filter((n, i) => !n.leido || i < CORTA).slice(0, Math.max(CORTA, nuevas));
-  const abrir = (n: Notificacion) => (e: MouseEvent) => { if (!n.leido) marcar([n.id]); alIr?.(n.enlace, esFuera(n.enlace), e); };
+  const abrir = (n: Notificacion) => () => { if (!n.leido) marcar([n.id]); if (!pantalla || !esFuera(n.enlace)) alIr?.(); };
+  const ajustes = (
+    <Link href="/panel/que-me-llega" className="avisos-ajustes" onClick={() => alIr?.()}>
+      {estado === 'apagado' || estado === 'instalar' ? 'Recibir avisos en este aparato' : 'Qué me llega y cuándo'}<span aria-hidden="true">›</span>
+    </Link>
+  );
   return (
-    <section className="lista-avisos" aria-labelledby="avisos-titulo">
+    <section className={pantalla ? 'lista-avisos en-pantalla' : 'lista-avisos'} aria-label="Avisos">
       <div className="avisos-cabeza">
-        <h2 id="avisos-titulo">Avisos{nuevas > 0 && <span> {nuevas} {nuevas === 1 ? 'nuevo' : 'nuevos'}</span>}</h2>
+        {pantalla ? <p role="status">{sinLeer(nuevas)}</p> : <h2>Avisos{nuevas > 0 && <span> {nuevas} {nuevas === 1 ? 'nuevo' : 'nuevos'}</span>}</h2>}
         {nuevas > 0 && <button type="button" className="texto" onClick={() => marcar()}>Marcar leídos</button>}
       </div>
+      {/* en su pantalla va arriba: abajo quedaría detrás de toda la lista */}
+      {pantalla && ajustes}
       {lista.length ? <ul>{visibles.map((n) => <Aviso key={n.id} n={n} abrir={abrir(n)} />)}</ul> : <p className="avisos-vacio">Nada por ahora. Aquí te llega lo que te toca saber del panel.</p>}
       {visibles.length < lista.length && <button type="button" className="texto avisos-mas" onClick={() => setTodos(true)}>Ver los anteriores</button>}
-      <Link href="/panel/que-me-llega" className="avisos-ajustes" onClick={(e) => alIr?.('/panel/que-me-llega', false, e)}>
-        {estado === 'apagado' || estado === 'instalar' ? 'Recibir avisos en este aparato' : 'Qué me llega y cuándo'}<span aria-hidden="true">›</span>
-      </Link>
+      {!pantalla && ajustes}
     </section>
+  );
+}
+
+export const sinLeer = (n: number) => (n ? `${n} sin leer` : 'Todo leído');
+
+/** La pantalla de los avisos: a la que lleva la O en el celular. */
+export function PaginaAvisos() {
+  const { bandeja } = useBandeja();
+  return (
+    <>
+      <Cabeza titulo="Avisos" />
+      {bandeja ? <ListaAvisos pantalla alIr={() => marcarPaso('adelante')} /> : <Vacio titulo="Los avisos no están instalados" texto="Falta crear sus tablas en la base de datos. Las instrucciones están en el README del proyecto." />}
+    </>
   );
 }
 

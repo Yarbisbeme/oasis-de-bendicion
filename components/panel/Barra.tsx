@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, type MouseEvent, type TouchEvent } from 'react';
 import { BotonEnvio, Llegando } from './Espera';
-import { AvisosBarra, Insignia, ListaAvisos, useBandeja } from './Bandeja';
+import { AvisosBarra, Insignia, sinLeer, useBandeja } from './Bandeja';
 import { abrirHojaBaja, avisarDeslizar, hayHojaAbierta, hojaEnHistoria, useHojaBaja } from './HojaBaja';
 import { Instalar } from './Instalar';
 import { marcarPaso } from './paso';
@@ -15,7 +15,7 @@ const O = { src: '/img/logo/o-color.webp', ancho: 407, alto: 1204 };
 
 /**
  * La misma barra de la web. En computadora: logo, secciones en texto, "Ver la web" y el menú de la persona.
- * En el celular va abajo, al alcance del pulgar: la O, con el número de avisos sin leer, abre los avisos, las secciones y la cuenta, y en el medio cada página pone lo suyo
+ * En el celular va abajo, al alcance del pulgar: la O, con el número de avisos sin leer, abre los avisos (en su pantalla), las secciones y la cuenta, y en el medio cada página pone lo suyo
  * (en Contenido, sus partes con las flechas, la vista previa y el asistente). Si la página no pone nada, se ve su nombre.
  * Deslizar sobre la barra: a los lados pasa de parte, hacia arriba o hacia abajo pasa de sección. Solo cuenta si el dedo
  * empieza en la barra, que no mueve la página, así que no choca con subir y bajar por el contenido.
@@ -29,8 +29,8 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
     ['/panel/reserva', 'Reserva', 'Lo que sale si nadie publica'], ['/panel/historial', 'Historial', 'Publicaciones y cambios'], ['/panel/metricas', 'Métricas', 'Visitas a la web'],
     ...(admin ? [['/panel/equipo', 'Equipo', 'Quién entra al panel'] as [string, string, string]] : []),
   ];
-  const aqui = secciones.find(([href]) => href === ruta)?.[1] ?? (ruta === '/panel/que-me-llega' ? 'Qué me llega' : '');
-  const nuevas = useBandeja().bandeja?.nuevas ?? 0;
+  const aqui = secciones.find(([href]) => href === ruta)?.[1] ?? ({ '/panel/avisos': 'Avisos', '/panel/que-me-llega': 'Qué me llega' }[ruta] ?? '');
+  const { bandeja } = useBandeja(), nuevas = bandeja?.nuevas ?? 0;
 
   // ir a otra página cierra la hoja; esa página ya ocupa el sitio en el historial
   useEffect(() => setAbierto(false, true), [ruta, setAbierto]);
@@ -85,8 +85,13 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
       <div className="fondo-bajo" aria-hidden="true" onClick={cerrar} />
       <div className="barra-hoja hoja-baja" id="barra-hoja" {...gestos}>
         <span className="hoja-asa" aria-hidden="true" />
-        <ListaAvisos alIr={(enlace, fuera, e) => (fuera ? cerrar() : alTocar(enlace)(e))} />
         <nav aria-label="Panel">
+          {/* en la computadora los avisos tienen su sitio en la barra */}
+          {bandeja && (
+            <Link href="/panel/avisos" className="solo-celular" aria-current={ruta === '/panel/avisos' ? 'page' : undefined} onClick={alTocar('/panel/avisos')}>
+              <span className="seccion">Avisos<small>{sinLeer(nuevas)}</small></span><Insignia /><Llegando />
+            </Link>
+          )}
           {secciones.map(([href, texto, breve]) => (
             <Link key={href} href={href} aria-current={ruta === href ? 'page' : undefined} onClick={alTocar(href)}>
               <span className="seccion">{texto}<small>{breve}</small></span><Llegando />
