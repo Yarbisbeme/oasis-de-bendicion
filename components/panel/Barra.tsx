@@ -87,6 +87,16 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
       clearTimeout(reloj);
     };
   }, []);
+  // el teclado del celular: la barra se aparta solo mientras está abierto, no por tener un texto elegido.
+  // Se nota porque lo que se ve de la pantalla encoge sin que la ventana cambie (sin contar acercar con dos dedos)
+  useEffect(() => {
+    const vv = window.visualViewport, raiz = document.documentElement;
+    if (!vv) return;
+    const mirar = () => raiz.classList.toggle('con-teclado', vv.scale < 1.05 && innerHeight - vv.height > 120);
+    mirar();
+    vv.addEventListener('resize', mirar);
+    return () => { vv.removeEventListener('resize', mirar); raiz.classList.remove('con-teclado'); };
+  }, []);
   // al tocar otra sección el menú sigue abierto, con su aviso de carga, y se cierra cuando la página responde
   // la sección elegida en la hoja ocupa la entrada que dejó la hoja: «atrás» vuelve directo a donde estabas
   const alTocar = (href: string) => (e: MouseEvent) => {
