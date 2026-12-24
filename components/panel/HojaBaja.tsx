@@ -28,6 +28,14 @@ export function useDeslizar(alDeslizar: (paso: 1 | -1) => void) {
 let enHistoria = false;
 /** Si una hoja abierta dejó su entrada: lo que se elige en ella la sustituye, para que «atrás» no tenga que pasar dos veces. */
 export const hojaEnHistoria = () => enHistoria;
+/** Cierra la hoja que esté abierta sin volver atrás, porque lo que viene ocupa su entrada. Devuelve si la había:
+    entonces lo siguiente sustituye esa entrada en vez de añadir otra. */
+export function soltarHojas() {
+  const habia = enHistoria;
+  enHistoria = false;
+  if (habia) dispatchEvent(new CustomEvent<string | null>(EVENTO, { detail: null }));
+  return habia;
+}
 
 /** Si la hoja de ese nombre está abierta, cómo cerrarla y lo que necesita para cerrarse deslizándola hacia abajo. */
 export function useHojaBaja(nombre: string) {

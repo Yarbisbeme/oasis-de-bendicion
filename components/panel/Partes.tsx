@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { MouseEvent, ReactNode } from 'react';
-import { abrirHojaBaja, EnBarra, hojaEnHistoria, useDeslizar, useDeslizarPantalla, useHojaBaja } from './HojaBaja';
+import { abrirHojaBaja, EnBarra, hojaEnHistoria, soltarHojas, useDeslizar, useDeslizarPantalla, useHojaBaja } from './HojaBaja';
 import { marcarPaso, type Paso } from './paso';
 
 /** Una parte de la página: se elige con un botón o, si tiene dirección, con un enlace. */
@@ -26,10 +26,12 @@ export function Partes({ items, actual, elegir, etiqueta, acciones }: Props) {
   const antes = items[(i - 1 + items.length) % items.length], despues = items[(i + 1) % items.length];
 
   // la parte nueva entra por el lado hacia el que se va: la siguiente por la derecha, la anterior por la izquierda
+  // con una hoja abierta, se cierra y la parte nueva ocupa su entrada: «atrás» vuelve directo a la parte de antes
   const pasar = (p: Parte, paso: 1 | -1) => {
-    const lado: Paso = paso === 1 ? 'adelante' : 'atras';
+    const lado: Paso = paso === 1 ? 'adelante' : 'atras', sustituye = soltarHojas();
     marcarPaso(lado);
-    if (p.href) router.push(p.href); else { elegir?.(p.clave, false, lado); scrollTo({ top: 0 }); }
+    if (p.href) { if (sustituye) router.replace(p.href); else router.push(p.href); }
+    else { elegir?.(p.clave, sustituye, lado); scrollTo({ top: 0 }); }
   };
   // deslizar a los lados, sobre la barra o en cualquier lugar de la página, hace lo mismo que las flechas
   useDeslizar((paso) => { if (items.length > 1) pasar(paso === 1 ? despues : antes, paso); });
