@@ -60,7 +60,7 @@ body{margin:0;background:#f2f1ed}
 /* ---------- entrar, mi clave y errores ---------- */
 .umbral{min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;background:var(--bg)}
 .umbral-barra{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px var(--pad);border-bottom:1px solid var(--line)}
-.umbral-logo img{display:block;height:44px;width:auto}
+.umbral-logo img{display:block;height:36px;width:auto}
 .umbral-cuerpo{width:100%;padding:36px var(--pad) 40px;display:grid;gap:22px;align-content:start}
 .umbral-intro{color:var(--soft);font-size:15px;max-width:40ch;margin-top:-10px!important}
 .umbral-verso{padding:20px var(--pad) calc(24px + env(safe-area-inset-bottom));border-top:1px solid var(--line);font:italic 400 17px/1.4 var(--serif);color:var(--soft)}
@@ -72,7 +72,7 @@ body{margin:0;background:#f2f1ed}
 .volver:hover{color:var(--ink)!important}
 @media(min-width:900px){
   .umbral-barra{min-height:72px}
-  .umbral-logo img{height:54px}
+  .umbral-logo img{height:42px}
   .umbral-cuerpo{max-width:calc(420px + 2*var(--pad));padding-top:12vh}
   .umbral-verso{font-size:19px}
 }
@@ -159,8 +159,8 @@ html.sin-scroll{overflow:hidden}
 .yo>div :is(a,button):hover{background:var(--night2)}
 @media(min-width:900px){
   .barra{position:sticky;inset:auto;top:0;display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:center;column-gap:32px;height:auto;min-height:72px;padding:0 var(--pad);border-top:0;border-bottom:1px solid var(--line)}
-  .barra-logo{display:block;padding:8px 0}
-  .barra-logo img{display:block;height:54px;width:auto}
+  .barra-logo{display:block;padding:14px 0}
+  .barra-logo img{display:block;height:42px;width:auto}
   .barra-menu,.barra-pagina,.barra-aqui,.fondo-bajo,.hoja-cuenta,.hoja-asa,.barra .seccion small{display:none!important}
   .barra-hoja,.barra.abierta>.barra-hoja{display:contents}
   .barra nav{display:flex;justify-content:flex-end;gap:28px}

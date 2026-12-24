@@ -1,6 +1,6 @@
 'use client';
 
-import { LOGO } from '@/contenido/logo';
+import { MIOB } from '@/contenido/logo';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, type MouseEvent } from 'react';
@@ -112,7 +112,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
   }, []);
   return (
     <header ref={barra} className={abierto ? 'barra abierta' : 'barra'}>
-      <Link href="/panel" className="barra-logo"><img src={LOGO.src} width={LOGO.ancho} height={LOGO.alto} alt="Oasis de Bendición, panel" /></Link>
+      <Link href="/panel" className="barra-logo"><img src={MIOB.src} width={MIOB.ancho} height={MIOB.alto} alt="MIOB, panel" /></Link>
       <button type="button" className="barra-menu" aria-label={nuevas ? `Secciones del panel y avisos, ${nuevas} sin leer` : 'Secciones del panel y avisos'} aria-expanded={abierto} aria-controls="barra-hoja" onClick={() => (abierto ? cerrar() : abrirHojaBaja('secciones'))}>
         <img src={O.src} width={O.ancho} height={O.alto} alt="" />
         <Insignia />

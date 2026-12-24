@@ -14,7 +14,7 @@ export function Menu({ t, logo, enInicio = false, actividades = false }: { t: Te
   ];
   return (
     <nav className="over" aria-label="Principal">
-      <a className={blanco ? 'logo dos' : 'logo'} href={enInicio ? '#inicio' : '/'} aria-label="Oasis de Bendición, inicio">
+      <a className={blanco ? 'logo dos' : 'logo'} href={enInicio ? '#inicio' : '/'} aria-label="Oasis de Bendición II, inicio">
         <img src={logo.src} width={logo.ancho} height={logo.alto} alt="" />
         {blanco && <img src={blanco.src} width={blanco.ancho} height={blanco.alto} alt="" />}
       </a>
