@@ -1,11 +1,38 @@
 /* La sección Actividades. La usan la web y el panel, para que se vea igual. */
-.act-cabeza{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:40px}
-.act-titulo{container-type:inline-size}
-.act-rotulo{margin:0 0 22px;font:500 15px/1 var(--title);color:var(--goldink)}
-/* una sola línea en un espacio de altura fija: si el mes es largo, la letra se achica */
-.act-titulo h2{--max:clamp(96px,13.6vw,196px);display:flex;align-items:flex-end;height:calc(var(--max)*.87);white-space:nowrap;font-size:min(var(--max),calc(100cqw/(var(--n)*.56)));line-height:.86;letter-spacing:-.06em;color:var(--blue)}
-.act-verso{max-width:24ch;font:italic 400 clamp(22px,2vw,28px)/1.25 var(--serif);text-wrap:balance}
+/* cabecera: el rótulo y el botón Calendario en una línea; debajo, el mes que se ve en la tira, con su año.
+   El mes tiene siempre el mismo tamaño, sea largo o corto, para que nada salte al cambiar. */
+.act-cabeza{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"rot abrir" "mes verso";align-items:center;column-gap:40px}
+.act-rotulo{grid-area:rot;margin:0;font:600 clamp(20px,1.8vw,26px)/1.1 var(--title);letter-spacing:-.02em;color:var(--ink)}
+.act-abrir{grid-area:abrir;justify-self:end;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border:1px solid rgba(20,21,24,.25);border-radius:4px;background:none;color:var(--blue);font:600 15px/1 var(--title);cursor:pointer;transition:border-color .2s,background .2s}
+.act-abrir:hover{border-color:var(--blue)}
+.act-abrir:disabled{cursor:default}
+.act-mes{--lado:420px;grid-area:mes;align-self:end;display:flex;align-items:baseline;gap:.16em;margin:clamp(18px,2.2vw,32px) 0 0;white-space:nowrap;font-size:max(48px,min(160px,calc((100cqw - var(--lado))/5.9)));font-weight:800;line-height:.9;letter-spacing:-.05em;color:var(--blue)}
+.sin-verso .act-mes{--lado:0px}
+.act-mes-nombre{animation:act-mes .45s var(--ease)}
+@keyframes act-mes{from{opacity:0;translate:0 .06em}}
+.act-anio{font:500 clamp(17px,1.5vw,22px)/1 var(--title);letter-spacing:0;color:var(--soft)}
+.act-verso{grid-area:verso;align-self:end;justify-self:end;max-width:24ch;margin:0;font:italic 400 clamp(22px,2vw,28px)/1.25 var(--serif);text-wrap:balance}
 .act-verso span{display:block;margin-top:10px;font:500 15px var(--title);color:var(--goldink)}
+/* la tira de días: todo el año desde el mes de hoy, se desliza con el dedo o se arrastra con el ratón */
+.act-tira{position:relative;margin-top:clamp(28px,3.4vw,48px);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;border-block:1px solid var(--line);cursor:grab;user-select:none;-webkit-user-select:none}
+.act-tira::-webkit-scrollbar{display:none}
+.act-tira.arrastra{cursor:grabbing;scroll-snap-type:none}
+.act-tira ul{display:flex;gap:3px;width:max-content;margin:0;padding:0;list-style:none}
+.act-tira li{flex:none;width:44px;padding:6px 0;scroll-snap-align:start}
+.act-tira li>*{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:60px;padding:0;border:0;border-radius:8px;background:none;color:var(--soft);font:500 11px/1 var(--title);transition:background .4s,color .4s}
+.act-tira b{font-size:15px;font-weight:500}
+.act-tira button{cursor:pointer}
+.act-tira .actual>*{background:var(--blue);color:#fff}
+.act-tira .otra>*{background:var(--gold);color:var(--ink)}
+.act-tira :is(.actual,.otra) b{font-weight:700}
+.act-tira .mes>*{border-left:2px solid var(--blue)}
+.act-tira .pasado{opacity:.4}
+.act-tira i,.act-cal-rejilla i{display:block;width:14px;height:2px}
+.act-tira .hoy i,.act-cal-rejilla .hoy i{background:var(--blue)}
+.act-tira .actual.hoy i,.act-cal-rejilla .actual.hoy i{background:#fff}
+/* entre la tira y el carrusel: si el mes que se ve no tiene actividades, lo dice. Su alto no cambia, para que nada se mueva */
+.act-nota{display:flex;flex-wrap:wrap;align-items:center;gap:0 .35em;min-height:clamp(32px,3.9vw,56px);margin:0;font:400 15px/1.3 var(--title);color:var(--soft)}
+.act-enlace{padding:0;border:0;background:none;font:inherit;font-weight:600;color:var(--blue);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .act-dias{margin:clamp(28px,3.4vw,48px) 0 clamp(32px,3.9vw,56px);overflow:hidden;border-block:1px solid var(--line)}
 .act-dias ul{display:flex;gap:3px;margin:0;padding:0;list-style:none;transition:transform .7s var(--ease)}
 .act-dias li{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:60px;margin:6px 0;border-radius:8px;color:var(--soft);font-size:11px;font-weight:500;line-height:1}
@@ -36,15 +63,20 @@
 .actividades .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* celular: la siguiente asoma a la derecha; barritas centradas y flechas debajo */
 @media(max-width:759px){
-  .act-cabeza{display:block}
-  .act-rotulo{margin-bottom:18px;font-size:14px}
+  .act-cabeza{grid-template-areas:"rot abrir" "mes mes"}
+  .act-mes{--lado:0px}
   .act-verso{display:none}
-  .act-dias,.act-pista{margin-inline:calc(-1*max(4vw,16px))}
+  .act-tira{margin-top:22px;scroll-padding-inline:max(4vw,16px)}
+  .act-tira ul{padding-inline:max(4vw,16px)}
+  .act-tira li{width:40px}
+  .act-tira li>*{height:52px}
+  .act-nota{min-height:30px;font-size:14px}
+  .act-dias,.act-pista,.act-tira{margin-inline:calc(-1*max(4vw,16px))}
   .act-dias{margin-top:22px;margin-bottom:28px}
   .act-dias ul{padding-inline:max(4vw,16px)}
   .act-dias li{flex:none;width:40px;height:52px}
 }
-@media(min-width:760px) and (max-width:1099px){.act-dias li{flex:none;width:40px}}
+@media(min-width:760px) and (max-width:1099px){.act-dias li{flex:none;width:40px}.act-mes{--lado:320px}}
 @media(max-width:759px){
   .act-pista{gap:12px;padding:0 74px 0 max(4vw,16px);scroll-padding-left:max(4vw,16px)}
   .act-pista>li{width:min(calc(100vw - 90px),420px);display:block;transition:opacity .5s}
@@ -60,4 +92,47 @@
   .act-barras button{flex:1;width:auto}
   .act-flechas button{width:56px}
 }
-@media(prefers-reduced-motion:reduce){.act-dias ul,.act-pista>li,.act-barras i{transition:none}}
+
+
+/* el calendario de la iglesia: hoja desde abajo en el celular, ventana en el centro en computadora.
+   Tiene siempre el mismo alto: el mes son seis semanas y la lista se desplaza dentro */
+dialog.act-cal{box-sizing:border-box;width:100%;max-width:none;height:min(640px,calc(100dvh - 40px));max-height:none;margin:auto 0 0;padding:0;border:0;border-radius:14px 14px 0 0;background:var(--paper);color:var(--ink);overflow:hidden;font-family:var(--title)}
+dialog.act-cal[open]{display:flex;flex-direction:column}
+dialog.act-cal::backdrop{background:rgba(18,19,22,.5)}
+.act-cal-cabeza{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 16px 0}
+.act-cal-cabeza h3{margin:0;font:600 20px/1.1 var(--title);letter-spacing:-.02em}
+.act-cerrar{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid rgba(20,21,24,.25);border-radius:4px;background:none;color:var(--ink);cursor:pointer}
+.act-cal-meses{flex:none;display:flex;gap:22px;margin-top:10px;padding:0 16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.act-cal-meses::-webkit-scrollbar{display:none}
+.act-cal-meses button{position:relative;flex:none;height:46px;padding:0;border:0;background:none;font:500 16px/1 var(--title);color:var(--soft);white-space:nowrap;cursor:pointer}
+.act-cal-meses .hay{font-weight:600;color:var(--ink)}
+.act-cal-meses [aria-selected="true"]{font-weight:700;color:var(--ink)}
+.act-cal-meses button::after{content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--blue);transform:scaleX(0);transition:transform .3s var(--ease)}
+.act-cal-meses [aria-selected="true"]::after{transform:none}
+.act-cal-cuerpo{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 16px 28px}
+.act-cal-mes{overflow:hidden}
+.act-cal-semana,.act-cal-rejilla{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.act-cal-semana span{text-align:center;font:500 12px/1 var(--title);color:var(--soft)}
+.act-cal-rejilla{margin-top:10px;touch-action:pan-y}
+.act-cal-rejilla>*{height:44px}
+.act-cal-rejilla button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;border-radius:6px;background:none;color:var(--soft);font:500 15px/1 var(--title);transition:background .3s,color .3s}
+.act-cal-rejilla button:disabled{cursor:default}
+.act-cal-rejilla .pasado{opacity:.4}
+.act-cal-rejilla .otra{background:var(--gold);color:var(--ink);font-weight:700;cursor:pointer}
+.act-cal-rejilla .actual{background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+.act-cal-rejilla.entra-der{animation:act-entra-der .32s var(--ease)}
+.act-cal-rejilla.entra-izq{animation:act-entra-izq .32s var(--ease)}
+@keyframes act-entra-der{from{opacity:.15;translate:28px 0}}
+@keyframes act-entra-izq{from{opacity:.15;translate:-28px 0}}
+.act-cal-lista{margin:20px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.act-cal-lista li{border-bottom:1px solid var(--line)}
+.act-cal-lista button{display:grid;grid-template-columns:52px minmax(0,1fr) 42px;gap:12px;align-items:center;width:100%;padding:12px 0;border:0;background:none;color:var(--ink);font-family:var(--title);text-align:left;cursor:pointer;transition:background .2s}
+.act-cal-num{font:800 34px/1 var(--title);letter-spacing:-.05em;color:var(--blue)}
+.act-cal-num small{display:block;margin-top:4px;font:500 12px/1 var(--title);letter-spacing:0;color:var(--soft)}
+.act-cal-que b{display:block;font-size:17px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.act-cal-que span{display:block;margin-top:3px;font-size:14px;line-height:1.35;color:var(--soft)}
+.act-cal-lista img{display:block;width:42px;height:56px;object-fit:cover;border-radius:4px}
+.act-cal-vacio{margin:20px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:15px;line-height:1.4;color:var(--soft)}
+@media(hover:hover){.act-cal-lista button:hover{background:rgba(20,21,24,.04)}.act-cal-rejilla :is(.otra,.actual):hover{filter:brightness(1.06)}}
+@media(min-width:760px){dialog.act-cal{width:460px;height:min(680px,calc(100dvh - 48px));margin:auto;border-radius:14px}}
+@media(prefers-reduced-motion:reduce){.act-dias ul,.act-pista>li,.act-barras i,.act-tira li>*,.act-cal-meses button::after{transition:none}.act-mes-nombre,.act-cal-rejilla{animation:none}}

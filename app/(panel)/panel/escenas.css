@@ -220,11 +220,11 @@
 /* ---------- actividades: la sección de la web, un poco más pequeña ---------- */
 .escena.actividades{--r:14px;display:block;box-shadow:inset 0 0 0 1px var(--line)}
 .escena.actividades .marco{border-radius:14px}
-.act-cabeza .act-rotulo{font-size:16px}
-.act-lado{display:grid;gap:10px;width:min(26cqw,280px)}
+.act-cabeza .act-rotulo{font-size:18px}
+.act-lado{grid-area:verso;align-self:end;display:grid;gap:10px;width:min(26cqw,280px)}
+.escena .act-mes{--lado:calc(min(26cqw,280px) + 40px);font-family:var(--title)}
 .act-pista{overflow:visible;user-select:auto}
 .act-una{width:100%;display:grid;grid-template-columns:minmax(0,42cqw) minmax(0,1fr);gap:clamp(24px,5cqw,64px);align-items:end}
-.act-titulo h2{font-family:var(--title);font-weight:700}
 .act-txt h3{font-family:var(--title)}
 .act-control button:disabled{opacity:.35}
 
@@ -238,7 +238,6 @@
 .menu-web img{max-width:180px;object-fit:contain}
 
 @media(min-width:760px){
-  .act-titulo h2{--max:clamp(84px,15vw,150px)}
   .act-txt h3{font-size:clamp(34px,6.4cqw,64px)}
   .act-desc{font-size:18px}
 }
@@ -252,9 +251,9 @@
   .puertas .puerta .marco{aspect-ratio:3/4;height:auto}
   .puertas .puerta .ab{position:relative}
   .puertas .ab strong{font-size:calc(17cqw*var(--k,1))}
-  .act-cabeza{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
-  .act-titulo h2{--max:clamp(64px,24vw,120px)}
-  .act-lado{width:100%}
+  .act-cabeza{grid-template-areas:"rot abrir" "mes mes" "verso verso";row-gap:0}
+  .escena .act-mes{--lado:0px}
+  .act-lado{width:100%;margin-top:18px}
   .act-dias,.act-pista{margin-inline:0}
   .act-dias ul{padding-inline:0}
   .act-pista{padding:0;display:block}
