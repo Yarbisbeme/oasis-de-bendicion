@@ -8,7 +8,7 @@ import type { Contenido } from './tipos';
 
 /* Cuenta en español lo que la base anotó: qué parte cambió, qué decía antes y qué dice ahora. */
 
-export type Fila = { id: number; cuando: string; nombre: string; area: string; campo: string; antes: unknown; despues: unknown };
+export type Fila = { id: number; cuando: string; quien?: string | null; nombre: string; area: string; campo: string; antes: unknown; despues: unknown; nota?: string | null };
 /** Un texto o una foto, antes y después. Sin "antes" se agregó; sin "despues" se quitó. */
 export type Cambio = { que: string; antes?: string; despues?: string; foto?: true };
 export type Contado = { donde: string; que: string; cambios: Cambio[] };
@@ -95,6 +95,7 @@ const ROL: Record<string, string> = { admin: 'Administrador', editor: 'Editor' }
 export function contar(f: Fila, c?: Pick<Contenido, 'nombres'>): Contado | null {
   const a = f.antes, d = f.despues, da = esObj(a) ? a : {}, dd = esObj(d) ? d : {};
   if (f.area === 'contenido') {
+    if (f.campo === 'publicado') return { donde: 'Web', que: `Publicó ${texto(dd.partes) || 'los cambios'}`, cambios: [] };
     if (f.campo.startsWith('textos.')) {
       const t = TEXTOS[f.campo.slice(7) as ClaveTexto];
       // sin valor guardado se ve el texto de siempre
@@ -110,6 +111,10 @@ export function contar(f: Fila, c?: Pick<Contenido, 'nombres'>): Contado | null 
     const cambios = f.campo === 'cambio' ? [...diferencias(texto(da.texto), texto(dd.texto), 'Texto'), ...(dd.medios ? [{ que: 'Fotos, video o diseño' }] : [])]
       : [{ que: 'Texto', ...(f.campo === 'quitada' ? { antes: texto(da.texto) || 'Sin texto' } : { despues: texto(dd.texto) || 'Sin texto' }) }];
     return { donde: 'Instagram', que, cambios };
+  }
+  if (f.area === 'disenos') {
+    const n = texto(dd.nombre) || texto(da.nombre), que = { nueva: `Guardó la plantilla «${n}»`, cambio: `Cambió la plantilla «${n}»`, quitada: `Quitó la plantilla «${n}»` }[f.campo];
+    return que ? { donde: 'Diseños', que, cambios: [] } : null;
   }
   if (f.area === 'reserva') {
     const que = { propuesta: 'Propuso algo para la reserva', agregada: 'Agregó algo a la reserva', aprobada: 'Aprobó algo de la reserva', quitada: 'Quitó algo de la reserva', encendida: 'Encendió el cambio automático', apagada: 'Apagó el cambio automático' }[f.campo];

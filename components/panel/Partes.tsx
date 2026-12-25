@@ -7,7 +7,8 @@ import { abrirHojaBaja, EnBarra, hojaEnHistoria, soltarHojas, useDeslizar, useDe
 import { marcarPaso, type Paso } from './paso';
 
 /** Una parte de la página: se elige con un botón o, si tiene dirección, con un enlace. */
-export type Parte = { clave: string; nombre: string; breve?: string; cambio?: boolean; href?: string };
+/** marca: lo que tiene de distinto, en palabras (tuyo sin avisar, nuevo de alguien, sin publicar). */
+export type Parte = { clave: string; nombre: string; breve?: string; cambio?: boolean; marca?: string; tono?: 'tuyo' | 'otro' | 'web'; href?: string };
 type Props = { items: Parte[]; actual: string; elegir?: (clave: string, reemplazar?: boolean, paso?: Paso) => void; etiqueta: string; acciones?: ReactNode };
 
 const Flecha = ({ d }: { d: string }) => <svg viewBox="0 0 22 22" aria-hidden="true"><path d={d} /></svg>;
@@ -57,7 +58,7 @@ export function Partes({ items, actual, elegir, etiqueta, acciones }: Props) {
     <EnBarra>
       {items.length > 1 && ir(antes, 'partes-flecha', <Flecha d={IZQ} />, `Anterior: ${antes.nombre}`)}
       <button type="button" className="partes-nombre" aria-expanded={abierta} aria-controls="partes-hoja" onClick={() => (abierta ? setAbierta(false) : abrirHojaBaja('partes'))}>
-        <span key={aqui.clave}>{aqui.nombre}</span>
+        <span key={aqui.clave} className="partes-aqui"><span>{aqui.nombre}</span>{aqui.marca && <small className={aqui.tono}><span className="oculto">, </span>{aqui.marca}</small>}</span>
         <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 9l4-4 4 4" /></svg>
       </button>
       {items.length > 1 && ir(despues, 'partes-flecha', <Flecha d={DER} />, `Siguiente: ${despues.nombre}`)}
@@ -73,9 +74,10 @@ export function Partes({ items, actual, elegir, etiqueta, acciones }: Props) {
                   <>
                     <span className="parte-num" aria-hidden="true">{String(n + 1).padStart(2, '0')}</span>
                     <span className="parte-texto">
-                      <span className="parte-nombre">{p.nombre}{p.cambio && <i className="parte-cambio"><span className="oculto">, con cambios sin publicar</span></i>}</span>
+                      <span className="parte-nombre">{p.nombre}{p.cambio && !p.marca && <i className="parte-cambio"><span className="oculto">, con cambios sin publicar</span></i>}</span>
                       {p.breve && <small>{p.breve}</small>}
                     </span>
+                    {p.marca && <span className={`parte-marca ${p.tono ?? 'web'}`}><span className="oculto">, </span>{p.marca}</span>}
                   </>
                 ), undefined, true)}
               </li>

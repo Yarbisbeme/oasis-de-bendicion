@@ -6,7 +6,7 @@ export type Grupo = 'publicar' | 'fallo' | 'trabajo' | 'recordatorio' | 'web';
 export const GRUPOS: { id: Grupo; nombre: string; detalle: string; soloAdmin?: boolean; porDefecto: boolean }[] = [
   { id: 'publicar', nombre: 'Lo que espera que publiques', detalle: 'Cambios de la web y publicaciones de Instagram', soloAdmin: true, porDefecto: true },
   { id: 'fallo', nombre: 'Algo falló o está por vencer', detalle: 'Publicaciones que no salieron y permisos de Meta', porDefecto: true },
-  { id: 'trabajo', nombre: 'Lo que pasó con tu trabajo', detalle: 'Publicado, programado, quitado o aprobado', porDefecto: true },
+  { id: 'trabajo', nombre: 'Lo que pasó con tu trabajo', detalle: 'Publicado, programado, quitado o aprobado, y lo que avisa el equipo', porDefecto: true },
   { id: 'recordatorio', nombre: 'Actividades que se acercan', detalle: '5 días antes de que empiecen', porDefecto: true },
   { id: 'web', nombre: 'La Reserva y la web sola', detalle: 'Propuestas, aprobadas y cambios automáticos', porDefecto: false },
 ];
@@ -18,6 +18,7 @@ export function accion(n: Pick<Notificacion, 'tipo' | 'enlace'>): string {
   if (n.enlace.startsWith('https://www.instagram.com/')) return 'Verla en Instagram';
   switch (n.tipo) {
     case 'aviso': return 'Revisar cambios';
+    case 'compartido': return 'Ver los cambios';
     case 'ig_aprobar': return 'Revisar y publicar';
     case 'ig_fallo': case 'fb_fallo': return 'Ver qué pasó';
     case 'publicado': case 'web_sola': return 'Ver la web';

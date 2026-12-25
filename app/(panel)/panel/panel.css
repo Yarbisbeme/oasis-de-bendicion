@@ -621,3 +621,4 @@ html.sin-scroll{overflow:hidden}
   .ig-armar>.acciones{position:sticky;bottom:var(--bajo);z-index:5;margin-inline:calc(-1*var(--pad));padding:10px var(--pad);background:var(--bg);border-top:1px solid var(--line)}
   html.con-teclado .dentro:has(.hoja :is(textarea,select,input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden])):focus) .ig-armar>.acciones{position:static;margin-inline:0;padding-inline:0;border-top:0}
 }
+.barra .seccion small.con-cambios{color:var(--goldink);font-weight:600}

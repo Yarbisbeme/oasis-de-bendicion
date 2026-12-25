@@ -6,7 +6,7 @@ import { updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { z } from 'zod';
-import { ETIQUETA } from '@/contenido';
+import { ETIQUETA, leerPublicado } from '@/contenido';
 import { esquemaContenido, esquemaFoto, esquemaFrase, primerError } from '@/contenido/esquema';
 import { conHorario } from '@/contenido/horario';
 import { CUBO_IG, MAX_FOTOS, type MedioIG } from '@/contenido/instagram';
@@ -22,6 +22,9 @@ import { repartir } from '@/servidor/telefono';
 import { clienteServidor, clienteSesion, configurado } from '@/servidor/supabase';
 import type { Aviso } from '@/servidor/avisos';
 import { nombreZona, zonas, type Zona } from '@/contenido/textos';
+import { camposDe, enLista, igual, juntar, poner, valor, zonaDe } from '@/contenido/campos';
+import { leerBorrador } from '@/servidor/borrador';
+import { leerAutores, leerMios, type Autor } from '@/servidor/mios';
 import { GRUPOS, type Grupo } from '@/contenido/avisos';
 
 /* Cada acción es una puerta pública: todas comprueban quién llama y qué manda. */
@@ -88,15 +91,22 @@ export async function cambiarClave(_: EstadoForm, datos: FormData): Promise<Esta
 
 /* ---------- contenido ---------- */
 
-export async function guardar(contenido: Contenido, revision: number): Promise<Hecho<{ revision: number }>> {
-  if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
+/** Lo que se guarda, como se guarda: los horarios ordenados y con su día, y sin fecha de fin donde no hace falta. */
+function limpiar(contenido: Contenido): { ok: true; c: Contenido } | Fallo {
   const leido = esquemaContenido.safeParse(contenido);
   if (!leido.success) return fallo(primerError(leido.error, contenido));
   const limpio = { ...leido.data, reuniones: leido.data.reuniones.map(conHorario).sort((a, b) => a.diaSemana - b.diaSemana) };
   // un solo día no lleva fecha de fin; sin ninguna, el campo no se guarda
   if (limpio.actividades?.length) limpio.actividades = limpio.actividades.map(({ fin, ...a }) => (fin && fin !== a.inicio ? { ...a, fin } : a));
   else delete limpio.actividades;
-  return guardarBorrador(limpio, z.number().int().parse(revision));
+  return { ok: true, c: limpio };
+}
+
+export async function guardar(contenido: Contenido, revision: number): Promise<Hecho<{ revision: number }>> {
+  if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
+  const l = limpiar(contenido);
+  if (!l.ok) return l;
+  return guardarBorrador(l.c, z.number().int().parse(revision));
 }
 
 async function guardarBorrador(contenido: Contenido, revision: number): Promise<Hecho<{ revision: number }>> {
@@ -110,13 +120,85 @@ export async function ponerAlDia(): Promise<void> {
   if (await conPermiso('editor')) alDia();
 }
 
-export async function publicar(revision: number): Promise<Hecho> {
+export async function publicar(revision: number, cuales: Zona[] = []): Promise<Hecho> {
   if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede publicar.');
-  const { error } = await (await clienteSesion()).rpc('publicar', { p_revision: z.number().int().parse(revision) });
+  const supabase = await clienteSesion(), p_revision = z.number().int().parse(revision);
+  const partes = z.array(z.enum(zonas)).max(zonas.length).parse(cuales);
+  const { data: b } = await supabase.from('borrador').select('nombres:contenido->nombres').single();
+  let { error } = await supabase.rpc('publicar', { p_revision, p_partes: enLista(partes.map((p) => nombreZona({ nombres: b?.nombres as Contenido['nombres'] }, p))).slice(0, 400) });
+  // la base todavía no tiene los borradores de cada quien: se publica como antes
+  if (error?.code === 'PGRST202') ({ error } = await supabase.rpc('publicar', { p_revision }));
   if (error) return error.message === 'conflicto' ? fallo(CONFLICTO, true) : fallo('No se pudo publicar. La web sigue como estaba.');
   updateTag(ETIQUETA);
   sonar();
   return { ok: true };
+}
+
+/* ---------- lo de cada quien ---------- */
+
+const esquemaCampo = z.string().regex(/^[a-z]+(\.[A-Za-z0-9]+)?$/).max(60);
+
+/** Guarda lo que esta persona cambió, solo para ella. Se comprueba entero, como si se fuera a publicar. */
+export async function guardarMios(contenido: Contenido, campos: string[], bases: Record<string, unknown>): Promise<Hecho<{ actualizado: string }>> {
+  if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
+  const l = limpiar(contenido);
+  if (!l.ok) return l;
+  const lista = z.array(esquemaCampo).max(200).parse(campos), b = z.record(esquemaCampo, z.unknown()).parse(bases);
+  const cambios = Object.fromEntries(lista.map((k) => [k, valor(l.c, k)]));
+  const soloBases = Object.fromEntries(lista.map((k) => [k, b[k] ?? null]));
+  const { data, error } = await (await clienteSesion()).rpc('guardar_mis_cambios', { p_cambios: cambios, p_bases: soloBases });
+  if (error) return fallo(error.code === 'PGRST202' ? 'Falta instalar los borradores de cada quien en la base de datos.' : 'No se pudo guardar. Tus cambios siguen en este aparato.');
+  return { ok: true, actualizado: data };
+}
+
+/** Lo último del equipo, para ver lo que otros avisaron mientras se edita. */
+export async function leerEquipo(): Promise<Hecho<{ contenido: Contenido; revision: number; publicado: Contenido; autores: Record<string, Autor> }>> {
+  if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
+  const [b, publicado, autores] = await Promise.all([leerBorrador(), leerPublicado(), leerAutores()]);
+  if (!b) return fallo(SIN_SESION);
+  return { ok: true, contenido: b.contenido, revision: b.revision, publicado, autores };
+}
+
+/** Dos personas cambiaron lo mismo de distinta forma: elige quien avisa. */
+export type Choque = { campo: string; zona: Zona | null; mio: unknown; suyo: unknown; quien: string };
+export type Eleccion = 'mio' | 'suyo';
+
+/**
+ * Pasa lo de esta persona al borrador del equipo, lo anota y le avisa a los demás.
+ * Lo que otra persona cambió después en otro lado se respeta; si cambiaron lo mismo, devuelve los choques para que elija.
+ */
+export async function compartir(elecciones: Record<string, Eleccion>, nota: string): Promise<Hecho<{ contenido: Contenido; revision: number; aviso: Aviso | null }> | (Fallo & { choques: Choque[] })> {
+  const yo = await conPermiso('editor');
+  if (!yo) return fallo(SIN_SESION);
+  const elegido = z.record(esquemaCampo, z.enum(['mio', 'suyo'])).parse(elecciones);
+  const texto = z.string().max(300).parse(nota).trim();
+  const supabase = await clienteSesion();
+  for (let intento = 0; intento < 3; intento++) {
+    const [mios, b, publicado, autores] = await Promise.all([leerMios(), leerBorrador(), leerPublicado(), leerAutores()]);
+    if (!mios || !b) return fallo('Falta instalar los borradores de cada quien en la base de datos.');
+    const equipo = b.contenido;
+    let nuevo = equipo;
+    const choques: Choque[] = [];
+    for (const [k, mio] of Object.entries(mios.cambios)) {
+      const suyo = valor(equipo, k), j = juntar(k in mios.bases ? mios.bases[k] : suyo, mio, suyo);
+      if (j.choque && !elegido[k]) choques.push({ campo: k, zona: zonaDe(k), mio, suyo, quien: autores[k]?.quien !== yo.id && autores[k]?.nombre || 'Otra persona' });
+      nuevo = poner(nuevo, k, structuredClone(j.choque ? (elegido[k] === 'suyo' ? suyo : mio) : j.valor));
+    }
+    if (choques.length) return { ...fallo('Otra persona cambió lo mismo que tú. Elige qué queda.'), choques };
+    const l = limpiar(nuevo);
+    if (!l.ok) return l;
+    const todos = [...new Set([...camposDe(equipo), ...camposDe(l.c)])];
+    const cambiadas = zonas.filter((z) => todos.some((k) => zonaDe(k) === z && !igual(valor(equipo, k), valor(l.c, k))));
+    const partes = enLista(cambiadas.map((z) => nombreZona(l.c, z))) || 'los nombres del panel';
+    const { data, error } = await supabase.rpc('compartir', { p_contenido: l.c, p_revision: b.revision, p_partes: partes.slice(0, 400), p_nota: texto || null });
+    if (error?.message === 'conflicto') continue;
+    if (error) return fallo('No se pudo avisar. Tus cambios siguen guardados; inténtalo otra vez.');
+    sonar();
+    alDia();
+    const aviso = yo.rol === 'editor' && data !== b.revision && !igual(l.c, publicado) ? { creado: new Date().toISOString(), revision: data, atendido: false, publicado: false } : null;
+    return { ok: true, contenido: l.c, revision: data, aviso };
+  }
+  return fallo('Otras personas están avisando a la vez. Espera un momento e inténtalo otra vez.');
 }
 
 /** Un editor no publica: le avisa a los administradores de que hay cambios listos. */

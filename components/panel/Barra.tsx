@@ -3,7 +3,7 @@
 import { MIOB } from '@/contenido/logo';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { BotonEnvio, Llegando } from './Espera';
 import { AvisosBarra, Insignia, sinLeer, useBandeja } from './Bandeja';
 import { abrirHojaBaja, avisarDeslizar, hojaEnHistoria, soltarHojas, useHojaBaja } from './HojaBaja';
@@ -18,6 +18,19 @@ import { marcarPaso } from './paso';
  * Deslizar sobre la barra: a los lados pasa de parte, hacia arriba o hacia abajo pasa de sección. Solo cuenta si el dedo
  * empieza en la barra, que no mueve la página, así que no choca con subir y bajar por el contenido.
  */
+/** Lo que tiene Contenido de distinto (tuyo sin avisar, nuevo de alguien, sin publicar), como lo dejó el editor. */
+const RESUMEN = 'oasis-resumen-contenido';
+function useResumen() {
+  const [texto, setTexto] = useState('');
+  useEffect(() => {
+    try { setTexto(localStorage.getItem(RESUMEN) ? JSON.parse(localStorage.getItem(RESUMEN)!) : ''); } catch { /* sin almacenamiento: solo en Contenido */ }
+    const oir = (e: Event) => setTexto((e as CustomEvent<string>).detail);
+    addEventListener(RESUMEN, oir);
+    return () => removeEventListener(RESUMEN, oir);
+  }, []);
+  return texto;
+}
+
 export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string; salir: () => Promise<void> }) {
   const ruta = usePathname();
   const router = useRouter();
@@ -28,7 +41,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
     ...(admin ? [['/panel/equipo', 'Equipo', 'Quién entra al panel'] as [string, string, string]] : []),
   ];
   const aqui = secciones.find(([href]) => href === ruta)?.[1] ?? ({ '/panel/avisos': 'Avisos', '/panel/que-me-llega': 'Qué me llega' }[ruta] ?? '');
-  const { bandeja } = useBandeja(), nuevas = bandeja?.nuevas ?? 0;
+  const { bandeja } = useBandeja(), nuevas = bandeja?.nuevas ?? 0, resumen = useResumen();
 
   // ir a otra página cierra la hoja; esa página ya ocupa el sitio en el historial
   useEffect(() => setAbierto(false, true), [ruta, setAbierto]);
@@ -130,7 +143,7 @@ export function Barra({ admin, nombre, salir }: { admin: boolean; nombre: string
           )}
           {secciones.map(([href, texto, breve]) => (
             <Link key={href} href={href} aria-current={ruta === href ? 'page' : undefined} onClick={alTocar(href)}>
-              <span className="seccion">{texto}<small>{breve}</small></span><Llegando />
+              <span className="seccion">{texto}<small className={href === '/panel' && resumen ? 'con-cambios' : undefined}>{href === '/panel' && resumen ? resumen : breve}</small></span><Llegando />
             </Link>
           ))}
         </nav>

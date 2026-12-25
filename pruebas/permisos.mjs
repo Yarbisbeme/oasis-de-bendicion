@@ -167,6 +167,17 @@ try {
   const hecho = await suyo();
   ok('quitar no es publicar, y publicar atiende a todos', quitado.atendido && !quitado.publicado && hecho.atendido && hecho.publicado && (await espera(admin.c)) === 0);
 
+  // lo de cada quien: solo lo ve esa persona, y avisar lo pasa al equipo sin pisar a nadie
+  const mios = (p, cambios = {}, bases = {}) => p.c.rpc('guardar_mis_cambios', { p_cambios: cambios, p_bases: bases });
+  ok('cada quien guarda lo suyo', !(await mios(editor, { 'textos.calle': 'Mía' }, { 'textos.calle': null })).error);
+  ok('nadie más ve lo de otro', (await admin.c.from('mis_cambios').select('quien')).data.length === 0 && (await editor.c.from('mis_cambios').select('quien')).data.length === 1);
+  ok('alguien de fuera no guarda ni avisa', (await mios({ c: extrano.c }, { a: 1 })).error && (await extrano.c.rpc('compartir', { p_contenido: {}, p_revision: await rev(), p_partes: 'x', p_nota: null })).error);
+  const r2 = await rev(), b2 = (await raiz.from('borrador').select('contenido').single()).data.contenido ?? {};
+  ok('avisar con una revisión vieja no pisa a nadie', (await editor.c.rpc('compartir', { p_contenido: b2, p_revision: r2 - 1, p_partes: 'Menú y pie', p_nota: null })).error?.message === 'conflicto');
+  const comp = await editor.c.rpc('compartir', { p_contenido: { ...b2, textos: { ...b2.textos, calle: 'Compartida' } }, p_revision: r2, p_partes: 'Menú y pie', p_nota: 'prueba' });
+  ok('avisar lo pasa al equipo, lo anota con su nota y quita lo suyo', !comp.error && comp.data === r2 + 1 && (await reg('textos.calle')).at(-1)?.nota === 'prueba' && (await editor.c.from('mis_cambios').select('quien')).data.length === 0);
+  ok('un editor no publica tampoco con las partes', (await editor.c.rpc('publicar', { p_revision: await rev(), p_partes: 'x' })).error);
+
   await admin.c.from('perfiles').update({ activo: false }).eq('id', editor.id);
   ok('quitar el acceso surte efecto al momento', (await guardar(editor, await rev())).error?.message === 'sin_permiso');
 } finally {
