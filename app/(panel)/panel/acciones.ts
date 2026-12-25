@@ -2,7 +2,7 @@
 
 import { randomInt, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
-import { refresh, updateTag } from 'next/cache';
+import { updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { z } from 'zod';
@@ -13,6 +13,7 @@ import { CUBO_IG, MAX_FOTOS, type MedioIG } from '@/contenido/instagram';
 import { MAX_FOTOS_HOJA } from '@/contenido/plantillas';
 import type { Contenido, Foto, Frase } from '@/contenido/tipos';
 import { aInstante, problemaHora } from '@/contenido/programar';
+import { alDia } from '@/servidor/aldia';
 import { EN_MARCHA, publicarEnFacebook, tomarFacebook } from '@/servidor/facebook';
 import { enviar, esquemaPublicacion, ponerHora, seguir, vigilar } from '@/servidor/instagram';
 import { borrarDe } from '@/servidor/medios';
@@ -104,6 +105,11 @@ async function guardarBorrador(contenido: Contenido, revision: number): Promise<
   return { ok: true, revision: data };
 }
 
+/** Al salir de Contenido después de cambiar el borrador: guardar no lo hace en cada tecla, para no dibujar la página otra vez. */
+export async function ponerAlDia(): Promise<void> {
+  if (await conPermiso('editor')) alDia();
+}
+
 export async function publicar(revision: number): Promise<Hecho> {
   if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede publicar.');
   const { error } = await (await clienteSesion()).rpc('publicar', { p_revision: z.number().int().parse(revision) });
@@ -121,7 +127,7 @@ export async function avisar(cuales: Zona[]): Promise<Hecho<{ aviso: Aviso }>> {
   const { data: b } = await supabase.from('borrador').select('nombres:contenido->nombres').single();
   const nombres = partes.map((p) => nombreZona({ nombres: b?.nombres as Contenido['nombres'] }, p));
   const { data, error } = await supabase.rpc('avisar', { p_partes: nombres.join(', ').replace(/, ([^,]*)$/, ' y $1').slice(0, 400) });
-  if (!error) sonar();
+  if (!error) { sonar(); alDia(); }
   if (error) return fallo(error.message === 'sin_cambios' ? 'Ya no hay cambios por publicar. Vuelve a cargar la página.' : error.code === 'PGRST202' ? 'Los avisos todavía no están instalados. Avísale tú a un administrador.' : 'No se pudo avisar. Revisa tu conexión.');
   return { ok: true, aviso: { creado: data.creado, revision: data.revision, atendido: false, publicado: false } };
 }
@@ -130,7 +136,7 @@ export async function avisar(cuales: Zona[]): Promise<Hecho<{ aviso: Aviso }>> {
 export async function quitarAviso(id: number): Promise<Hecho> {
   if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede quitarlo.');
   const { error } = await (await clienteSesion()).rpc('quitar_aviso', { p_id: z.number().int().parse(id) });
-  if (!error) sonar();
+  if (!error) { sonar(); alDia(); }
   return error ? fallo('No se pudo quitar el aviso. Inténtalo otra vez.') : { ok: true };
 }
 
@@ -146,6 +152,7 @@ export async function recuperar(datos: FormData) {
   if (version.error || borrador.error) throw new Error('No se encontró esa versión.');
   const r = await guardarBorrador(esquemaContenido.parse(version.data.contenido), borrador.data.revision);
   if (!r.ok) throw new Error(r.error);
+  alDia();
   redirect('/panel');
 }
 
@@ -184,7 +191,7 @@ export async function agregarPieza(pieza: { tipo: 'foto'; datos: Foto } | { tipo
   const { error } = await (await clienteSesion()).from('reserva').insert({ ...leido.data, aprobado: yo.rol === 'admin' });
   if (error) return fallo('No se pudo agregar a la reserva.');
   sonar();
-  refresh();
+  alDia();
   return { ok: true };
 }
 
@@ -193,7 +200,7 @@ export async function aprobarPieza(id: number): Promise<Hecho> {
   const { data, error } = await (await clienteSesion()).from('reserva').update({ aprobado: true }).eq('id', z.number().int().parse(id)).select('id');
   if (error || !data.length) return fallo('No se pudo aprobar.');
   sonar();
-  refresh();
+  alDia();
   return { ok: true };
 }
 
@@ -201,7 +208,7 @@ export async function quitarPieza(id: number): Promise<Hecho> {
   if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
   const { data, error } = await (await clienteSesion()).from('reserva').delete().eq('id', z.number().int().parse(id)).select('id');
   if (error || !data.length) return fallo('No se pudo quitar. Lo aprobado solo lo quita un administrador.');
-  refresh();
+  alDia();
   return { ok: true };
 }
 
@@ -209,7 +216,7 @@ export async function encenderAutomatico(activo: boolean): Promise<Hecho> {
   if (!(await conPermiso('admin'))) return fallo('Solo un administrador puede cambiar esto.');
   const { data, error } = await (await clienteSesion()).from('automatico').update({ activo: z.boolean().parse(activo) }).eq('id', 1).select('id');
   if (error || !data.length) return fallo('No se pudo guardar el cambio.');
-  refresh();
+  alDia();
   return { ok: true };
 }
 
@@ -228,7 +235,7 @@ export async function guardarInstagram(id: number | null, publicacion: { texto: 
   const db = antes && clienteServidor();
   if (db) after(() => borrarDe(db, antes.medios));
   sonar();
-  refresh();
+  alDia();
   return { ok: true, ...data[0] };
 }
 
@@ -238,7 +245,7 @@ export async function quitarInstagram(id: number): Promise<Hecho> {
   if (error || !data.length) return fallo('No se pudo quitar. Un editor solo quita las que preparó.');
   const db = clienteServidor();
   if (db) after(() => borrarDe(db, data[0].medios));
-  refresh();
+  alDia();
   return { ok: true };
 }
 
@@ -264,7 +271,7 @@ export async function enviarInstagram(id: number, revision: number, facebook?: b
     // al terminar, a quien la preparó le llega que salió
     after(async () => { await vigilar(id); await repartir(); });
   }
-  refresh();
+  alDia();
   return mal ? fallo(mal) : { ok: true };
 }
 
@@ -276,7 +283,7 @@ export async function programarInstagram(id: number, revision: number, cuando: {
   if (mal) return fallo(mal);
   const no = await ponerHora(z.number().int().parse(id), z.number().int().parse(revision), c && aInstante(c.fecha, c.hora), siFacebook.parse(facebook));
   if (!no) { after(() => anotarInstagram(yo, c ? 'programada' : 'sin_hora', id)); sonar(); }
-  refresh();
+  alDia();
   return no ? fallo(no) : { ok: true };
 }
 
@@ -284,7 +291,7 @@ export async function programarInstagram(id: number, revision: number, cuando: {
 export async function seguirInstagram(id: number): Promise<boolean> {
   if (!(await conPermiso('admin'))) return false;
   const termino = await seguir(z.number().int().parse(id));
-  if (termino) refresh();
+  if (termino) alDia();
   return termino;
 }
 
@@ -297,7 +304,7 @@ export async function repetirFacebook(id: number): Promise<Hecho> {
     after(() => anotarInstagram(yo, 'en_facebook', id));
     after(() => publicarEnFacebook(db, id, turno));
   }
-  refresh();
+  alDia();
   return turno ? { ok: true } : fallo('Ya no se puede: alguien la publicó o la dejó así.');
 }
 
@@ -311,7 +318,7 @@ export async function dejarFacebook(id: number): Promise<Hecho> {
     after(() => anotarInstagram(yo, 'sin_facebook', id));
     after(() => borrarDe(db, data[0].medios));
   }
-  refresh();
+  alDia();
   return data?.length ? { ok: true } : fallo('No se pudo quitar el aviso. Vuelve a cargar la página.');
 }
 
@@ -320,7 +327,7 @@ export async function seguirFacebook(id: number): Promise<boolean> {
   if (!(await conPermiso('admin'))) return false;
   const { data, error } = await (await clienteSesion()).from('instagram').select('facebook').eq('id', z.number().int().parse(id)).maybeSingle();
   if (error || EN_MARCHA.includes(data?.facebook)) return false;
-  refresh();
+  alDia();
   return true;
 }
 
@@ -347,7 +354,9 @@ export async function guardarAjustesAvisos(ajustes: z.infer<typeof esquemaAjuste
   if (!leido.success) return fallo('No se pudo guardar.');
   const { telefono, desde, hasta } = leido.data;
   const { error } = await (await clienteSesion()).from('ajustes_avisos').upsert({ quien: yo.id, telefono, silencio_desde: desde, silencio_hasta: hasta });
-  return error ? fallo('No se pudo guardar. Revisa tu conexión.') : { ok: true };
+  if (error) return fallo('No se pudo guardar. Revisa tu conexión.');
+  alDia();
+  return { ok: true };
 }
 
 /** Lo que da el navegador al aceptar el permiso. Solo sirve para mandarle avisos a ese aparato. */
@@ -366,7 +375,7 @@ export async function guardarAparato(suscripcion: unknown, nombre: string): Prom
   // si otra persona lo usaba en este mismo navegador, ahora es de quien lo activó
   const { data, error } = await db.from('aparatos').upsert({ quien: yo.id, endpoint: leido.data.endpoint, p256dh: leido.data.keys.p256dh, auth: leido.data.keys.auth, nombre: cual.data }, { onConflict: 'endpoint' }).select('id').single();
   if (error) return fallo(error.code === 'PGRST205' ? 'Los avisos todavía no están instalados en la base de datos.' : 'No se pudo guardar este aparato. Inténtalo otra vez.');
-  refresh();
+  alDia();
   return { ok: true, id: data.id };
 }
 
@@ -374,7 +383,7 @@ export async function quitarAparato(id: number): Promise<Hecho> {
   if (!(await conPermiso('editor'))) return fallo(SIN_SESION);
   const { data, error } = await (await clienteSesion()).from('aparatos').delete().eq('id', z.number().int().parse(id)).select('id');
   if (error || !data.length) return fallo('No se pudo quitar.');
-  refresh();
+  alDia();
   return { ok: true };
 }
 
@@ -410,7 +419,7 @@ export async function agregarPersona(_: EstadoForm, datos: FormData): Promise<Es
     await cuentas.auth.admin.deleteUser(data.user.id);
     return { error: 'No se pudo crear la cuenta.' };
   }
-  refresh();
+  alDia();
   return { clave, para: leido.data.nombre };
 }
 

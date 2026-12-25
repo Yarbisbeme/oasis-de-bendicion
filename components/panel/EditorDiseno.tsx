@@ -81,6 +81,8 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
   // sumar: la foto que se toque se agrega en vez de cambiar la que hay. dentro: la que se acomoda en su marco
   const [sumar, setSumar] = useState(false), [suelta, setSuelta] = useState<Record<string, boolean>>({});
   const [error, setError] = useState(''), [aviso, setAviso] = useState<React.ReactNode>(''), [ocupado, setOcupado] = useState<string | null>(null);
+  // el botón que se tocó gira mientras trabaja: el mensaje de abajo puede quedar lejos del dedo
+  const [pulsado, setPulsado] = useState(''), gira = (b: string) => !!ocupado && pulsado === b;
   const dialogo = useRef<HTMLDialogElement>(null), lugar = useRef<HTMLDivElement>(null), escrito = useRef<HTMLTextAreaElement>(null), entrada = useRef<HTMLInputElement>(null), entradaImagen = useRef<HTMLInputElement>(null);
   const escenario = useRef<Konva.Stage | null>(null);
   const ancho = useMedida(lugar, formato);
@@ -130,7 +132,7 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
   async function elegirImagen(archivo?: File) {
     if (!archivo) return;
     if (marcos.length >= MAX_FOTOS_HOJA) return setError(`Caben ${MAX_FOTOS_HOJA} fotos e imágenes por diseño.`);
-    setError(''); setOcupado('Abriendo la imagen…');
+    setError(''); setPulsado('imagen'); setOcupado('Abriendo la imagen…');
     try { const i = await abrirImagen(archivo); agregar({ id: nuevoId('imagen'), tipo: 'foto', imagen: true, src: i.url, fx: 0.5, fy: 0.5, zoom: 1, ...cabe(i, 480) }); } catch (e) { setError((e as Error).message); }
     setOcupado(null);
   }
@@ -160,7 +162,7 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
     if (video && propio === 'historia' && lista.length === 1) return conVideo(video);
     if (video) return setError(propio === 'historia' ? 'La historia lleva una sola foto o un video.' : 'Los videos van en Reel o en Historia.');
     const [archivo, ...mas] = lista.slice(0, caben);
-    setResto(mas); setError(''); setOcupado('Abriendo la foto…');
+    setResto(mas); setError(''); setPulsado('subir'); setOcupado('Abriendo la foto…');
     try {
       const abierta = await abrirFoto(archivo), url = urlLocal(await prepararOriginal(abierta).finally(() => abierta.close()));
       setPropias((v) => [url, ...v]);
@@ -226,8 +228,8 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
   const [tipo, setTipo] = useState<'jpg' | 'png'>('jpg'), [nombre, setNombre] = useState(''), [nombrando, setNombrando] = useState(false);
   const idNombre = useId(), f = formatoDe(formato);
   const archivoDe = () => `${tituloDe(p).normalize('NFD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase().slice(0, 40) || 'diseno'}-${formato}.${tipo}`;
-  const hacer = async (que: string, tarea: () => Promise<void>) => {
-    setError(''); setAviso(''); setOcupado(que);
+  const hacer = async (que: string, tarea: () => Promise<void>, boton = '') => {
+    setError(''); setAviso(''); setPulsado(boton); setOcupado(que);
     try { await tarea(); } catch (e) { setError(e instanceof Error && e.message ? e.message : 'No se pudo. Inténtalo otra vez.'); }
     setOcupado(null);
   };
@@ -237,28 +239,29 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
   };
   // a Instagram solo van sus dos tamaños, y al otro solo si todavía cabe
   const deInstagram = formato === propio || formato === otro;
-  const terminar = () => hacer('Preparando la imagen…', async () => usar({ imagen: await imagen('jpg'), hoja: p, formato, resto: formato === propio ? resto : [] }));
+  const terminar = () => hacer('Preparando la imagen…', async () => usar({ imagen: await imagen('jpg'), hoja: p, formato, resto: formato === propio ? resto : [] }), 'usar');
 
   const descargar = () => hacer('Preparando la imagen…', async () => {
     const url = URL.createObjectURL(await imagen()), a = document.createElement('a');
     a.href = url; a.download = archivoDe(); document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     setAviso('Lista. Búscala en tus descargas.');
-  });
+  }, 'descargar');
   const compartir = () => hacer('Preparando la imagen…', async () => {
     const blob = await imagen(), archivo = new File([blob], archivoDe(), { type: blob.type });
     if (!navigator.canShare?.({ files: [archivo] })) throw new Error('Este navegador no deja compartir archivos. Usa Descargar.');
     await navigator.share({ files: [archivo] }).catch((e) => { if ((e as Error).name !== 'AbortError') throw e; });
-  });
+  }, 'compartir');
   const guardarComo = () => hacer('Guardando…', async () => {
     const r = await guardarPlantilla({ ...(await conFotosFijas(p)), nombre: nombre.trim() });
     if (!r.ok) throw new Error(r.error);
     setNombrando(false);
     setAviso(`Guardada como «${nombre.trim()}». Ya la ve todo el equipo.`);
-  });
+  }, 'plantilla');
+  const [borrada, setBorrada] = useState<number | null>(null);
   const borrar = (g: Guardada) => {
     if (!confirm(`¿Borrar la plantilla «${g.nombre}»? No se puede deshacer.`)) return;
-    setError('');
+    setError(''); setBorrada(g.id);
     empezar(async () => { const r = await borrarPlantilla(g.id); if (!r.ok) setError(r.error); });
   };
   // las de este diseño que no son de la web: las subidas ahora y las que ya traía
@@ -288,15 +291,15 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
           <select id="editor-tamano" value={formato} onChange={(e) => setFormato(e.target.value as Formato)}>{FORMATOS.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>
         </div>
         {deInstagram
-          ? <button type="button" id="editor-usar" className="boton fuerte" disabled={!!ocupado || sola} onClick={terminar}>{resto.length && formato === propio ? 'Siguiente foto' : 'Usar'}</button>
-          : <button type="button" id="editor-descargar" className="boton fuerte" disabled={!!ocupado || sola} onClick={descargar}>Descargar</button>}
+          ? <button type="button" id="editor-usar" className="boton fuerte" disabled={!!ocupado || sola} aria-busy={gira('usar')} onClick={terminar}>{resto.length && formato === propio ? 'Siguiente foto' : 'Usar'}</button>
+          : <button type="button" id="editor-descargar" className="boton fuerte" disabled={!!ocupado || sola} aria-busy={gira('descargar')} onClick={descargar}>Descargar</button>}
       </header>
 
       <div ref={lugar} className="ds-mesa">
         {ancho > 0 && (
           <div className="ds-papel" style={{ width: ancho }}>
             <Lienzo p={p} formato={formato} ancho={ancho} logos={web.logos} escenario={escenario} editar={sacando ? undefined : { sel, elegir, cambia, escribir, dentro, recortar }} />
-            {sola && <button type="button" id="editor-subir" className="ds-subir" disabled={!!ocupado} onClick={elegirArchivos}>{subirDice}<small>O elige una de la web</small></button>}
+            {sola && <button type="button" id="editor-subir" className="ds-subir" disabled={!!ocupado} aria-busy={gira('subir')} onClick={elegirArchivos}>{subirDice}<small>O elige una de la web</small></button>}
           </div>
         )}
       </div>
@@ -319,7 +322,7 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
             {parte === 'plantillas' && (
               <div className="ds-plantillas">
                 <ul className="ds-lista">{[SOLA, ...DE_LA_IGLESIA].map((t) => muestra(t, t.id, t.nombre))}</ul>
-                {!!web.guardadas?.length && <><h3>Del equipo</h3><ul className="ds-lista">{web.guardadas.map((g) => muestra(g.plantilla, `g${g.id}`, g.nombre, (g.mia || admin) && <button type="button" className="texto" disabled={borrando} aria-label={`Borrar la plantilla «${g.nombre}»`} onClick={() => borrar(g)}>Borrar</button>))}</ul></>}
+                {!!web.guardadas?.length && <><h3>Del equipo</h3><ul className="ds-lista">{web.guardadas.map((g) => muestra(g.plantilla, `g${g.id}`, g.nombre, (g.mia || admin) && <button type="button" className="texto" disabled={borrando} aria-busy={borrando && borrada === g.id} aria-label={`Borrar la plantilla «${g.nombre}»`} onClick={() => borrar(g)}>{borrando && borrada === g.id ? 'Borrando…' : 'Borrar'}</button>))}</ul></>}
                 <h3>Traer de la web</h3>
                 {grupos.map((g) => (
                   <details key={g} className="ds-traer" open={g === cual?.grupo}>
@@ -349,7 +352,7 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
                 )}
                 {!marco?.imagen && (
                   <div className="ds-fotos">
-                    <button type="button" className="mas" disabled={!!ocupado} onClick={elegirArchivos}>{subirDice}</button>
+                    <button type="button" className="mas" disabled={!!ocupado} aria-busy={gira('subir')} onClick={elegirArchivos}>{subirDice}</button>
                     {lista.map((x, i) => <button key={x.grande} type="button" aria-pressed={!sumar && marco?.src === x.grande} aria-label={x.alt || `Foto ${i + 1}`} onClick={() => ponerFoto(x.grande)}><img src={x.chica} alt="" loading="lazy" /></button>)}
                   </div>
                 )}
@@ -376,7 +379,7 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
               <div className="ds-capas">
                 <div className="ds-nuevos" role="group" aria-label="Agregar">
                   <button type="button" id="agregar-logo" className="boton" onClick={() => ponerLogo()}><img src={web.logos.principal} alt="" />Logo de la iglesia</button>
-                  <button type="button" id="agregar-imagen" className="boton" disabled={!!ocupado} onClick={() => entradaImagen.current?.click()}>+ Imagen</button>
+                  <button type="button" id="agregar-imagen" className="boton" disabled={!!ocupado} aria-busy={gira('imagen')} onClick={() => entradaImagen.current?.click()}>+ Imagen</button>
                   {NUEVOS.map(([nom, pone]) => <button key={nom} type="button" className="boton" onClick={pone}>+ {nom}</button>)}
                 </div>
                 {(capa?.tipo === 'forma' || capa?.tipo === 'logo') && <PanelElemento c={capa} logos={web.logos} fondo={colorDeLetras(p)} pon={(x, g) => cambia(capa.id, x as Partial<Capa>, true, g && `${g}-${capa.id}`)} />}
@@ -398,8 +401,8 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
                   <small>{f.nombre}, {f.salida[0]} × {f.salida[1]}</small>
                 </div>
                 <div className="acciones">
-                  <button type="button" className="boton" disabled={!!ocupado || sola} onClick={descargar}>Descargar</button>
-                  <button type="button" className="boton" disabled={!!ocupado || sola} onClick={compartir}>Compartir</button>
+                  <button type="button" className="boton" disabled={!!ocupado || sola} aria-busy={gira('descargar')} onClick={descargar}>Descargar</button>
+                  <button type="button" className="boton" disabled={!!ocupado || sola} aria-busy={gira('compartir')} onClick={compartir}>Compartir</button>
                 </div>
                 {web.guardadas && (nombrando ? (
                   <form className="ds-nombrar" onSubmit={(e) => { e.preventDefault(); if (nombre.trim()) guardarComo(); }}>
@@ -407,7 +410,7 @@ export default function EditorDiseno({ inicial, web, admin, propio, otro, archiv
                     <input id={idNombre} value={nombre} maxLength={MAX_NOMBRE} autoFocus placeholder="Campamento con fecha" onChange={(e) => setNombre(e.target.value)} />
                     <small>Las fotos que subiste se quedan guardadas con la plantilla.</small>
                     <div className="acciones">
-                      <button type="submit" className="boton fuerte" disabled={!nombre.trim() || !!ocupado}>Guardar plantilla</button>
+                      <button type="submit" className="boton fuerte" disabled={!nombre.trim() || !!ocupado} aria-busy={gira('plantilla')}>{gira('plantilla') ? 'Guardando…' : 'Guardar plantilla'}</button>
                       <button type="button" className="texto" onClick={() => setNombrando(false)}>Cancelar</button>
                     </div>
                   </form>

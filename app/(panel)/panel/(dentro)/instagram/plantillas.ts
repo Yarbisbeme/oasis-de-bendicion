@@ -1,6 +1,6 @@
 'use server';
 
-import { refresh } from 'next/cache';
+import { alDia } from '@/servidor/aldia';
 import { z } from 'zod';
 import type { Plantilla } from '@/contenido/plantillas';
 import { esquemaPlantilla, MAX_GUARDADAS } from '@/servidor/plantillas';
@@ -21,7 +21,7 @@ export async function guardarPlantilla(plantilla: Plantilla): Promise<Hecho<{ id
   if ((count ?? 0) >= MAX_GUARDADAS) return { ok: false, error: `Ya hay ${MAX_GUARDADAS} plantillas guardadas. Borra alguna que no uses.` };
   const { data, error } = await base.from('plantillas').insert({ nombre, datos }).select('id').single();
   if (error) return { ok: false, error: 'No se pudo guardar la plantilla. Revisa tu conexión.' };
-  refresh();
+  alDia();
   return { ok: true, id: data.id };
 }
 
@@ -29,6 +29,6 @@ export async function borrarPlantilla(id: number): Promise<Hecho> {
   if (!(await conPermiso('editor'))) return { ok: false, error: SIN_SESION };
   const { data, error } = await (await clienteSesion()).from('plantillas').delete().eq('id', z.number().int().parse(id)).select('id');
   if (error || !data.length) return { ok: false, error: 'No se pudo borrar. Un editor solo borra las plantillas que guardó.' };
-  refresh();
+  alDia();
   return { ok: true };
 }
