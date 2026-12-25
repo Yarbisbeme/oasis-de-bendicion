@@ -232,7 +232,7 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
         </div>
         {datos.map((x) => <div key={x.t} className="b dato"><span>{x.t}</span><b>{x.v}</b><small>{x.d}</small></div>)}
         {(ya.veces || ya.inicio || ya.salidas || ya.aparatos) > 0 && comportamiento.map((x) => <Dato key={x.titulo} {...x} />)}
-        <Grafico barras={m.barras} titulo={`Visitas por ${unidad}`} que="Cada visita es alguien que entra a la web desde fuera. Se guardan solo sumas por día, sin cookies ni datos de las personas, y no se cuentan las visitas del equipo con la sesión del panel abierta." />
+        <Grafico barras={m.barras} titulo={`Visitas por ${unidad}`} que="Cada visita es alguien que entra a la web desde fuera. Se guardan solo sumas por día, sin datos de las personas. No se cuentan los teléfonos ni las computadoras donde alguien del equipo abrió el panel, aunque luego cierre la sesión." />
         <Lista titulo="Dónde se van" filas={recorrido} base={ya.inicio} fijo marca={explicaSalto && salto ? salto.a : undefined} vacio={vacioNuevo} que={`De cada 100 que abren Inicio, cuántos llegan a cada parte. Final es el pie de la página.${explicaSalto ? ` ${explicaSalto}` : ''}`} />
         <Lista titulo="Cuánto se quedan" filas={tramos} base={ya.veces} fijo vacio={vacioNuevo} que="Cuenta solo el tiempo con la página a la vista. Si nadie la mueve en minuto y medio, deja de contar." />
         <Lista titulo="Desde dónde llegan" filas={p.origen} vacio="Todavía no hay visitas." que="Directo es quien escribe la dirección o abre un enlace que no dice de dónde viene, como casi siempre pasa en WhatsApp. Volante es quien usa un código de los volantes." />
