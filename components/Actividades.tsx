@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { claveDe, cuando, detalle, diasDelCalendario, hoy, meses as mesesDe, tocaMes, verDesde, vigentes } from '@/contenido/actividades';
+import { claveDe, cuando, detalle, diasDelCalendario, hoy, MESES, meses as mesesDe, partes, tocaMes, verDesde, vigentes } from '@/contenido/actividades';
 import type { Actividad } from '@/contenido/tipos';
 import { CalendarioMes } from './CalendarioMes';
 import { FotoWeb } from './FotoWeb';
@@ -72,6 +72,15 @@ export function Actividades({ actividades, rotulo, verso, cita, dia: diaPagina }
     if (el && li) el.scrollTo({ left: li.offsetLeft - parseFloat(getComputedStyle(el).paddingLeft), behavior: quieto() ? 'auto' : 'smooth' });
   }, [lista.length]);
 
+  /** Ir a una actividad aunque ya sea la elegida: si la tira se movió, vuelve a ella. */
+  const mostrar = useCallback((i: number) => {
+    const x = lista[i];
+    if (i !== sel || !x) { ir(i); return; }
+    const f = verDesde(x, ms);
+    setMes(claveDe(f));
+    llevarTira(f, true);
+  }, [ir, lista, llevarTira, ms, sel]);
+
   const alDeslizar = () => {
     const el = pista.current;
     if (!el) return;
@@ -120,9 +129,11 @@ export function Actividades({ actividades, rotulo, verso, cita, dia: diaPagina }
   const varias = lista.length > 1;
   const M = ms.find((m) => m.clave === mes) ?? ms[0];
   const libre = !!M && !lista.some((x) => tocaMes(x, M));
+  // la próxima después de ese mes; si no hay, se vuelve a la última
   let proxima = M ? lista.findIndex((x) => x.inicio > M.hasta) : -1;
   const ultima = proxima < 0;
   if (ultima) proxima = lista.length - 1;
+  const mesUltima = MESES[partes(verDesde(lista[proxima] ?? a, ms))[1]];
 
   const abajo = (e: PointerEvent) => { destino.current = null; if (e.pointerType === 'mouse') arrastre.current = e.clientX; };
   const arriba = (e: PointerEvent) => {
@@ -135,7 +146,7 @@ export function Actividades({ actividades, rotulo, verso, cita, dia: diaPagina }
   // desde la hoja: primero se cierra, luego el carrusel va a la actividad
   const elegirDelCalendario = (i: number) => {
     setAbierto(false);
-    setTimeout(() => ir(i), quieto() ? 0 : 280);
+    setTimeout(() => mostrar(i), quieto() ? 0 : 280);
   };
 
   return (
@@ -160,7 +171,7 @@ export function Actividades({ actividades, rotulo, verso, cita, dia: diaPagina }
               return (
                 <li key={c.fecha} data-f={c.fecha} className={clase || undefined}>
                   {x
-                    ? <button type="button" aria-label={`${cuando({ inicio: c.fecha })}, ${x.nombre}`} onClick={() => ir(c.i)}><b>{c.n}</b><span>{c.letra}</span><i /></button>
+                    ? <button type="button" aria-label={`${cuando({ inicio: c.fecha })}, ${x.nombre}`} onClick={() => mostrar(c.i)}><b>{c.n}</b><span>{c.letra}</span><i /></button>
                     : <span aria-hidden="true"><b>{c.n}</b><span>{c.letra}</span><i /></span>}
                 </li>
               );
@@ -172,7 +183,7 @@ export function Actividades({ actividades, rotulo, verso, cita, dia: diaPagina }
           {libre && M && (
             <>
               {M.nombre} no tiene actividades.{' '}
-              <button type="button" className="act-enlace" onClick={() => ir(proxima)}>{ultima ? 'Ver la última' : 'Ver la próxima'}</button>
+              <button type="button" className="act-enlace" onClick={() => mostrar(proxima)}>{ultima ? `Volver a ${mesUltima}` : 'Ver la próxima'}</button>
             </>
           )}
         </p>

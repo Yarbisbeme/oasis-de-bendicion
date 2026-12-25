@@ -43,8 +43,11 @@ export function CalendarioMes({ abierto, cerrar, elegir, meses, dias, lista, sel
     if (abierto && !d.open) {
       setHoja(desde);
       setPaso(0);
+      // sin la barra de desplazamiento la página se correría a un lado: se deja su hueco
+      const barra = innerWidth - document.documentElement.clientWidth;
       d.showModal();
       document.documentElement.style.overflow = 'hidden';
+      if (barra > 0) document.documentElement.style.paddingRight = `${barra}px`;
       if (!history.state?.actCal) history.pushState({ ...history.state, actCal: 1 }, '');
       if (!quieto()) {
         d.animate([fuera, dentro], { duration: grande ? 260 : 360, easing: EASE });
@@ -67,7 +70,7 @@ export function CalendarioMes({ abierto, cerrar, elegir, meses, dias, lista, sel
     const d = dlg.current;
     if (!d) return;
     const atras = () => { if (d.open) ultimo.current(); };
-    const alCerrar = () => { document.documentElement.style.overflow = ''; if (history.state?.actCal) history.back(); };
+    const alCerrar = () => { document.documentElement.style.overflow = ''; document.documentElement.style.paddingRight = ''; if (history.state?.actCal) history.back(); };
     const cancelar = (e: Event) => { e.preventDefault(); ultimo.current(); };
     addEventListener('popstate', atras);
     d.addEventListener('close', alCerrar);
@@ -121,6 +124,7 @@ export function CalendarioMes({ abierto, cerrar, elegir, meses, dias, lista, sel
   const celdas = dias.filter((x) => x.clave === hoja), antes = M ? huecosAntes(M) : 0;
   const delMes = M ? lista.map((x, i) => ({ x, i })).filter(({ x }) => tocaMes(x, M)) : [];
   const despues = M ? meses.slice(k + 1).find((m) => lista.some((x) => tocaMes(x, m))) : undefined;
+  const antesCon = M && !despues ? meses.slice(0, k).reverse().find((m) => lista.some((x) => tocaMes(x, m))) : undefined;
   const conActividad = new Set(meses.filter((m) => lista.some((x) => tocaMes(x, m))).map((m) => m.clave));
 
   return (
@@ -183,6 +187,7 @@ export function CalendarioMes({ abierto, cerrar, elegir, meses, dias, lista, sel
             <p className="act-cal-vacio">
               {M.nombre} no tiene actividades.{' '}
               {despues && <button type="button" className="act-enlace" onClick={() => irA(meses.indexOf(despues))}>Ir a {MESES[despues.mes]}</button>}
+              {antesCon && <button type="button" className="act-enlace" onClick={() => irA(meses.indexOf(antesCon))}>Volver a {MESES[antesCon.mes]}</button>}
             </p>
           )
         )}

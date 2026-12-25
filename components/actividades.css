@@ -120,9 +120,10 @@ dialog.act-cal::backdrop{background:rgba(18,19,22,.5)}
 .act-cal-rejilla .pasado{opacity:.4}
 .act-cal-rejilla .otra{background:var(--gold);color:var(--ink);font-weight:700;cursor:pointer}
 .act-cal-rejilla .actual{background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
-.act-cal-rejilla.entra-der{animation:act-entra .32s var(--ease)}
-.act-cal-rejilla.entra-izq{animation:act-entra .32s var(--ease) reverse}
-@keyframes act-entra{from{opacity:.15;translate:28px 0}to{opacity:1;translate:0 0}}
+.act-cal-rejilla.entra-der{animation:act-entra-der .32s var(--ease)}
+.act-cal-rejilla.entra-izq{animation:act-entra-izq .32s var(--ease)}
+@keyframes act-entra-der{from{opacity:.15;translate:28px 0}}
+@keyframes act-entra-izq{from{opacity:.15;translate:-28px 0}}
 .act-cal-lista{margin:20px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
 .act-cal-lista li{border-bottom:1px solid var(--line)}
 .act-cal-lista button{display:grid;grid-template-columns:52px minmax(0,1fr) 42px;gap:12px;align-items:center;width:100%;padding:12px 0;border:0;background:none;color:var(--ink);font-family:var(--title);text-align:left;cursor:pointer;transition:background .2s}
