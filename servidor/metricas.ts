@@ -5,7 +5,8 @@ import { clienteSesion } from './supabase';
 
 export const RANGOS = { '7': '7 días', '30': '30 días', '90': '3 meses', '365': '12 meses' } as const;
 export type Rango = keyof typeof RANGOS;
-export type Barra = { corta: string; larga: string; total: number };
+/** Una barra del gráfico: desde y hasta son sus días, los dos incluidos. */
+export type Barra = { corta: string; larga: string; total: number; desde: string; hasta: string };
 export type Fila = { valor: string; total: number };
 const TIPOS = ['visita', 'origen', 'pagina', 'ministerio', 'accion', 'seccion', 'tiempo', 'segundos', 'salida', 'hora', 'pais', 'vuelve', 'actividad', 'volante'] as const;
 export type Tipo = (typeof TIPOS)[number];
@@ -43,7 +44,8 @@ export const entre = (a: string, b: string) => Math.round((Date.parse(b) - Date.
 const f = (o: Intl.DateTimeFormatOptions) => { const x = new Intl.DateTimeFormat('es-DO', { ...o, timeZone: 'UTC' }); return (d: string) => x.format(new Date(d)); };
 export const corto = f({ day: 'numeric', month: 'short' });
 const largo = f({ weekday: 'long', day: 'numeric', month: 'long' });
-const semana = f({ weekday: 'short' }), mes = f({ month: 'short' }), mesLargo = f({ month: 'long', year: 'numeric' });
+export const semanaCorta = f({ weekday: 'short' });
+const semana = semanaCorta, mes = f({ month: 'short' }), mesLargo = f({ month: 'long', year: 'numeric' });
 export const hoyEnRD = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santo_Domingo' }).format(new Date());
 
 type Datos = { primero: string | null; dias: Record<string, number>; totales: { tipo: string; valor: string; total: number }[]; anterior?: number };
@@ -94,14 +96,14 @@ export async function leerMetricas(pedido: Pedido): Promise<Metricas | null> {
     if (unidad === 'mes') {
       const sigue = iso(new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7), 1)));
       const ult = mas(sigue, -1) > fin ? fin : mas(sigue, -1);
-      barras.push({ corta: mes(d), larga: mesLargo(d), total: suma(d, ult) });
+      barras.push({ corta: mes(d), larga: mesLargo(d), total: suma(d, ult), desde: d, hasta: ult });
       d = sigue;
     } else if (unidad === 'semana') {
       const ult = mas(d, 6) > fin ? fin : mas(d, 6);
-      barras.push({ corta: corto(d), larga: `${corto(d)} al ${corto(ult)}`, total: suma(d, ult) });
+      barras.push({ corta: corto(d), larga: `${corto(d)} al ${corto(ult)}`, total: suma(d, ult), desde: d, hasta: ult });
       d = mas(d, 7);
     } else {
-      barras.push({ corta: largoDias <= 7 ? semana(d) : corto(d), larga: largo(d), total: dias[d] ?? 0 });
+      barras.push({ corta: largoDias <= 7 ? semana(d) : corto(d), larga: largo(d), total: dias[d] ?? 0, desde: d, hasta: d });
       d = mas(d, 1);
     }
   }
