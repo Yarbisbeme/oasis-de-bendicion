@@ -93,7 +93,7 @@ function Lista({ titulo, filas, vacio, que, base, fijo, marca, className }: {
       {filas.length ? (
         <ul>{filas.map((x) => (
           <li key={x.valor} className={x.valor === resaltada ? 'mayor' : undefined}>
-            <span>{x.valor}</span><b>{base && !pocos ? `${pct(x.total, base)} %` : n(x.total)}</b><i style={{ '--w': `${Math.min(100, (x.total / escala) * 100)}%` } as CSSProperties} />
+            <span>{x.valor}</span><b>{base && !pocos ? `${pct(x.total, base)} %` : n(x.total)}</b><i className={x.total ? undefined : 'cero'} style={{ '--w': `${Math.min(100, (x.total / escala) * 100)}%` } as CSSProperties} />
           </li>
         ))}</ul>
       ) : <p className="ayuda">{vacio}</p>}
@@ -257,7 +257,7 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
         {suma(p.hora) ? (
           <Grafico barras={horas} titulo="A qué hora entran" fila="Hora" orden={false} que="Hora de República Dominicana, a la que llegó cada visita." />
         ) : (
-          <section className="b grafico"><h2 className="titulo-b">A qué hora entran</h2><p className="ayuda">{vacioNuevo}</p></section>
+          <figure className="b grafico"><figcaption>A qué hora entran</figcaption><p className="ayuda">{vacioNuevo}</p></figure>
         )}
         <Lista titulo="Qué días entran" filas={semana} fijo vacio="Todavía no hay visitas." />
         <Lista titulo="Desde qué país" filas={paises} vacio={vacioNuevo} />
