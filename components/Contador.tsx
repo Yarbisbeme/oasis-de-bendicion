@@ -61,14 +61,20 @@ export function Contador() {
       const llega = de !== location.host, busca = new URLSearchParams(location.search), fuente = busca.get('utm_source') ?? '';
       let vuelve: boolean | undefined;
       try { vuelve = localStorage.getItem(MARCA) === '1'; localStorage.setItem(MARCA, '1'); } catch {}
-      avisa({ pagina: location.pathname, llega, desde: `${fuente} ${de}`.trim().slice(0, 300), ...(llega && vuelve !== undefined && { vuelve }) });
+      const volante = fuente === 'volante' ? (busca.get('utm_campaign') ?? '').slice(0, 60) : undefined;
+      avisa({ pagina: location.pathname, llega, desde: `${fuente} ${de}`.trim().slice(0, 300), ...(llega && vuelve !== undefined && { vuelve }), ...(llega && volante !== undefined && { volante }) });
       // la dirección de los volantes no se queda pegada: si alguien la comparte, ya no diría «volante»
-      if (fuente === 'volante') { busca.delete('utm_source'); history.replaceState(history.state, '', `${location.pathname}${busca.toString() ? `?${busca}` : ''}${location.hash}`); }
+      if (volante !== undefined) { busca.delete('utm_source'); busca.delete('utm_campaign'); history.replaceState(history.state, '', `${location.pathname}${busca.toString() ? `?${busca}` : ''}${location.hash}`); }
 
       // hasta dónde bajan: una parte cuenta cuando llega a la mitad de la pantalla; el pie, apenas se ve
       const cola: string[] = [];
       let espera: ReturnType<typeof setTimeout> | undefined;
       const manda = () => { clearTimeout(espera); if (cola.length) avisa({ secciones: cola.splice(0) }); };
+      // qué actividad ven: la que muestra el carrusel cuando llegan a esa parte, y cada una que pasen después
+      const actividades = new Set<string>();
+      let enActividadesYa = false;
+      const actividad = (nombre: string | null | undefined) => { if (nombre && enActividadesYa && !actividades.has(nombre)) { actividades.add(nombre); avisa({ actividad: nombre }); } };
+      addEventListener('actividad', (e) => actividad((e as CustomEvent<string>).detail));
       if (location.pathname === '/') {
         const nombres = new Map<Element, string>();
         const visto = (io: IntersectionObserver) => (es: IntersectionObserverEntry[]) => {
@@ -76,6 +82,7 @@ export function Contador() {
             if (!e.isIntersecting) continue;
             io.unobserve(e.target);
             cola.push(nombres.get(e.target)!);
+            if (nombres.get(e.target) === 'Actividades') { enActividadesYa = true; actividad(e.target.getAttribute('data-actividad')); }
             clearTimeout(espera);
             espera = setTimeout(manda, 3000);
           }

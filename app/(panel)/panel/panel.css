@@ -494,12 +494,35 @@ html.sin-scroll{overflow:hidden}
 .qr-volante svg{display:block;width:112px;height:112px}
 .qr-volante .enlace{font-weight:600;font-size:15px;overflow-wrap:anywhere}
 .acciones-qr{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.resumen{grid-column:1/-1;gap:8px}
+.resumen p{font-size:clamp(17px,1.6vw,20px);line-height:1.45;max-width:60ch}
+.resumen p+p{color:var(--soft);font-size:16px}
+details.dato{padding:0}
+.dato summary{display:grid;gap:12px;align-content:start;height:100%;padding:20px 16px;list-style:none;cursor:pointer}
+.dato summary::-webkit-details-marker{display:none}
+.dato summary:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.dato .antes{color:var(--soft)}
+.dato>p{padding:0 16px 20px;font-size:14px;color:var(--soft)}
+.medida .explica{font-size:14px}
+.actividades-m{grid-column:1/-1}
+.actividades-m ul{list-style:none;padding:0;display:grid}
+.actividades-m li{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--line)}
+.actividades-m li:first-child{border-top:0;padding-top:0}
+.act-cabeza{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.act-cabeza span{font-size:14px;color:var(--soft);white-space:nowrap}
+.actividades-m p{font-size:15px}
+.dialogo.fechas{padding:0}
+.fechas form{display:grid;gap:14px;padding:24px}
+.dos-fechas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.campo b{font-weight:500;font-size:14px}
 @media(min-width:760px){
   .bento{grid-template-columns:repeat(12,minmax(0,1fr))}
   .b{padding:24px}
   .cifra{grid-column:span 8;grid-row:span 2;padding:32px}
   .dato{grid-column:span 4;align-content:end}
   .dato.cuarto{grid-column:span 3}
+  .dato summary{padding:24px}
+  .dato>p{padding:0 24px 24px}
   .grafico{grid-column:1/-1}
   .medida{grid-column:span 4}
   .medida:nth-last-child(-n+2){grid-column:span 6}

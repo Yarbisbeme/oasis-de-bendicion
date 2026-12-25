@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { leerPublicado } from '@/contenido';
-import { CON_ALGO, NOMBRES_SECCIONES, PRIMERA, SIN_NADA, TOQUES, tramoDe, VUELVE } from '@/contenido/medidas';
+import { CON_ALGO, corto, NOMBRES_SECCIONES, PRIMERA, SIN_NADA, slugDe, TOQUES, tramoDe, VOLANTE_GENERAL, VUELVE } from '@/contenido/medidas';
 import { NOMBRES_REDES } from '@/contenido/redes';
 import { clienteServidor } from '@/servidor/supabase';
 
@@ -11,6 +11,10 @@ const esquema = z.object({
   /** Si este aparato ya había entrado antes. Solo se manda al llegar. */
   vuelve: z.boolean().optional(),
   ministerio: z.string().max(40).optional(),
+  /** La actividad que se ve en el carrusel, cuando alguien llega a esa parte. */
+  actividad: z.string().max(60).optional(),
+  /** De qué volante viene: el final de /volante/…, vacío si es el general. */
+  volante: z.string().max(60).optional(),
   accion: z.enum(['Cómo llegar', ...NOMBRES_REDES, ...TOQUES]).optional(),
   secciones: z.array(z.enum(NOMBRES_SECCIONES)).max(NOMBRES_SECCIONES.length).optional(),
   /** Segundos con la página a la vista desde el último aviso. */
@@ -31,6 +35,8 @@ const ORIGENES: [string, RegExp][] = [
 ];
 /** Lo que ya contaba la web antes de las medidas nuevas: si la base todavía no las tiene, se guarda esto solo. */
 const DE_ANTES = new Set(['visita', 'origen', 'pagina', 'ministerio', 'accion']);
+/** Las de la migración 20261225160000: si falta la de 20261225210000, se guardan estas también. */
+const DE_PR73 = new Set([...DE_ANTES, 'seccion', 'tiempo', 'segundos', 'salida', 'hora', 'pais', 'vuelve']);
 const hora = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Santo_Domingo', hour: 'numeric', hourCycle: 'h23' });
 
 /** Cuenta una visita, sin guardar quién fue. Siempre responde igual: la web no depende de esto. */
@@ -56,7 +62,12 @@ export async function POST(pedido: Request) {
       const pista = `${app} ${desde}`;
       eventos.push(['visita', /iPad|Tablet|Android(?!.*Mobile)/i.test(navegador) ? 'Tableta' : /Mobi|iPhone/i.test(navegador) ? 'Celular' : 'Computadora']);
       // los volantes llevan ?utm_source=volante, por la dirección corta /volante
-      eventos.push(['origen', /^volante\b/i.test(desde) ? 'Volante' : ORIGENES.find(([, r]) => r.test(pista))?.[0] ?? (desde ? 'Otra web' : 'Directo')]);
+      const volante = /^volante\b/i.test(desde);
+      eventos.push(['origen', volante ? 'Volante' : ORIGENES.find(([, r]) => r.test(pista))?.[0] ?? (desde ? 'Otra web' : 'Directo')]);
+      if (volante) {
+        const de = d.volante && (await leerPublicado()).actividades?.find((a) => slugDe(a.nombre) === d.volante);
+        eventos.push(['volante', de ? corto(de.nombre) : VOLANTE_GENERAL]);
+      }
       eventos.push(['hora', String(+hora.format(new Date()))]);
       // Vercel dice el país por la conexión; solo se guarda el código del país, nunca la dirección
       const pais = cabeza.get('x-vercel-ip-country') ?? '';
@@ -65,6 +76,7 @@ export async function POST(pedido: Request) {
     }
     if (d.accion) eventos.push(['accion', d.accion]);
     if (d.ministerio && (await leerPublicado()).ministerios.some((m) => m.nombre === d.ministerio)) eventos.push(['ministerio', d.ministerio]);
+    if (d.actividad && (await leerPublicado()).actividades?.some((a) => a.nombre === d.actividad)) eventos.push(['actividad', corto(d.actividad)]);
     for (const s of new Set(d.secciones)) eventos.push(['seccion', s]);
     if (d.segundos) eventos.push(['segundos', 'total', d.segundos]);
     if (d.cierre && d.segundos !== undefined) {
@@ -75,9 +87,10 @@ export async function POST(pedido: Request) {
     if (!eventos.length) return nada;
     const base = clienteServidor();
     let { error } = (await base?.rpc('contar', { p_eventos: eventos })) ?? {};
-    // 23514: la base todavía no conoce las medidas nuevas (falta su migración); se guarda lo de antes
-    if (error?.code === '23514') {
-      const antes = eventos.filter(([tipo]) => DE_ANTES.has(tipo));
+    // 23514: la base todavía no conoce las medidas nuevas (falta su migración); se guarda lo que sí conoce
+    for (const conocidas of [DE_PR73, DE_ANTES]) {
+      if (error?.code !== '23514') break;
+      const antes = eventos.filter(([tipo]) => conocidas.has(tipo));
       ({ error } = antes.length ? ((await base?.rpc('contar', { p_eventos: antes })) ?? {}) : { error: null });
     }
     if (error) console.warn('No se contó la visita:', error.code);
