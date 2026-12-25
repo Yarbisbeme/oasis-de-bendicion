@@ -44,11 +44,17 @@ function techo(max: number) {
   return [1, 2, 3, 4, 5, 6, 8, 10].map((x) => x * base).find((x) => x >= max && x % 2 === 0)!;
 }
 
-function Grafico({ barras, titulo, fila = 'Fecha', orden = true, nota }: { barras: Barra[]; titulo: string; fila?: string; orden?: boolean; nota?: string }) {
+/** Un título que, si tiene explicación, la abre al tocarlo. */
+function Titulo({ texto, que }: { texto: string; que?: ReactNode }) {
+  if (!que) return <h2>{texto}</h2>;
+  return <details className="que"><summary><h2>{texto}</h2></summary><p>{que}</p></details>;
+}
+
+function Grafico({ barras, titulo, fila = 'Fecha', orden = true, que }: { barras: Barra[]; titulo: string; fila?: string; orden?: boolean; que?: ReactNode }) {
   const tope = techo(Math.max(...barras.map((b) => b.total))), cada = Math.ceil(barras.length / 5);
   return (
     <figure className="b grafico">
-      <figcaption>{titulo}</figcaption>
+      <figcaption>{que ? <details className="que"><summary>{titulo}</summary><p>{que}</p></details> : titulo}</figcaption>
       <div className="plano" aria-hidden="true">
         {[tope, tope / 2, 0].map((v) => <span key={v} className="guia" style={{ bottom: `${(v / tope) * 100}%` }}>{n(v)}</span>)}
         <div className="columnas">
@@ -68,7 +74,6 @@ function Grafico({ barras, titulo, fila = 'Fecha', orden = true, nota }: { barra
           <tbody>{(orden ? [...barras].reverse() : barras).map((b) => <tr key={b.larga}><th scope="row">{b.larga}</th><td>{n(b.total)}</td></tr>)}</tbody>
         </table>
       </details>
-      {nota && <small>{nota}</small>}
     </figure>
   );
 }
@@ -77,14 +82,14 @@ function Grafico({ barras, titulo, fila = 'Fecha', orden = true, nota }: { barra
  * Con base, cada fila dice qué parte es de ella; si la base es muy chica, muestra los números y lo avisa.
  * Con fijo, las filas van en su orden (no de mayor a menor) y se marca la más alta, o la que diga marca.
  */
-function Lista({ titulo, filas, vacio, nota, base, fijo, marca, explica, className }: {
-  titulo: string; filas: Fila[]; vacio: string; nota?: ReactNode; base?: number; fijo?: boolean; marca?: string; explica?: ReactNode; className?: string;
+function Lista({ titulo, filas, vacio, que, base, fijo, marca, className }: {
+  titulo: string; filas: Fila[]; vacio: string; que?: ReactNode; base?: number; fijo?: boolean; marca?: string; className?: string;
 }) {
   const mayor = Math.max(1, ...filas.map((x) => x.total)), pocos = base !== undefined && base < MINIMO;
   const escala = base && !pocos ? base : mayor, resaltada = marca ?? (fijo ? filas.find((x) => x.total === mayor)?.valor : undefined);
   return (
     <section className={`b medida${fijo || marca ? ' fijo' : ''}${className ? ` ${className}` : ''}`}>
-      <h2>{titulo}</h2>
+      <Titulo texto={titulo} que={que} />
       {filas.length ? (
         <ul>{filas.map((x) => (
           <li key={x.valor} className={x.valor === resaltada ? 'mayor' : undefined}>
@@ -92,9 +97,7 @@ function Lista({ titulo, filas, vacio, nota, base, fijo, marca, explica, classNa
           </li>
         ))}</ul>
       ) : <p className="ayuda">{vacio}</p>}
-      {filas.length > 0 && pocos && <p className="ayuda">Todavía son pocas visitas para hablar de porcentajes: faltan {n(MINIMO - base)}.</p>}
-      {explica && filas.length > 0 && <p className="explica">{explica}</p>}
-      {nota && <small>{nota}</small>}
+      {filas.length > 0 && pocos && <small>Pocos datos</small>}
     </section>
   );
 }
@@ -106,10 +109,10 @@ function Dato({ titulo, valor, detalle, antes, significa }: { titulo: string; va
       <summary>
         <span>{titulo}</span>
         <b>{valor ?? 'Pocos datos'}</b>
-        <small>{valor ? detalle : detalle.startsWith('Faltan') ? detalle : 'todavía en este período'}</small>
+        {valor && <small>{detalle}</small>}
         {valor && antes && <small className="antes">{antes}</small>}
       </summary>
-      <p>{significa}</p>
+      <p>{significa}{!valor && ` La cifra sale cuando hay al menos ${MINIMO} visitas.`}</p>
     </details>
   );
 }
@@ -148,26 +151,25 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
 
   // las medidas nuevas se comparan con lo que se contó a la vez que ellas, no con todas las visitas
   const p = m.por, ya = medidas(p), atras = m.antes ? medidas(m.antes.por) : null;
-  const faltan = (base: number) => `Faltan ${n(MINIMO - base)} visitas`;
   const segura = <T,>(v: T | null, base: number) => (base >= MINIMO ? v : null);
   const comportamiento = [
     {
-      titulo: 'Tiempo promedio', valor: segura(ya.tiempo === null ? null : durar(ya.tiempo), ya.veces), detalle: ya.veces >= MINIMO ? 'en cada página que abren' : faltan(ya.veces),
+      titulo: 'Tiempo promedio', valor: segura(ya.tiempo === null ? null : durar(ya.tiempo), ya.veces), detalle: 'en cada página que abren',
       antes: atras && comparar(ya.tiempo, atras.tiempo, atras.veces, (d) => durar(d), 3),
       significa: 'Cuánto tiempo, en promedio, estuvo la página a la vista. Si nadie la mueve en minuto y medio deja de contar, para no sumar pestañas olvidadas.',
     },
     {
-      titulo: 'Llegan al final', valor: segura(ya.final === null ? null : `${ya.final} %`, ya.inicio), detalle: ya.inicio >= MINIMO ? 'de quienes abren Inicio' : faltan(ya.inicio),
+      titulo: 'Llegan al final', valor: segura(ya.final === null ? null : `${ya.final} %`, ya.inicio), detalle: 'de quienes abren Inicio',
       antes: atras && comparar(ya.final, atras.final, atras.inicio, (d) => `${d} ${d === 1 ? 'punto' : 'puntos'}`),
       significa: 'De cada 100 que abren Inicio, cuántos bajan hasta el pie de la página, donde están las redes y la dirección.',
     },
     {
-      titulo: 'Se van sin hacer nada', valor: segura(ya.solo === null ? null : `${ya.solo} %`, ya.salidas), detalle: ya.salidas >= MINIMO ? 'sin bajar ni tocar' : faltan(ya.salidas),
+      titulo: 'Se van sin hacer nada', valor: segura(ya.solo === null ? null : `${ya.solo} %`, ya.salidas), detalle: 'sin bajar ni tocar',
       antes: atras && comparar(ya.solo, atras.solo, atras.salidas, (d) => `${d} ${d === 1 ? 'punto' : 'puntos'}`),
       significa: 'De cada 100 que llegan, cuántos se van sin bajar ni media pantalla y sin tocar nada. Mientras más bajo, mejor.',
     },
     {
-      titulo: 'Vuelven', valor: segura(ya.vuelven === null ? null : `${ya.vuelven} %`, ya.aparatos), detalle: ya.aparatos >= MINIMO ? 'ya habían entrado antes' : faltan(ya.aparatos),
+      titulo: 'Vuelven', valor: segura(ya.vuelven === null ? null : `${ya.vuelven} %`, ya.aparatos), detalle: 'ya habían entrado antes',
       antes: atras && comparar(ya.vuelven, atras.vuelven, atras.aparatos, (d) => `${d} ${d === 1 ? 'punto' : 'puntos'}`),
       significa: 'De cada 100 que llegan, cuántos ya habían entrado antes desde el mismo teléfono o computadora. Al principio casi todos cuentan como primera vez.',
     },
@@ -184,14 +186,11 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
 
   // el resumen en palabras: solo lo que los datos dicen con suficientes visitas
   const origenes = [...p.origen].sort((a, b) => b.total - a.total), topOrigen = origenes[0];
-  const resumen: string[] = [];
-  if (!m.total) resumen.push(`No hubo visitas ${enPeriodo}.`);
-  else {
-    resumen.push(`Hubo ${n(m.total)} ${m.total === 1 ? 'visita' : 'visitas'} ${enPeriodo}${m.cambio !== null && m.cambio !== 0 ? `, ${n(Math.abs(m.cambio))} % ${m.cambio > 0 ? 'más' : 'menos'} que en el período anterior` : m.cambio === 0 ? ', igual que en el período anterior' : ''}.`);
-    if (topOrigen && suma(p.origen) >= MINIMO && topOrigen.total / suma(p.origen) >= 0.3) resumen.push(topOrigen.valor === 'Directo' ? 'La mayoría entró directo o por un enlace que no dice de dónde viene, como los de WhatsApp.' : `La mayoría llegó por ${topOrigen.valor === 'Volante' ? 'los volantes' : topOrigen.valor === 'Otra web' ? 'otras webs' : topOrigen.valor}.`);
-    if (ya.tiempo !== null && ya.veces >= MINIMO) resumen.push(`En promedio se quedan ${durar(ya.tiempo)} en cada página.`);
-    if (ya.reuniones !== null && ya.inicio >= MINIMO) resumen.push(`${Math.round(ya.reuniones / 10)} de cada 10 llegan a Reuniones, donde están el horario y la dirección.`);
-  }
+  // una sola frase arriba, con lo que la cifra grande no dice: por dónde llegan y si encuentran las reuniones
+  const partes: string[] = [];
+  if (topOrigen && suma(p.origen) >= MINIMO && topOrigen.total / suma(p.origen) >= 0.3) partes.push(topOrigen.valor === 'Directo' ? 'La mayoría entra directo o por WhatsApp' : `La mayoría llega por ${topOrigen.valor === 'Volante' ? 'los volantes' : topOrigen.valor === 'Otra web' ? 'otras webs' : topOrigen.valor}`);
+  if (ya.reuniones !== null && ya.inicio >= MINIMO) partes.push(`${Math.round(ya.reuniones / 10)} de cada 10 llegan a Reuniones`);
+  const resumen = partes.length ? `${partes[0]}${partes[1] ? `, y ${partes[1]}` : ''}.` : null;
 
   // cómo le fue a cada actividad: las que se vieron o tuvieron sus días en el período
   const desdeVentana = mas(m.inicio, -entre(m.inicio, m.fin)), contamos = (d: string) => !m.desde || d >= m.desde;
@@ -224,7 +223,7 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
     <>
       <Cabeza titulo="Métricas" meta={propio ? `Del ${fechaLarga(m.inicio)} al ${fechaLarga(m.fin)}` : undefined}>{periodos}</Cabeza>
       <div className="bento">
-        <div className="b resumen">{resumen.map((r, i) => <p key={i}>{r}</p>)}</div>
+        {resumen && <div className="b resumen"><p>{resumen}</p></div>}
         <div className="b cifra">
           <b>{n(m.total)}</b>
           <p>{m.total === 1 ? 'visita' : 'visitas'} {enPeriodo}</p>
@@ -233,51 +232,47 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
         </div>
         {datos.map((x) => <div key={x.t} className="b dato"><span>{x.t}</span><b>{x.v}</b><small>{x.d}</small></div>)}
         {(ya.veces || ya.inicio || ya.salidas || ya.aparatos) > 0 && comportamiento.map((x) => <Dato key={x.titulo} {...x} />)}
-        <Grafico barras={m.barras} titulo={`Visitas por ${unidad}`} />
-        <Lista titulo="Dónde se van" filas={recorrido} base={ya.inicio} fijo marca={explicaSalto && salto ? salto.a : undefined} vacio={vacioNuevo} explica={explicaSalto || undefined} nota="De cada 100 que abren Inicio, cuántos llegan a cada parte. Final es el pie de la página." />
-        <Lista titulo="Cuánto se quedan" filas={tramos} base={ya.veces} fijo vacio={vacioNuevo} nota="Cuenta solo el tiempo con la página a la vista. Si nadie la mueve en minuto y medio, deja de contar." />
-        <Lista titulo="Desde dónde llegan" filas={p.origen} vacio="Todavía no hay visitas." nota="Directo es quien escribe la dirección o abre un enlace que no dice de dónde viene, como casi siempre pasa en WhatsApp. Volante es quien usa un código de los volantes." />
+        <Grafico barras={m.barras} titulo={`Visitas por ${unidad}`} que="Cada visita es alguien que entra a la web desde fuera. Se guardan solo sumas por día, sin cookies ni datos de las personas, y no se cuentan las visitas del equipo con la sesión del panel abierta." />
+        <Lista titulo="Dónde se van" filas={recorrido} base={ya.inicio} fijo marca={explicaSalto && salto ? salto.a : undefined} vacio={vacioNuevo} que={`De cada 100 que abren Inicio, cuántos llegan a cada parte. Final es el pie de la página.${explicaSalto ? ` ${explicaSalto}` : ''}`} />
+        <Lista titulo="Cuánto se quedan" filas={tramos} base={ya.veces} fijo vacio={vacioNuevo} que="Cuenta solo el tiempo con la página a la vista. Si nadie la mueve en minuto y medio, deja de contar." />
+        <Lista titulo="Desde dónde llegan" filas={p.origen} vacio="Todavía no hay visitas." que="Directo es quien escribe la dirección o abre un enlace que no dice de dónde viene, como casi siempre pasa en WhatsApp. Volante es quien usa un código de los volantes." />
         {actividades.length > 0 && (
           <section className="b actividades-m">
-            <h2 className="titulo-b">Actividades</h2>
+            <Titulo texto="Actividades" que="Vistas: visitas que llegaron a la parte de Actividades con ella en pantalla, o la pasaron en el carrusel. Por volante: visitas que entraron por su código. Cambio: visitas por día durante sus días, frente a la semana antes." />
             <ul>{actividades.map(({ a, abrieron, volantes: v, cambio, empezo }) => (
               <li key={`${a.nombre} ${a.inicio}`}>
                 <div className="act-cabeza"><b>{a.nombre}</b><span>{a.fin && a.fin !== a.inicio ? `${corto(a.inicio)} al ${corto(a.fin)}` : corto(a.inicio)}</span></div>
-                <p>
-                  {cambio !== null && `Durante sus días entraron ${n(Math.abs(cambio))} % ${cambio >= 0 ? 'más' : 'menos'} visitas por día que la semana antes. `}
-                  {!empezo && 'Todavía no empieza. '}
-                  {abrieron ? `Se vio en ${n(abrieron)} ${abrieron === 1 ? 'visita' : 'visitas'}` : 'Nadie la vio en la web en este período'}
-                  {v ? ` y ${n(v)} ${v === 1 ? 'visita llegó' : 'visitas llegaron'} por su volante.` : '.'}
-                </p>
+                <dl className="tres">
+                  <div><dt>Vistas</dt><dd>{n(abrieron)}</dd></div>
+                  <div><dt>Por volante</dt><dd>{n(v)}</dd></div>
+                  <div><dt>Cambio</dt><dd>{cambio !== null ? `${cambio > 0 ? '+' : ''}${n(cambio)} %` : empezo ? 'Sin datos' : 'Aún no'}</dd></div>
+                </dl>
               </li>
             ))}</ul>
-            <small>La ve quien llega a la parte de Actividades con ella en pantalla, o la pasa en el carrusel.</small>
           </section>
         )}
         <Lista titulo="Qué tocan" filas={p.accion} vacio="Nadie ha tocado un botón o enlace en este período." />
         <Lista titulo="Ministerios que abren" filas={p.ministerio} vacio="Nadie ha abierto un ministerio en este período." />
         <Lista titulo="Páginas" filas={p.pagina.map((x) => ({ ...x, valor: PAGINAS[x.valor] ?? x.valor }))} vacio="Todavía no hay visitas." />
         {suma(p.hora) ? (
-          <Grafico barras={horas} titulo="A qué hora entran" fila="Hora" orden={false} nota="Hora de República Dominicana." />
+          <Grafico barras={horas} titulo="A qué hora entran" fila="Hora" orden={false} que="Hora de República Dominicana, a la que llegó cada visita." />
         ) : (
           <section className="b grafico"><h2 className="titulo-b">A qué hora entran</h2><p className="ayuda">{vacioNuevo}</p></section>
         )}
         <Lista titulo="Qué días entran" filas={semana} fijo vacio="Todavía no hay visitas." />
         <Lista titulo="Desde qué país" filas={paises} vacio={vacioNuevo} />
-        <Lista titulo="Primera vez o vuelven" filas={vuelve} base={ya.aparatos} fijo vacio={vacioNuevo} nota="Se sabe por una marca en el teléfono, sin nombre ni número. Quien borra los datos del navegador o entra desde otra app cuenta como primera vez." />
+        <Lista titulo="Primera vez o vuelven" filas={vuelve} base={ya.aparatos} fijo vacio={vacioNuevo} que="Se sabe por una marca en el teléfono, sin nombre ni número. Quien borra los datos del navegador o entra desde otra app cuenta como primera vez." />
         <Lista titulo="Con qué entran" filas={p.visita} vacio="Todavía no hay visitas." />
         <section className="b medida volante">
-          <h2>Volantes</h2>
+          <Titulo texto="Volantes" que="Pon el código o el enlace en el volante. Quien entre por ahí sale aquí y como Volante en Desde dónde llegan. Cada actividad tiene el suyo, para saber cuál funcionó." />
           {volantes.length > 0 ? (
             <ul>{volantes.map((x) => <li key={x.valor}><span>{x.valor}</span><b>{n(x.total)}</b></li>)}</ul>
           ) : <p className="ayuda">Nadie ha entrado por un volante en este período.</p>}
           <QrVolante base={`${SITIO}${VOLANTE}`} actividades={conVolante} />
-          <small>Pon el código o el enlace en el volante. Quien entre por ahí sale aquí y como Volante en Desde dónde llegan. Cada actividad tiene el suyo, para saber cuál funcionó.</small>
         </section>
       </div>
-      <p className="nota">Toca una cifra para ver qué significa. <a href={`/panel/metricas/datos?${consulta}`} download>Descargar los datos de este período</a> en una hoja de cálculo.</p>
-      <p className="nota">Se guardan solo sumas por día, sin cookies ni datos de las personas. Para saber quién vuelve, el teléfono guarda una marca que no dice quién es. Mientras tengas la sesión del panel abierta, tus visitas no se cuentan.</p>
-      {!m.completa && <p className="nota">Para ver otras fechas y comparar cada cifra con el período anterior, falta ejecutar la migración 20261225210000_metricas_panel.sql en Supabase.</p>}
+      <p className="nota">Toca un título o una cifra para saber qué significa. <a href={`/panel/metricas/datos?${consulta}`} download>Descargar los datos</a></p>
+      {!m.completa && <p className="nota">Falta la migración 20261225210000_metricas_panel.sql para otras fechas y comparaciones.</p>}
     </>
   );
 }

@@ -496,21 +496,26 @@ html.sin-scroll{overflow:hidden}
 .acciones-qr{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .resumen{grid-column:1/-1;gap:8px}
 .resumen p{font-size:clamp(17px,1.6vw,20px);line-height:1.45;max-width:60ch}
-.resumen p+p{color:var(--soft);font-size:16px}
 details.dato{padding:0}
 .dato summary{display:grid;gap:12px;align-content:start;height:100%;padding:20px 16px;list-style:none;cursor:pointer}
 .dato summary::-webkit-details-marker{display:none}
 .dato summary:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .dato .antes{color:var(--soft)}
 .dato>p{padding:0 16px 20px;font-size:14px;color:var(--soft)}
-.medida .explica{font-size:14px}
+.que summary{list-style:none;cursor:pointer}
+.que summary::-webkit-details-marker{display:none}
+.que summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.que p{margin-top:8px;font-size:14px;color:var(--soft);max-width:60ch}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 0}
+.tres dt{font-size:13px;color:var(--soft)}
+.tres dd{margin:0;font-size:22px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .actividades-m{grid-column:1/-1}
 .actividades-m ul{list-style:none;padding:0;display:grid}
 .actividades-m li{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--line)}
 .actividades-m li:first-child{border-top:0;padding-top:0}
 .act-cabeza{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .act-cabeza span{font-size:14px;color:var(--soft);white-space:nowrap}
-.actividades-m p{font-size:15px}
+.actividades-m h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
 .dialogo.fechas{padding:0}
 .fechas form{display:grid;gap:14px;padding:24px}
 .dos-fechas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
