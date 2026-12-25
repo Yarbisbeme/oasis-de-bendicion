@@ -495,8 +495,7 @@ html.sin-scroll{overflow:hidden}
 .qr-volante svg{display:block;width:112px;height:112px}
 .qr-volante .enlace{font-weight:600;font-size:15px;overflow-wrap:anywhere}
 .acciones-qr{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.resumen{grid-column:1/-1;gap:8px}
-.resumen p{font-size:clamp(17px,1.6vw,20px);line-height:1.45;max-width:60ch}
+.cifra .frase{margin-top:12px;font-size:16px;line-height:1.45;color:var(--bg);max-width:46ch}
 details.dato{padding:0}
 .dato summary{display:grid;gap:12px;align-content:start;height:100%;padding:20px 16px;list-style:none;cursor:pointer}
 .dato summary::-webkit-details-marker{display:none}
@@ -521,17 +520,50 @@ details.dato{padding:0}
 .fechas form{display:grid;gap:14px;padding:24px}
 .dos-fechas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .campo b{font-weight:500;font-size:14px}
+/* formas de Métricas: cada dato con la que mejor lo explica */
+.embudo,.partida,.casillas{grid-column:1/-1}
+.embudo h2,.partida h2,.casillas h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.pie{font-size:14px;color:var(--soft)}
+.cols{display:flex;align-items:stretch;gap:clamp(3px,1.4vw,12px);height:170px;margin-top:4px}
+.col-m{flex:1;min-width:0;display:grid;grid-template-rows:18px 1fr 18px;justify-items:center;gap:4px}
+.col-m .v{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--soft);line-height:18px}
+.col-m.mas .v{color:var(--ink)}
+.col-m .area{display:flex;align-items:flex-end;width:100%;justify-content:center}
+.col-m i{display:block;width:100%;max-width:56px;background:var(--ink)}
+.col-m.mas i{background:var(--gold)}
+.col-m em{font-style:normal;font-size:12px;line-height:18px;color:var(--soft);white-space:nowrap}
+.embudo ol{list-style:none;padding:0;display:grid;gap:4px}
+.embudo li{display:flex;align-items:center;gap:10px;min-height:32px}
+.embudo li i{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;height:32px;padding:0 12px;box-sizing:border-box;background:var(--ink);color:var(--bg);font-style:normal;font-size:14px;white-space:nowrap;overflow:hidden}
+.embudo li.mas i{background:var(--gold);color:var(--ink)}
+.embudo li b{font-weight:600;font-variant-numeric:tabular-nums}
+.embudo .fuera{font-size:14px;white-space:nowrap}
+.tira{display:flex;gap:2px;height:30px}
+.tira i,.leyenda li{--c:var(--ink)}
+.tira .p1,.leyenda .p1{--c:var(--gold)}
+.tira .p2,.leyenda .p2{--c:rgba(20,21,24,.32)}
+.tira i{display:block;min-width:3px;background:var(--c)}
+.leyenda{list-style:none;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}
+.leyenda li{display:grid;gap:2px;padding-top:8px;border-top:3px solid var(--c)}
+.leyenda b{font-size:20px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.leyenda span{font-size:13px;color:var(--soft)}
+.semana{list-style:none;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.semana i{display:block;height:44px}
+.semana span{display:block;margin-top:6px;font-size:13px;color:var(--soft)}
+.semana b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.horas{list-style:none;padding:0;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;height:36px}
+.reloj{display:grid;grid-template-columns:repeat(4,1fr);margin-top:6px;font-size:12px;color:var(--soft)}
 @media(min-width:760px){
   .bento{grid-template-columns:repeat(12,minmax(0,1fr))}
   .b{padding:24px}
-  .cifra{grid-column:span 8;grid-row:span 2;padding:32px}
+  .cifra{grid-column:span 6;grid-row:span 2;padding:32px}
   .dato{grid-column:span 4;align-content:end}
   .dato.cuarto{grid-column:span 3}
   .dato summary{padding:24px}
   .dato>p{padding:0 24px 24px}
   .grafico{grid-column:1/-1}
-  .medida{grid-column:span 4}
-  .medida:nth-last-child(-n+2){grid-column:span 6}
+  .mitad{grid-column:span 6}
+  .tercio{grid-column:span 4}
 }
 
 @media(prefers-reduced-motion:reduce){.panel-app *,.panel-app *::before{animation:none!important;transition:none!important}}
