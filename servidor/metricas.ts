@@ -12,8 +12,12 @@ export type Metricas = {
   cambio: number | null;
   desde: string | null;
   barras: Barra[];
-  por: Record<'visita' | 'origen' | 'pagina' | 'ministerio' | 'accion', Fila[]>;
+  por: Record<Tipo, Fila[]>;
+  /** Visitas de cada día de la semana en el período, de domingo (0) a sábado. */
+  semana: number[];
 };
+const TIPOS = ['visita', 'origen', 'pagina', 'ministerio', 'accion', 'seccion', 'tiempo', 'segundos', 'salida', 'hora', 'pais', 'vuelve'] as const;
+type Tipo = (typeof TIPOS)[number];
 
 const DIA = 86400000;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -49,9 +53,11 @@ export async function leerMetricas(rango: Rango): Promise<Metricas | null> {
   }
   const total = barras.reduce((t, b) => t + b.total, 0), largoDias = Math.round((Date.parse(hoy) - Date.parse(desde)) / DIA) + 1;
   const comparable = data.primero && data.primero <= mas(desde, -largoDias) && data.anterior > 0;
-  const por: Metricas['por'] = { visita: [], origen: [], pagina: [], ministerio: [], accion: [] };
-  for (const { tipo, valor, total: n } of data.totales) por[tipo as keyof typeof por].push({ valor, total: n });
-  return { total, cambio: comparable ? Math.round((total / data.anterior - 1) * 100) : null, desde: data.primero && data.primero > desde ? data.primero : null, barras, por };
+  const por = Object.fromEntries(TIPOS.map((t) => [t, [] as Fila[]])) as Metricas['por'];
+  for (const { tipo, valor, total: n } of data.totales) por[tipo as Tipo]?.push({ valor, total: n });
+  const dSemana = [0, 0, 0, 0, 0, 0, 0];
+  for (const [d, n] of Object.entries(dias)) if (d >= desde) dSemana[new Date(d).getUTCDay()] += n;
+  return { total, cambio: comparable ? Math.round((total / data.anterior - 1) * 100) : null, desde: data.primero && data.primero > desde ? data.primero : null, barras, por, semana: dSemana };
 }
 
 export const fechaLarga = f({ day: 'numeric', month: 'long', year: 'numeric' });

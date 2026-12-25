@@ -26,6 +26,7 @@
     "lenis": "1.1.13",
     "mediabunny": "1.66.8",
     "next": "16.5.3",
+    "qrcode-generator": "2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-konva": "19.3.2",

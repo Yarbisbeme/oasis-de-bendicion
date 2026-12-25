@@ -487,11 +487,19 @@ html.sin-scroll{overflow:hidden}
 .medida b{font-weight:600;font-variant-numeric:tabular-nums}
 .medida i{grid-column:1/-1;height:4px;width:max(2px,var(--w));background:var(--ink)}
 .medida li:first-child i{background:var(--gold)}
+.medida.fijo li:first-child i{background:var(--ink)}
+.medida li.mayor i{background:var(--gold)}
+.titulo-b{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.qr-volante{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center}
+.qr-volante svg{display:block;width:112px;height:112px}
+.qr-volante .enlace{font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.acciones-qr{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 @media(min-width:760px){
   .bento{grid-template-columns:repeat(12,minmax(0,1fr))}
   .b{padding:24px}
   .cifra{grid-column:span 8;grid-row:span 2;padding:32px}
   .dato{grid-column:span 4;align-content:end}
+  .dato.cuarto{grid-column:span 3}
   .grafico{grid-column:1/-1}
   .medida{grid-column:span 4}
   .medida:nth-last-child(-n+2){grid-column:span 6}
