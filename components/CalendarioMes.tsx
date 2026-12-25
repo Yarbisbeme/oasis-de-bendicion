@@ -43,11 +43,10 @@ export function CalendarioMes({ abierto, cerrar, elegir, meses, dias, lista, sel
     if (abierto && !d.open) {
       setHoja(desde);
       setPaso(0);
-      // sin la barra de desplazamiento la página se correría a un lado: se deja su hueco
-      const barra = innerWidth - document.documentElement.clientWidth;
+      // sin la barra de desplazamiento la página, y el menú de arriba, se correrían a un lado: se deja su hueco
+      document.documentElement.style.scrollbarGutter = 'stable';
       d.showModal();
       document.documentElement.style.overflow = 'hidden';
-      if (barra > 0) document.documentElement.style.paddingRight = `${barra}px`;
       if (!history.state?.actCal) history.pushState({ ...history.state, actCal: 1 }, '');
       if (!quieto()) {
         d.animate([fuera, dentro], { duration: grande ? 260 : 360, easing: EASE });
@@ -70,7 +69,7 @@ export function CalendarioMes({ abierto, cerrar, elegir, meses, dias, lista, sel
     const d = dlg.current;
     if (!d) return;
     const atras = () => { if (d.open) ultimo.current(); };
-    const alCerrar = () => { document.documentElement.style.overflow = ''; document.documentElement.style.paddingRight = ''; if (history.state?.actCal) history.back(); };
+    const alCerrar = () => { document.documentElement.style.overflow = ''; document.documentElement.style.scrollbarGutter = ''; if (history.state?.actCal) history.back(); };
     const cancelar = (e: Event) => { e.preventDefault(); ultimo.current(); };
     addEventListener('popstate', atras);
     d.addEventListener('close', alCerrar);
