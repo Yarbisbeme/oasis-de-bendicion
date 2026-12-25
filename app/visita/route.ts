@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { leerPublicado } from '@/contenido';
 import { CON_ALGO, corto, NOMBRES_SECCIONES, PRIMERA, SIN_NADA, slugDe, TOQUES, tramoDe, VOLANTE_GENERAL, VUELVE } from '@/contenido/medidas';
 import { NOMBRES_REDES } from '@/contenido/redes';
+import { EQUIPO } from '@/servidor/cookies';
 import { clienteServidor } from '@/servidor/supabase';
 
 const esquema = z.object({
@@ -48,8 +49,9 @@ export async function POST(pedido: Request) {
   if (cabeza.get('origin') !== null && new URL(cabeza.get('origin')!, 'http://x').host !== cabeza.get('host')) return nada;
   if ((cabeza.get('sec-fetch-site') ?? 'same-origin') !== 'same-origin') return nada;
   if (!navegador || ROBOT.test(navegador)) return nada;
-  // el equipo no se cuenta a sí mismo
-  if (/(^|; )sb-[^=]*auth-token/.test(cabeza.get('cookie') ?? '')) return nada;
+  // el equipo no se cuenta a sí mismo: ni con la sesión abierta, ni desde un aparato donde alguna vez abrió el panel
+  const galletas = cabeza.get('cookie') ?? '';
+  if (/(^|; )sb-[^=]*auth-token/.test(galletas) || new RegExp(`(^|; )${EQUIPO}=`).test(galletas)) return nada;
 
   try {
     const texto = await pedido.text();
