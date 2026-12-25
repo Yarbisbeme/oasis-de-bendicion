@@ -487,9 +487,10 @@ html.sin-scroll{overflow:hidden}
 .medida b{font-weight:600;font-variant-numeric:tabular-nums}
 .medida i{grid-column:1/-1;height:4px;width:max(2px,var(--w));background:var(--ink)}
 .medida li:first-child i{background:var(--gold)}
+/* un cero no lleva barra; el hueco se queda para que las filas no salten */
+.medida i.cero{visibility:hidden}
 .medida.fijo li:first-child i{background:var(--ink)}
 .medida li.mayor i{background:var(--gold)}
-.titulo-b{font-size:15px;font-weight:600;letter-spacing:-.01em}
 .qr-volante{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center}
 .qr-volante svg{display:block;width:112px;height:112px}
 .qr-volante .enlace{font-weight:600;font-size:15px;overflow-wrap:anywhere}
