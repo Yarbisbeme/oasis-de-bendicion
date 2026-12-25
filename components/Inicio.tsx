@@ -6,7 +6,7 @@ import { Ministerios } from '@/components/Ministerios';
 import { Titulo } from '@/components/Palabras';
 import { Pie } from '@/components/Pie';
 import { Portada } from '@/components/Portada';
-import { vigentes } from '@/contenido/actividades';
+import { hoy, vigentes } from '@/contenido/actividades';
 import { frasesDe } from '@/contenido/frases';
 import { logoDe } from '@/contenido/logo';
 import { portadaDe } from '@/contenido/portada';
@@ -25,7 +25,7 @@ const flecha = <span className="arrow">↗</span>;
 
 export function Inicio({ contenido }: { contenido: Contenido }) {
   const { muro, paneles, reuniones, ministerios, familia } = contenido, t = textosDe(contenido), mapa = mapaDe(t), palabras = renglonesDe(t.marquesina);
-  const actividades = vigentes(contenido.actividades);
+  const dia = hoy(), actividades = vigentes(contenido.actividades, dia);
   return (
     <>
       <Menu t={t} logo={logoDe(contenido)} enInicio actividades={actividades.length > 0} />
@@ -128,7 +128,7 @@ export function Inicio({ contenido }: { contenido: Contenido }) {
           </div>
         </section>
 
-        {actividades.length > 0 && <Actividades key={JSON.stringify(actividades)} actividades={actividades} rotulo={t.actividadesRotulo} verso={t.actividadesVerso && entreComillas(t.actividadesVerso)} cita={t.actividadesRef} />}
+        {actividades.length > 0 && <Actividades key={JSON.stringify(actividades)} actividades={actividades} rotulo={t.actividadesRotulo} verso={t.actividadesVerso && entreComillas(t.actividadesVerso)} cita={t.actividadesRef} dia={dia} />}
 
         <Ministerios t={t} ministerios={ministerios} />
 

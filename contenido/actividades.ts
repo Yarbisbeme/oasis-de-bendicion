@@ -81,3 +81,46 @@ export function tira(a: Actividad, todas: Actividad[]): Celda[] {
 
 /** El título grande: el mes en que empieza, con mayúscula. */
 export const mesDe = (a: Actividad) => { const m = MESES[partes(a.inicio)[1]]; return m[0].toUpperCase() + m.slice(1); };
+
+/* El calendario de la web: la tira se desliza por todo el año aunque no haya actividades, y la hoja muestra un mes entero. */
+
+export type Mes = { clave: string; anio: number; mes: number; desde: string; hasta: string; nombre: string };
+export type DiaCal = { fecha: string; n: number; letra: string; nuevoMes: boolean; pasado: boolean; esHoy: boolean; i: number; clave: string };
+
+const conMayuscula = (s: string) => s[0].toUpperCase() + s.slice(1);
+/** "2027-01" */
+export const claveDe = (f: string) => f.slice(0, 7);
+export const tocaMes = (a: Pick<Actividad, 'inicio' | 'fin'>, m: Pick<Mes, 'desde' | 'hasta'>) => a.inicio <= m.hasta && finDe(a) >= m.desde;
+
+/** Los meses que se pueden recorrer: desde el de hoy, un año entero, o hasta la última actividad si va más lejos. */
+export function meses(lista: Actividad[], dia = hoy()): Mes[] {
+  const [a, m] = partes(dia);
+  const ultima = lista.reduce((f, x) => (finDe(x) > f ? finDe(x) : f), dia);
+  const [au, mu] = partes(ultima);
+  const total = Math.max(12, (au - a) * 12 + (mu - m) + 1);
+  return Array.from({ length: total }, (_, k) => {
+    const an = a + Math.floor((m + k) / 12), me = (m + k) % 12, desde = fecha(Date.UTC(an, me, 1));
+    return { clave: claveDe(desde), anio: an, mes: me, desde, hasta: fecha(Date.UTC(an, me + 1, 0)), nombre: conMayuscula(MESES[me]) };
+  });
+}
+
+/** Cada día de esos meses, con la actividad que cae en él (la primera de la lista; -1 si ninguna). */
+export function diasDelCalendario(lista: Actividad[], ms: Mes[], dia = hoy()): DiaCal[] {
+  const out: DiaCal[] = [];
+  if (!ms.length) return out;
+  for (let f = ms[0].desde; f <= ms[ms.length - 1].hasta; f = sumarDias(f, 1)) {
+    const [, m, d] = partes(f), nuevoMes = d === 1 && out.length > 0;
+    out.push({
+      fecha: f, n: d, nuevoMes, pasado: f < dia, esHoy: f === dia, clave: claveDe(f),
+      letra: nuevoMes ? MESES[m].slice(0, 3) : 'DLMMJVS'[new Date(utc(f)).getUTCDay()],
+      i: lista.findIndex((x) => f >= x.inicio && f <= finDe(x)),
+    });
+  }
+  return out;
+}
+
+/** Desde qué día se ve una actividad en el calendario: si empezó antes del primer mes, desde ese mes. */
+export const verDesde = (a: Actividad, ms: Mes[]) => (ms.length && a.inicio < ms[0].desde ? ms[0].desde : a.inicio);
+
+/** Lunes primero: cuántos huecos van antes del día 1. */
+export const huecosAntes = (m: Pick<Mes, 'desde'>) => (new Date(utc(m.desde)).getUTCDay() + 6) % 7;

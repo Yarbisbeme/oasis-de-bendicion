@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, type CSSProperties } from 'react';
-import { detalle, dias, esFecha, estado, hoy, mesDe, sumarDias, vigentes } from '@/contenido/actividades';
+import { useState } from 'react';
+import { detalle, dias, esFecha, estado, hoy, mesDe, partes, sumarDias, vigentes } from '@/contenido/actividades';
 import { esVideo, MAX_ACTIVIDADES, MAX_DIAS_ACTIVIDAD, type Actividad, type Foto } from '@/contenido/tipos';
 import { Dias } from '../Dias';
 import { Hueco } from './Hueco';
@@ -71,10 +71,12 @@ export function Actividades({ c, cambiar }: Parte) {
     <>
       <div className="escena actividades">
         <div className="act-cabeza">
-          <div className="act-titulo">
-            <div className="act-rotulo"><T c={c} cambiar={cambiar} k="actividadesRotulo" como="igual" corto /></div>
-            <h2 style={{ '--n': mes.length } as CSSProperties} title="El mes sale solo, según la fecha">{mes}</h2>
-          </div>
+          <div className="act-rotulo"><T c={c} cambiar={cambiar} k="actividadesRotulo" como="igual" corto /></div>
+          <button type="button" className="act-abrir" disabled title="En la web abre el calendario del mes">
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 4.5h12v10.5H3zM3 8h12M6.5 2.5v3.5M11.5 2.5v3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+            <span>Calendario</span>
+          </button>
+          <p className="act-mes" title="El mes sale solo, según la fecha"><span className="act-mes-nombre" key={mes}>{mes}</span>{esFecha(vista.inicio) && <span className="act-anio">{partes(vista.inicio)[0]}</span>}</p>
           <div className="act-lado"><T c={c} cambiar={cambiar} k="actividadesVerso" como="verso" /><T c={c} cambiar={cambiar} k="actividadesRef" como="ref" /></div>
         </div>
 
