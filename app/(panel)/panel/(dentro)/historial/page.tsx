@@ -12,7 +12,7 @@ const dia = new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'long', ye
 const hora = new Intl.DateTimeFormat('es-DO', { timeStyle: 'short', timeZone: 'America/Santo_Domingo' });
 
 export default async function Historial({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [yo, { ver, antes }] = await Promise.all([exigirEquipo(), searchParams]), cambios = ver === 'cambios';
+  const [yo, { ver, antes, quien, area }] = await Promise.all([exigirEquipo(), searchParams]), cambios = ver === 'cambios';
   // en el celular las dos vistas van en la barra de abajo, como las partes de Contenido
   const pestanas = (
     <>
@@ -26,7 +26,7 @@ export default async function Historial({ searchParams }: { searchParams: Promis
       ]} />
     </>
   );
-  if (cambios) return <>{pestanas}<Registro desde={Number(antes) || undefined} /></>;
+  if (cambios) return <>{pestanas}<Registro desde={Number(antes) || undefined} quien={typeof quien === 'string' ? quien : undefined} area={typeof area === 'string' ? area : undefined} /></>;
   const versiones = await leerVersiones();
   return (
     <>

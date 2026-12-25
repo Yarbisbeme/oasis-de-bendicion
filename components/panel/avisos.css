@@ -117,3 +117,80 @@
 .ql-pasos{display:grid;gap:10px;padding:10px 0;max-width:60ch}
 .ql-pasos ol{margin:0;padding-left:20px;display:grid;gap:6px}
 .ql-pasos .boton{justify-self:start}
+
+/* ---------- lo de cada quien: dónde hay cambios, en palabras y sin marcas de color delante ---------- */
+.panel-app .cambio.tuyo,.parte-marca.tuyo,.partes-aqui small.tuyo{color:var(--goldink)}
+.panel-app .cambio.otro,.parte-marca.otro,.partes-aqui small.otro{color:var(--blue)}
+.panel-app .cambio.web,.parte-marca.web,.partes-aqui small.web{color:var(--soft)}
+.parte-marca{flex:none;margin-left:auto;max-width:38%;font-size:12px;font-weight:600;line-height:1.25;text-align:right}
+.partes-aqui{display:grid;justify-items:center;min-width:0;line-height:1.15}
+.partes-aqui>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.partes-nombre .partes-aqui small{font-size:12px;font-weight:600;letter-spacing:0;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* arriba de la parte: qué cambió y quién */
+.cambios-aqui{display:grid;border-top:1px solid var(--line)}
+.cambio-aqui{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+.cambio-aqui-quien{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:14px;color:var(--soft)}
+.cambio-aqui-quien>span{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;min-width:0}
+.cambio-aqui-quien b{color:var(--ink);font-weight:600}
+.cambio-aqui.tuyo .cambio-aqui-quien b{color:var(--goldink)}
+.cambio-aqui-que{color:var(--ink);font-weight:500}
+.cambio-aqui-quien .texto{flex:none;min-height:36px;font-size:14px;color:var(--blue)}
+.cambio-aqui dl{display:grid;gap:6px;margin:0}
+.cambio-aqui dl>div{display:grid;grid-template-columns:minmax(72px,30%) 1fr;gap:10px;align-items:baseline}
+.cambio-aqui dt{color:var(--soft);font-size:13px}
+.cambio-aqui dd{display:grid;gap:2px;margin:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-line}
+.cambio-aqui dd small,.cambio-aqui>small{color:var(--soft);font-size:13px}
+.novedad{display:grid;gap:4px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:15px;line-height:1.4}
+.novedad b{font-weight:600}
+.novedad>span{display:flex;align-items:center;gap:20px;font-size:14px}
+.novedad a{color:var(--blue);font-weight:500}
+.novedad .texto{min-height:36px;font-size:14px}
+
+/* abajo, encima de la barra: lo tuyo sin avisar y el botón */
+.avisar-equipo{display:flex;align-items:center;justify-content:space-between;gap:14px;width:min(420px,calc(100vw - 2*var(--pad)));box-sizing:border-box;padding:8px 8px 8px 14px;border-radius:var(--r);background:var(--paper);box-shadow:0 0 0 1px var(--line),0 8px 22px rgba(18,19,22,.18)}
+.avisar-equipo p{display:grid;font-size:13px;line-height:1.3;color:var(--soft)}
+.avisar-equipo b{color:var(--ink);font-weight:600;font-size:14px}
+.avisado-equipo{padding:10px 14px;border-radius:var(--r);background:var(--paper);box-shadow:0 0 0 1px var(--line);font-size:14px;font-weight:500}
+@media(max-width:899px){
+  .avisar-equipo{width:calc(100vw - 2*var(--pad))}
+  .dentro:has(#zona :is(textarea,input):focus) .avisar-equipo{opacity:0;visibility:hidden}
+}
+
+/* la ventana de avisar: en el celular sube desde abajo */
+.hoja-avisar{width:min(520px,calc(100vw - 24px));gap:16px!important}
+.hoja-avisar h2{font-size:24px;letter-spacing:-.02em}
+.hoja-avisar-cabeza{display:grid;gap:4px}
+.hoja-avisar-lista{display:grid;gap:14px}
+.hoja-avisar-lista h3{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.avisar-fila{display:grid;grid-template-columns:minmax(72px,30%) 1fr;gap:10px;align-items:baseline;font-size:14px}
+.avisar-fila>span{color:var(--soft)}
+.avisar-fila p{color:var(--ink)!important;overflow-wrap:anywhere}
+.avisar-fila s{color:var(--soft)}
+.choque{display:grid;gap:10px;margin:0;padding:14px 0 0;border:0;border-top:1px solid var(--line)}
+.choque legend{padding:0;font-weight:600;font-size:15px}
+.choque dl{display:grid;gap:6px;margin:0}
+.choque dl>div{display:grid;grid-template-columns:minmax(72px,30%) 1fr;gap:10px;font-size:14px}
+.choque dt{color:var(--soft)}
+.choque dd{display:grid;gap:2px;margin:0;overflow-wrap:anywhere}
+.choque-elegir{display:grid;gap:8px}
+.choque-elegir label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background:#fff;font-weight:500}
+.choque-elegir label:has(:checked){border-color:var(--blue)}
+.choque-elegir input{accent-color:var(--blue)}
+.hoja-avisar-quien{font-size:14px}
+.hoja-avisar-acciones{display:flex;align-items:center;justify-content:space-between;gap:16px}
+@media(max-width:899px){
+  .hoja-avisar{width:100vw;max-width:none;max-height:calc(100dvh - 40px);margin:auto 0 0;padding:20px var(--pad) calc(16px + env(safe-area-inset-bottom));border-radius:8px 8px 0 0;overflow-y:auto}
+}
+
+/* quién cambió qué: filtros y lo hecho de una vez */
+.filtros-registro{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px;border-bottom:1px solid var(--line)}
+.pestanas-registro{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;margin-bottom:-1px}
+.pestanas-registro a{flex:none;display:flex;align-items:center;min-height:44px;color:var(--soft);font-size:15px;font-weight:500;text-decoration:none;border-bottom:2px solid transparent}
+.pestanas-registro a[aria-current]{color:var(--ink);border-bottom-color:var(--ink)}
+.filtro-persona select{min-height:40px;margin-bottom:6px;padding:0 10px;border:1px solid rgba(20,21,24,.22);border-radius:var(--r);background:#fff;font-size:15px}
+.registro-parte{display:grid;gap:6px}
+.registro-sub{font-weight:500}
+.registro-nota{color:var(--soft);font-size:15px;font-style:italic}
+@media(max-width:899px){.filtros-registro{flex-direction:column-reverse;align-items:stretch}.filtro-persona select{width:100%}}
+.hoja-avisar .error{color:var(--mal)}
