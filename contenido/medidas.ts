@@ -24,5 +24,12 @@ export const tramoDe = (s: number) => TRAMOS.find(([hasta]) => s < hasta)![1];
 export const SIN_NADA = 'Sin bajar ni tocar', CON_ALGO = 'Bajó o tocó algo';
 export const PRIMERA = 'Primera vez', VUELVE = 'Vuelve';
 
-/** La dirección corta que va en los volantes. */
+/** La dirección corta que va en los volantes. Cada actividad tiene la suya: /volante/su-nombre. */
 export const VOLANTE = '/volante';
+export const VOLANTE_GENERAL = 'General';
+
+/** El nombre como se guarda en las métricas: caben 40 letras. */
+export const corto = (nombre: string) => nombre.trim().slice(0, 40);
+/** «Campamento de Jóvenes» → «campamento-de-jovenes», para la dirección del volante. */
+export const slugDe = (nombre: string) =>
+  nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);

@@ -42,6 +42,8 @@ export function Actividades({ actividades, rotulo, verso, cita, dia: diaPagina }
   }, [actividades, diaPagina]);
 
   const a = lista[Math.min(sel, lista.length - 1)];
+  // para Métricas: qué actividad se está viendo
+  useEffect(() => { if (a) dispatchEvent(new CustomEvent('actividad', { detail: a.nombre })); }, [a]);
 
   const llevarTira = useCallback((f: string, suave: boolean, alInicio = false) => {
     const t = tira.current, li = t?.querySelector<HTMLElement>(`[data-f="${f}"]`);
@@ -150,7 +152,7 @@ export function Actividades({ actividades, rotulo, verso, cita, dia: diaPagina }
   };
 
   return (
-    <section className={`band actividades${varias ? '' : ' sola'}${verso ? '' : ' sin-verso'}`} id="actividades" aria-labelledby="act-rotulo">
+    <section className={`band actividades${varias ? '' : ' sola'}${verso ? '' : ' sin-verso'}`} id="actividades" aria-labelledby="act-rotulo" data-actividad={a?.nombre}>
       <div className="wrap">
         <div className="act-cabeza">
           <h2 className="act-rotulo" id="act-rotulo">{rotulo}</h2>
