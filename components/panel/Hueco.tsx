@@ -47,13 +47,15 @@ export function Hueco({ medio, cambiar, video, etiqueta, sinAlt }: Props) {
       return setPreparando(false);
     }
     const n = ++pedido.current;
+    // una foto del teléfono tarda un poco en abrirse: mientras, el marco lo dice
+    setPreparando(true);
     try {
       const foto = await abrirFoto(archivo);
       if (n === pedido.current) setMesa((m) => { m?.foto?.close(); return { foto, puesta: false }; }); else foto.close();
     } catch (e) {
       if (mesa) cerrarMesa();
       setError((e as Error).message);
-    }
+    } finally { if (n === pedido.current) setPreparando(false); }
   }
   async function acomodar(f: Foto) {
     const n = ++pedido.current;

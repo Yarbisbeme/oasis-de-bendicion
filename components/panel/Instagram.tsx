@@ -207,7 +207,7 @@ export function Instagram({ cuenta, abiertas, publicadas, conReloj, admin, conIA
                     {admin && p.facebook!.fallo && (
                       <div className="acciones chicas">
                         <button type="button" disabled={ocupado || !cuenta.pagina} aria-busy={esperando(`fb${p.id}`)} aria-label={`Publicar en Facebook: ${resumen(p)}`} onClick={() => hacer(`fb${p.id}`, async () => { const r = await repetirFacebook(p.id); return r.ok ? 'Va en camino a Facebook.' : r; })}>{esperando(`fb${p.id}`) ? 'Enviando…' : 'Publicar en Facebook'}</button>
-                        <button type="button" disabled={ocupado} aria-busy={esperando(`sin${p.id}`)} aria-label={`Dejarla así: ${resumen(p)}`} onClick={() => hacer(`sin${p.id}`, async () => { const r = await dejarFacebook(p.id); return r.ok ? 'Se quitó el aviso.' : r; })}>Dejarla así</button>
+                        <button type="button" disabled={ocupado} aria-busy={esperando(`sin${p.id}`)} aria-label={`Dejarla así: ${resumen(p)}`} onClick={() => hacer(`sin${p.id}`, async () => { const r = await dejarFacebook(p.id); return r.ok ? 'Se quitó el aviso.' : r; })}>{esperando(`sin${p.id}`) ? 'Quitando el aviso…' : 'Dejarla así'}</button>
                       </div>
                     )}
                   </div>

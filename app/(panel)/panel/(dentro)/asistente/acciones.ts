@@ -1,6 +1,7 @@
 'use server';
 
 import { esquemaPerfil, perfilDe, type Perfil } from '@/contenido/asistente';
+import { alDia } from '@/servidor/aldia';
 import { conPermiso } from '@/servidor/sesion';
 import { clienteSesion } from '@/servidor/supabase';
 
@@ -25,5 +26,6 @@ export async function guardarPerfil(perfil: Perfil, revision: number): Promise<G
     const { data: otro } = await base.from('asistente').select('perfil, revision').eq('id', 1).maybeSingle();
     return otro ? { ok: false, error: '', otro: { perfil: perfilDe(otro.perfil), revision: otro.revision } } : { ok: false, error: 'No se pudo guardar. Inténtalo otra vez.' };
   }
+  alDia();
   return { ok: true, revision: data.revision };
 }

@@ -11,7 +11,9 @@ import { ponTexto, type Parte } from './Vivo';
 
 export function Logo({ c, cambiar }: Parte) {
   const entrada = useRef<HTMLInputElement>(null), otra = useRef<HTMLInputElement>(null);
-  const [avance, setAvance] = useState<number | null>(null), [error, setError] = useState('');
+  const [avance, setAvance] = useState<number | null>(null), [error, setError] = useState(''), [cual, setCual] = useState<'logo' | 'otra'>('logo');
+  const subiendo = (de: 'logo' | 'otra') => avance !== null && cual === de;
+  const va = `Subiendo ${Math.round((avance ?? 0) * 100)} %`;
   const versiones = c.logos ?? [];
   async function subir(archivo: File | undefined, listo: (logo: Foto, nombre: string) => void) {
     if (!archivo) return;
@@ -27,7 +29,7 @@ export function Logo({ c, cambiar }: Parte) {
         <p className="nota">Sale en el menú, en blanco, y en el pie, a color. También se usa en los diseños de Instagram. Mejor un PNG grande con el fondo transparente.</p>
       </div>
       <div className="acciones">
-        <button type="button" className="boton" disabled={avance !== null} onClick={() => entrada.current?.click()}>{avance === null ? 'Cambiar logo' : `Subiendo ${Math.round(avance * 100)} %`}</button>
+        <button type="button" className="boton" disabled={avance !== null} aria-busy={subiendo('logo')} onClick={() => { setCual('logo'); entrada.current?.click(); }}>{subiendo('logo') ? va : 'Cambiar logo'}</button>
         {c.logo && avance === null && <button type="button" className="texto" onClick={() => cambiar((x) => { delete x.logo; })}>Volver al logo de siempre</button>}
       </div>
       <div>
@@ -51,7 +53,7 @@ export function Logo({ c, cambiar }: Parte) {
           ))}
         </ul>
       )}
-      {versiones.length < MAX_LOGOS && <div className="acciones"><button type="button" id="logo-version" className="boton" disabled={avance !== null} onClick={() => otra.current?.click()}>Agregar una versión</button></div>}
+      {versiones.length < MAX_LOGOS && <div className="acciones"><button type="button" id="logo-version" className="boton" disabled={avance !== null} aria-busy={subiendo('otra')} onClick={() => { setCual('otra'); otra.current?.click(); }}>{subiendo('otra') ? va : 'Agregar una versión'}</button></div>}
       <input ref={entrada} type="file" hidden accept="image/*" aria-label="Logo" onChange={(e) => { subir(e.target.files?.[0], (logo) => cambiar((x) => { x.logo = logo; })); e.target.value = ''; }} />
       <input ref={otra} type="file" hidden accept="image/*" aria-label="Otra versión del logo" onChange={(e) => { subir(e.target.files?.[0], (foto, nombre) => cambiar((x) => { x.logos = [...(x.logos ?? []), { id: Date.now().toString(36), nombre, foto }]; })); e.target.value = ''; }} />
       {error && <p className="error" role="alert">{error}</p>}

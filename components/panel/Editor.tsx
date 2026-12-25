@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { avisar, guardar, publicar } from '@/app/(panel)/panel/acciones';
+import { avisar, guardar, ponerAlDia, publicar } from '@/app/(panel)/panel/acciones';
 import { portadaDe } from '@/contenido/portada';
 import { porCompletar } from '@/contenido/retoques';
 import { claves, nombreZona, TEXTOS, textosDe, zonas, type Zona } from '@/contenido/textos';
@@ -82,7 +82,16 @@ type Props = { inicial: Contenido; revision: number; publicado: Contenido; admin
 type Estado = 'guardado' | 'pendiente' | 'guardando' | 'error';
 export type Cambia = (f: (c: Contenido) => void) => void;
 
-export function Editor({ inicial, revision, publicado, admin, conIA, aviso: avisoInicial }: Props) {
+/**
+ * Lo último que se guardó desde esta pestaña. El panel carga las secciones por adelantado: al volver a Contenido,
+ * lo cargado puede ser de antes de los últimos cambios. Si es así, se sigue desde lo guardado aquí y no desde lo viejo,
+ * que además chocaría con la revisión nueva. Si en el servidor hay algo más nuevo (otra persona, una versión recuperada), gana eso.
+ */
+let guardadoAqui: { contenido: Contenido; revision: number } | null = null;
+
+export function Editor({ inicial: delServidor, revision: revDelServidor, publicado, admin, conIA, aviso: avisoInicial }: Props) {
+  const [desde] = useState(() => (guardadoAqui && guardadoAqui.revision > revDelServidor ? guardadoAqui : { contenido: delServidor, revision: revDelServidor }));
+  const inicial = desde.contenido, revision = desde.revision;
   const [c, setC] = useState(inicial);
   // la parte va en la dirección: «atrás» vuelve a la de antes
   const [zona, setZona] = useParte<Zona>('parte', zonas, 'muro');
@@ -91,7 +100,7 @@ export function Editor({ inicial, revision, publicado, admin, conIA, aviso: avis
   const [enWeb, setEnWeb] = useState(publicado);
   const [paso, setPaso] = useState<'va' | 'hecho' | 'sale' | null>(null);
   const [aviso, setAviso] = useState(avisoInicial), [avisando, setAvisando] = useState(false);
-  const actual = useRef(inicial), enBorrador = useRef(inicial), rev = useRef(revision), sucio = useRef(false), cerrado = useRef(false);
+  const actual = useRef(inicial), enBorrador = useRef(inicial), rev = useRef(revision), sucio = useRef(false), cerrado = useRef(false), guardo = useRef(false);
   const cola = useRef<Promise<boolean>>(Promise.resolve(true)), reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   /** Quita la versión de la IA que se está probando. Mientras hay una puesta no se guarda. */
@@ -107,7 +116,7 @@ export function Editor({ inicial, revision, publicado, admin, conIA, aviso: avis
       setEstado('guardando');
       try {
         const envio = actual.current, r = await guardar(envio, rev.current);
-        if (r.ok) { enBorrador.current = envio; rev.current = r.revision; setError(''); setEstado(sucio.current ? 'pendiente' : 'guardado'); return true; }
+        if (r.ok) { enBorrador.current = envio; rev.current = r.revision; guardadoAqui = { contenido: envio, revision: r.revision }; guardo.current = true; setError(''); setEstado(sucio.current ? 'pendiente' : 'guardado'); return true; }
         if (r.conflicto) cerrado.current = true;
         setError(r.error);
       } catch { setError('No hay conexión. Tus cambios siguen aquí; no cierres esta página.'); }
@@ -135,8 +144,13 @@ export function Editor({ inicial, revision, publicado, admin, conIA, aviso: avis
   useEffect(() => {
     const alSalir = (e: BeforeUnloadEvent) => { quitarPrueba.current?.(); if (sucio.current) { guardarYa(); e.preventDefault(); } };
     addEventListener('beforeunload', alSalir);
-    // al pasar a otra página del panel no hay aviso: se guarda
-    return () => { removeEventListener('beforeunload', alSalir); if (sucio.current) guardarYa(); };
+    // al pasar a otra página del panel no hay aviso: se guarda.
+    // Guardar no pone al día lo cargado por adelantado (sería en cada tecla); al salir, si se guardó algo, sí
+    return () => {
+      removeEventListener('beforeunload', alSalir);
+      if (sucio.current) guardarYa();
+      cola.current.then(() => { if (guardo.current) ponerAlDia().catch(() => {}); });
+    };
   }, [guardarYa]);
 
   // el ✓ se queda un momento y se despide
